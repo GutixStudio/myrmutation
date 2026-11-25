@@ -473,13 +473,13 @@ namespace Myrmutation.Tests
             Assert.IsTrue(planner.TryClaim(stays, out var job));
             Assert.IsFalse(planner.TryClaim(waiting, out _), "aún no le toca");
 
-            Call(planner, "Assign");   // 'gone' no ha recogido lo suyo, pero pidió hace poco: se le guarda
-            Assert.IsFalse(planner.TryClaim(waiting, out _), "lo de 'gone' sigue guardado mientras siga pidiendo");
+            Call(planner, "Assign");   // 'gone' no ha recogido lo suyo, pero se le guardó hace poco: sigue guardado
+            Assert.IsFalse(planner.TryClaim(waiting, out _), "lo de 'gone' sigue guardado hasta offerLifetime");
 
-            // 'gone' lleva más de assignInterval × 2 sin pedir (B6 le ha dado otra tarea): su hueco se reparte de nuevo.
-            float interval = (float)typeof(DigPlanner).GetField("assignInterval", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(planner);
-            var askers = (Dictionary<Ant, float>)typeof(DigPlanner).GetField("askers", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(planner);
-            askers[gone] = Time.unscaledTime - interval * 2f - 0.1f;
+            // Lo de 'gone' se guardó hace más de offerLifetime sin recogerlo: su hueco se reparte de nuevo.
+            float lifetime = (float)typeof(DigPlanner).GetField("offerLifetime", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(planner);
+            var offeredAt = (Dictionary<Ant, float>)typeof(DigPlanner).GetField("offeredAt", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(planner);
+            offeredAt[gone] = Time.unscaledTime - lifetime - 0.1f;
             Call(planner, "Assign");
             Assert.IsTrue(planner.TryClaim(waiting, out var taken));
             Assert.AreSame(job, taken);

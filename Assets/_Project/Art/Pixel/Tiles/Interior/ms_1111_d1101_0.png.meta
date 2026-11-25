@@ -147,7 +147,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      ms_1111_d1101_0_0: -2619488883375591194
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

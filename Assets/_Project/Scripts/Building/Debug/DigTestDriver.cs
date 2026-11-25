@@ -18,6 +18,9 @@ namespace Myrmutation.Building
     /// según por qué salió: si fue por hambre, en cuanto deja de tenerla; si fue cansada o agotada, cuando ha descansado.
     /// Con logCrew, apunta en la consola cuánto pasa fuera cada obrera y en qué (temporal, para medir).
     /// shortcut: cuadrilla fija con el cerebro suspendido mientras no está B6; quitar DigTestDriver de Game.unity cuando se mezcle B6.
+    /// OBSOLETO (A14): B6 ya excava con el cerebro y este componente ya no está en Game.unity ni en Test_A13. No lo añadas a
+    /// escenas nuevas: no pone a la obrera en AntAction.Digging (sin postura de excavar). Se borra cuando Test_B6, Test_B8,
+    /// D7 y Test_E12 lo quiten.
     /// </summary>
     public class DigTestDriver : MonoBehaviour
     {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Myrmutation.Ants;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Economy;
@@ -167,17 +168,13 @@ namespace Myrmutation.Colony
             return null;
         }
 
-        /// <summary>Aplica el visual de la casta: escala del cuerpo, de la cabeza y tinte.</summary>
+        /// <summary>Aplica el visual de la casta: cabeza de la casta y tinte (pixel art, A13: sin escalar el cuerpo ni la cabeza).</summary>
         public static void ApplyCasteVisual(Ant ant, CasteData caste)
         {
             if (ant == null || caste == null) return;
 
-            var visual = FindChild(ant.transform, "Visual");
-            var body = visual != null ? visual : ant.transform;
-            body.localScale = Vector3.Scale(body.localScale, Vector3.one * caste.bodyScale);
-
-            var head = FindChild(ant.transform, "Head");
-            if (head != null) head.localScale = Vector3.Scale(head.localScale, Vector3.one * caste.headScale);
+            var pixel = ant.GetComponentInChildren<AntPixelVisual>(true);
+            if (pixel != null) pixel.SetCaste(caste.caste);
 
             foreach (var sr in ant.GetComponentsInChildren<SpriteRenderer>(true))
                 sr.color *= caste.tint;
@@ -239,13 +236,6 @@ namespace Myrmutation.Colony
             var room = Room.FindBuilt(RoomType.Nursery);
             var production = ColonyProduction.Instance;
             return room != null && production != null ? production.ComputeWorkPower(room, out _) : 0f;
-        }
-
-        private static Transform FindChild(Transform root, string name)
-        {
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                if (t != root && t.name == name) return t;
-            return null;
         }
     }
 }

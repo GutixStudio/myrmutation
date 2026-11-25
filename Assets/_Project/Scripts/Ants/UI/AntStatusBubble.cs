@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Myrmutation.Building;
 using Myrmutation.Core;
 using TMPro;
 using UnityEngine;
@@ -24,7 +25,7 @@ namespace Myrmutation.Ants
     ///    · Hambre crítica: Hunger01 ≥ criticalHunger (0,85)
     ///    · Agotada:        IAntNeeds.IsExhausted
     ///    · Sin camino:     IAntBrain.HasNoPath
-    ///  ACTIVIDAD (solo si orthographicSize ≤ closeZoom o está seleccionada)
+    ///  ACTIVIDAD (solo con el nivel de zoom ≥ closeZoomLevel o si está seleccionada)
     ///    · Excavando / Trabajando / Comiendo / Cargando: según AntActuator.Current
     ///    · Descansando:    IAntNeeds.IsResting
     ///    Andando no enseña nada (si no, todo el hormiguero estaría lleno de burbujas).
@@ -64,16 +65,16 @@ namespace Myrmutation.Ants
         [Header("Cuándo se ve")]
         [Tooltip("Hambre (0-1) a partir de la cual es crítica")]
         [Range(0f, 1f)] [SerializeField] private float criticalHunger = 0.85f;
-        [Tooltip("La actividad solo se ve con el zoom (tamaño ortográfico) por debajo de esto. La cámara va de 3 a 12")]
-        [SerializeField] private float closeZoom = 5f;
+        [Tooltip("La actividad solo se ve con el nivel de zoom de la cámara (1–4) igual o mayor que este")]
+        [Range(1, 4)] [SerializeField] private int closeZoomLevel = 3;
         [Tooltip("Segundos entre comprobaciones de hambre y energía (tiempo real: funciona en pausa)")]
         [SerializeField] private float pollInterval = 0.2f;
 
         [Header("Tamaño y posición")]
         [Tooltip("Diámetro de la burbuja (unidades del mundo) con el zoom de referencia")]
         [SerializeField] private float diameter = 0.45f;
-        [Tooltip("Zoom (tamaño ortográfico) en el que la burbuja mide 'diameter'. Con otro zoom se escala para verse igual en pantalla")]
-        [SerializeField] private float referenceZoom = 5f;
+        [Tooltip("Nivel de zoom (1–4) en el que la burbuja mide 'diameter'. Con otro nivel se escala para verse igual en pantalla")]
+        [Range(1, 4)] [SerializeField] private int referenceZoomLevel = 2;
         [Tooltip("Altura sobre el centro de la hormiga donde empieza la burbuja (unidades del mundo, no se escala)")]
         [SerializeField] private float headHeight = 0.3f;
         [Tooltip("Orden de dibujado (las hormigas usan 10-60)")]
@@ -201,8 +202,12 @@ namespace Myrmutation.Ants
         private bool IsCloseOrSelected()
         {
             if (AntSelection.Current == ant) return true;
-            return cam != null && cam.orthographicSize <= closeZoom;
+            return cam != null && IsCloseZoom(cam.orthographicSize, Screen.height, closeZoomLevel);
         }
+
+        /// <summary>El tamaño ortográfico corresponde a un nivel de zoom igual o mayor que closeLevel.</summary>
+        public static bool IsCloseZoom(float orthoSize, int screenHeight, int closeLevel) =>
+            CameraController.ZoomLevelOf(orthoSize, screenHeight) >= closeLevel;
 
         /// <summary>
         /// Acción del actuador → actividad. Por nombre, para no depender de valores que aún no existen
@@ -288,7 +293,7 @@ namespace Myrmutation.Ants
         private void Place()
         {
             // Tamaño constante en pantalla: escala proporcional al zoom.
-            float zoomFactor = cam != null && referenceZoom > 0f ? cam.orthographicSize / referenceZoom : 1f;
+            float zoomFactor = cam != null ? cam.orthographicSize / CameraController.OrthoSize(Screen.height, referenceZoomLevel) : 1f;
             float scale = diameter * zoomFactor;
 
             float pulse = 1f;

@@ -16,7 +16,7 @@ namespace Myrmutation.Building.EditorTools
 {
     /// <summary>
     /// Menú Myrmutation → Crear modo Construcción en la escena (A9; también para Game.unity en A12).
-    /// Monta en la escena abierta lo que falte: GameManager, BlueprintOverlay (sprites de Art/Tiles/Placeholder/Blueprint y
+    /// Monta en la escena abierta lo que falte: GameManager, BlueprintOverlay (piezas de Art/Pixel/Tiles/Blueprint, ruido de Art/Tiles/Placeholder/Blueprint y
     /// BlueprintGrid.mat y BlueprintSilhouette.mat, que se crean si faltan; se reasignan aunque ya exista), BuildMode
     /// (BuildModeController), Canvas + EventSystem, la UI con BuildModeUI enlazada, la lupa (BuildMagnifier), las grietas
     /// de excavación (DigCracks) y los terrones (DigChunks, enlazados al NestRenderer). No duplica lo que ya existe.
@@ -24,7 +24,9 @@ namespace Myrmutation.Building.EditorTools
     /// </summary>
     public static class BuildModeSetupMenu
     {
-        private const string PiecesFolder = "Assets/_Project/Art/Tiles/Placeholder/Blueprint";
+        private const string PiecesFolder = "Assets/_Project/Art/Tiles/Placeholder/Blueprint";   // ruido del papel
+        private const string PixelPiecesFolder = "Assets/_Project/Art/Pixel/Tiles/Blueprint";   // ms_XXXX_bp / _line (generadas)
+        private const string TilesFolder = "Assets/_Project/Art/Pixel/Tiles";   // ms_XXXX del túnel (arte de Naroa)
         private const string ShadersFolder = "Assets/_Project/Shaders";
         private const string Tag = "[A9]";
 
@@ -254,14 +256,15 @@ namespace Myrmutation.Building.EditorTools
             return canvas;
         }
 
-        // Las 15 piezas ms_XXXX<suffix> de la carpeta del plano.
+        // Las 15 piezas ms_XXXX<suffix> de la carpeta del plano; null si no están todas (así no se borra lo ya asignado).
         private static Object[] LoadPieces(string suffix)
         {
-            var pieces = BlueprintSprites()
+            var pieces = BlueprintSprites(PixelPiecesFolder)
                 .Where(s => s.name.StartsWith("ms_") && s.name.EndsWith(suffix))
                 .OrderBy(s => s.name).ToArray<Object>();
-            if (pieces.Length != 15) Debug.LogWarning($"{Tag} Se esperaban 15 piezas ms_XXXX{suffix} en {PiecesFolder} y hay {pieces.Length}");
-            return pieces;
+            if (pieces.Length == 15) return pieces;
+            Debug.LogWarning($"{Tag} Se esperaban 15 piezas ms_XXXX{suffix} en {PixelPiecesFolder} y hay {pieces.Length}: no se cambian las asignadas");
+            return null;
         }
 
         // Objeto de la escena por nombre, aunque esté desactivado; avisa si no está.
@@ -289,15 +292,76 @@ namespace Myrmutation.Building.EditorTools
 
         private static Sprite LoadSprite(string name)
         {
-            var sprite = BlueprintSprites().FirstOrDefault(s => s.name == name);
+            var sprite = BlueprintSprites(PiecesFolder).FirstOrDefault(s => s.name == name);
             if (sprite == null) Debug.LogWarning($"{Tag} No está el sprite {name} en {PiecesFolder}");
             return sprite;
         }
 
-        private static IEnumerable<Sprite> BlueprintSprites() =>
-            AssetDatabase.FindAssets("t:Sprite", new[] { PiecesFolder })
+        private static IEnumerable<Sprite> BlueprintSprites(string folder) =>
+            AssetDatabase.FindAssets("t:Sprite", new[] { folder })
                 .Select(g => AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(g)))
                 .Where(s => s != null);
+
+        // ================= PIEZAS DEL PLANO =================
+
+        /// <summary>
+        /// Menú Myrmutation → Pixel art → Generar piezas del plano. Desde el alfa de cada ms_XXXX de Art/Pixel/Tiles escribe
+        /// en Art/Pixel/Tiles/Blueprint su ms_XXXX_bp (silueta blanca) y su ms_XXXX_line (contorno de 1 px). Repetirlo al
+        /// cambiar el arte: sobrescribe los PNG y conserva sus .meta (las escenas no pierden la referencia).
+        /// Batchmode: -executeMethod Myrmutation.Building.EditorTools.BuildModeSetupMenu.GenerateBlueprintPieces
+        /// </summary>
+        [MenuItem("Myrmutation/Pixel art/Generar piezas del plano")]
+        public static void GenerateBlueprintPieces()
+        {
+            System.IO.Directory.CreateDirectory(PixelPiecesFolder);
+            int count = 0;
+            foreach (var path in System.IO.Directory.GetFiles(TilesFolder, "ms_*.png"))
+            {
+                // Desde el archivo: no hace falta Read/Write en la importación.
+                var source = new Texture2D(2, 2);
+                source.LoadImage(System.IO.File.ReadAllBytes(path));
+                BlueprintMasks(source.GetPixels32(), source.width, source.height, out var fill, out var line);
+                string name = System.IO.Path.GetFileNameWithoutExtension(path);
+                WritePng($"{PixelPiecesFolder}/{name}_bp.png", fill, source.width, source.height);
+                WritePng($"{PixelPiecesFolder}/{name}_line.png", line, source.width, source.height);
+                Object.DestroyImmediate(source);
+                count++;
+            }
+            AssetDatabase.Refresh();
+            Debug.Log($"{Tag} {count} piezas del plano generadas en {PixelPiecesFolder}");
+        }
+
+        /// <summary>
+        /// Silueta: blanco donde la pieza es opaca. Contorno: los píxeles opacos con un vecino (4 lados) transparente dentro
+        /// de la pieza; el borde de la imagen no cuenta (sigue en la casilla de al lado).
+        /// </summary>
+        public static void BlueprintMasks(Color32[] source, int width, int height, out Color32[] fill, out Color32[] line)
+        {
+            fill = new Color32[source.Length];
+            line = new Color32[source.Length];
+            var white = new Color32(255, 255, 255, 255);
+            bool Solid(int x, int y) => source[y * width + x].a >= BlueprintAlphaThreshold;
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                if (!Solid(x, y)) continue;
+                fill[y * width + x] = white;
+                bool edge = (x > 0 && !Solid(x - 1, y)) || (x < width - 1 && !Solid(x + 1, y))
+                         || (y > 0 && !Solid(x, y - 1)) || (y < height - 1 && !Solid(x, y + 1));
+                if (edge) line[y * width + x] = white;
+            }
+        }
+
+        /// <summary>Alfa (0–255) a partir del cual un píxel de la pieza cuenta como hueco del túnel.</summary>
+        public const byte BlueprintAlphaThreshold = 128;
+
+        private static void WritePng(string path, Color32[] pixels, int width, int height)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            texture.SetPixels32(pixels);
+            System.IO.File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+        }
 
         // ================= UTILIDADES =================
 
@@ -395,6 +459,7 @@ namespace Myrmutation.Building.EditorTools
 
         private static void SetArray(SerializedObject so, string field, Object[] values)
         {
+            if (values == null) return;
             var p = so.FindProperty(field);
             if (p == null) { Debug.LogWarning($"{Tag} {so.targetObject.GetType().Name} no tiene el campo '{field}'"); return; }
             p.arraySize = values.Length;

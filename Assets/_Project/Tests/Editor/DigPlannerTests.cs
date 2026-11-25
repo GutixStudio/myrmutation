@@ -384,6 +384,43 @@ namespace Myrmutation.Tests
         }
 
         [Test]
+        public void Reparto_CuatroObrerasQuePidenADestiempo_AcabanTodasConBloque()
+        {
+            // Como el cerebro de B6: cada una pide en su ciclo (0,3 s) y entre medias el planificador reparte (cada petición
+            // nueva lo fuerza). Antes, cada reparto borraba lo guardado a las demás y ninguna lo recogía nunca.
+            Shaft();
+            PaintChunk(10, 20);
+            PaintChunk(10, 4);
+            var all = new[] { NewAnt(28, 66), NewAnt(28, 55), NewAnt(28, 18), NewAnt(28, 7) };
+            var got = new DigJob[all.Length];
+            for (int round = 0; round < 3; round++)
+                for (int i = 0; i < all.Length; i++)
+                {
+                    if (got[i] == null && planner.TryClaim(all[i], out var job)) got[i] = job;
+                    Tick();
+                }
+            for (int i = 0; i < all.Length; i++) Assert.IsNotNull(got[i], $"obrera {i} sin bloque");
+            Assert.AreEqual(new Vector2Int(10, 20), got[0].Chunk);
+            Assert.AreEqual(new Vector2Int(10, 4), got[3].Chunk);
+        }
+
+        [Test]
+        public void Reparto_ObreraQuePideCadaFrame_LoRecogeEnElSiguiente()
+        {
+            // Como hacía la cuadrilla de DigTestDriver: pedir, un frame del planificador y recoger.
+            Shaft();
+            PaintChunk(10, 20);
+            var ant = NewAnt(28, 64);
+            Assert.IsFalse(planner.TryClaim(ant, out _), "la primera vez solo queda apuntada");
+            Tick();
+            Assert.IsTrue(planner.TryClaim(ant, out var job));
+            Assert.AreEqual(new Vector2Int(10, 20), job.Chunk);
+            Tick();
+            Assert.IsTrue(planner.TryClaim(ant, out var again), "sigue con el suyo");
+            Assert.AreSame(job, again);
+        }
+
+        [Test]
         public void Reparto_DosBloques_CadaUnoRecibeSusDosMasCercanas()
         {
             Shaft();
@@ -436,7 +473,14 @@ namespace Myrmutation.Tests
             Assert.IsTrue(planner.TryClaim(stays, out var job));
             Assert.IsFalse(planner.TryClaim(waiting, out _), "aún no le toca");
 
-            Call(planner, "Assign");   // 'gone' no ha recogido lo suyo
+            Call(planner, "Assign");   // 'gone' no ha recogido lo suyo, pero pidió hace poco: se le guarda
+            Assert.IsFalse(planner.TryClaim(waiting, out _), "lo de 'gone' sigue guardado mientras siga pidiendo");
+
+            // 'gone' lleva más de assignInterval × 2 sin pedir (B6 le ha dado otra tarea): su hueco se reparte de nuevo.
+            float interval = (float)typeof(DigPlanner).GetField("assignInterval", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(planner);
+            var askers = (Dictionary<Ant, float>)typeof(DigPlanner).GetField("askers", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(planner);
+            askers[gone] = Time.unscaledTime - interval * 2f - 0.1f;
+            Call(planner, "Assign");
             Assert.IsTrue(planner.TryClaim(waiting, out var taken));
             Assert.AreSame(job, taken);
             Assert.IsFalse(planner.TryClaim(gone, out _), "llega tarde");

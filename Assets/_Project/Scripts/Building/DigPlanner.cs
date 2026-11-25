@@ -222,7 +222,8 @@ namespace Myrmutation.Building
         /// bloque–obrera más cercano por ruta (pasos de una búsqueda en anchura desde el sitio de la obrera del bloque),
         /// hasta MaxWorkers por bloque. Un hueco reservado por quien aún no lo excava (va de camino o es la reserva
         /// anticipada) se lo queda una libre que llegue en menos pasos; la otra lo pierde y vuelve a pedir (como mucho una
-        /// cesión por bloque y reparto). Lo guardado caduca en el siguiente reparto si la obrera no lo recoge con TryClaim.
+        /// cesión por bloque y reparto). Lo guardado sigue guardado (y su hueco ocupado) mientras la obrera siga pidiendo;
+        /// caduca si lleva más de assignInterval × 2 sin pedir o si el bloque se termina o se cancela.
         /// shortcut: una búsqueda por bloque candidato en cada reparto con obreras libres; si hay muchos bloques en plano,
         /// buscar desde las obreras cuando sean menos que los bloques.
         /// </summary>
@@ -232,16 +233,22 @@ namespace Myrmutation.Building
             assignDirty = false;
             if (!EnsureBuilt()) return;
 
-            // Las que no han recogido lo suyo dejan de estar libres hasta que vuelvan a pedir: su hueco se reparte de nuevo.
-            foreach (var pair in offers) askers.Remove(pair.Key);
-            offers.Clear();
+            // Lo guardado sin recoger sigue guardado mientras su obrera siga pidiendo (como a las libres, assignInterval × 2):
+            // B6 pide cada thinkInterval, y si cada petición nueva lo borrara, con varias obreras ninguna lo recogería nunca.
+            // Caduca si deja de pedir o si el bloque se termina o se cancela; entonces su hueco se reparte de nuevo.
+            float now = Time.unscaledTime;
+            stale.Clear();
+            foreach (var pair in offers)
+                if (pair.Key == null || pair.Value.Dig.IsDone || !askers.TryGetValue(pair.Key, out float asked) || now - asked > assignInterval * 2f)
+                    stale.Add(pair.Key);
+            for (int i = 0; i < stale.Count; i++) { offers.Remove(stale[i]); askers.Remove(stale[i]); }
 
             free.Clear();
             freeNodes.Clear();
             stale.Clear();
-            float now = Time.unscaledTime;
             foreach (var pair in askers)
             {
+                if (offers.ContainsKey(pair.Key)) continue;   // ya tiene algo guardado: no está libre
                 // Sin pedir en dos repartos seguidos: B6 le ha dado otra tarea (o ha muerto).
                 if (pair.Key != null && now - pair.Value <= assignInterval * 2f && navigator.Nearest(pair.Key.transform.position, out var node))
                 {
@@ -258,7 +265,11 @@ namespace Myrmutation.Building
             // Bloques con trabajo: con hueco, o llenos pero con alguna reserva de quien aún no excava (puede cederla).
             for (int i = 0; i < active.Count; i++)
                 if (!active[i].Dig.IsDone)
-                    candidates.Add(new Candidate { Job = active[i], Stand = active[i].Stand, Slots = DigJob.MaxWorkers - active[i].Dig.Workers });
+                    candidates.Add(new Candidate
+                    {
+                        Job = active[i], Stand = active[i].Stand,
+                        Slots = Mathf.Max(0, DigJob.MaxWorkers - active[i].Dig.Workers - OffersFor(active[i]))
+                    });
             for (int i = 0; i < workable.Count; i++)
                 candidates.Add(new Candidate { Chunk = workable[i].chunk, Stand = workable[i].stand, Slots = DigJob.MaxWorkers });
             if (candidates.Count == 0) return;
@@ -882,6 +893,14 @@ namespace Myrmutation.Building
         /// Tras navigator.FloodSteps(job.Stand): la obrera que tiene reservado el bloque sin excavarlo y más lejos, con sus
         /// pasos de ruta hasta el sitio (int.MaxValue si no llega). Null si todas las que lo tienen lo excavan.
         /// </summary>
+        // Huecos del bloque guardados para obreras que aún no los han recogido.
+        private int OffersFor(Job job)
+        {
+            int n = 0;
+            foreach (var pair in offers) if (pair.Value == job) n++;
+            return n;
+        }
+
         private Ant FarthestYield(Job job, out int steps)
         {
             steps = -1;

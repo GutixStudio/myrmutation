@@ -23,7 +23,11 @@ Shader "Myrmutation/BlueprintSilhouette"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            // En UnityPerMaterial (SRP Batcher): fuera de él, el agrupado dinámico dibujaba todas las capas de la hormiga
+            // con la textura de la primera (A13).
+            CBUFFER_START(UnityPerMaterial)
             float4 _Color;
+            CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float alpha : COLOR; float2 uv : TEXCOORD0; };

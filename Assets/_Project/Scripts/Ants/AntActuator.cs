@@ -34,26 +34,11 @@ namespace Myrmutation.Ants
         [SerializeField] private int defaultRation = 1;
 
         [Header("Visual")]
-        [Tooltip("Hijo Visual del prefab: se voltea y gira según la dirección y se balancea al trabajar/comer")]
+        [Tooltip("Hijo Visual del prefab: se balancea al trabajar/comer (lo voltea AntPixelVisual; no gira ni escala, A13)")]
         [SerializeField] private Transform visual;
-        [SerializeField] private float bobAmplitude = 0.04f;
+        [Tooltip("Píxeles de arte (enteros) que sube al balancearse")]
+        [SerializeField] private int bobAmplitudePx = 1;
         [SerializeField] private float bobFrequency = 10f;
-
-        [Header("Excavar (animación)")]
-        [Tooltip("Cuánto sube el cuerpo en cada golpe al excavar (más que al trabajar)")]
-        [SerializeField] private float digBobAmplitude = 0.07f;
-        [Tooltip("Golpes por segundo (aprox.) al excavar")]
-        [SerializeField] private float digFrequency = 7f;
-        [Tooltip("Grados que cabecea arriba y abajo al excavar")]
-        [SerializeField] private float digNodAngle = 14f;
-
-        [Header("Orientación")]
-        [Tooltip("Gira el cuerpo para ir paralela al túnel (en cuestas y túneles verticales)")]
-        [SerializeField] private bool alignToPath = true;
-        [Tooltip("Grados por segundo al girar (más alto = giro más brusco)")]
-        [SerializeField] private float turnSpeed = 540f;
-        [Tooltip("Al pararse vuelve a ponerse horizontal (suelo de las salas)")]
-        [SerializeField] private bool levelWhenStopped = true;
 
         /// <summary>Acción en curso.</summary>
         public AntAction Current { get; private set; } = AntAction.Idle;
@@ -85,7 +70,6 @@ namespace Myrmutation.Ants
         private int pendingRation;
         private Vector3 visualBasePos;
         private float bobTime;
-        private float targetAngle;      // giro (grados) que busca el Visual
         private float moveSpeedScale = 1f;   // multiplicador de Speed del trayecto actual (B8)
 
         private void Awake()
@@ -180,8 +164,8 @@ namespace Myrmutation.Ants
         }
 
         /// <summary>
-        /// Excavar en el sitio: se queda quieta mirando al bloque y cabecea (más marcado que al trabajar) hasta nueva orden.
-        /// Solo es la animación y el estado (Current == Digging, que también gasta energía como trabajar): el avance del
+        /// Excavar en el sitio: se queda quieta mirando al bloque hasta nueva orden. Solo es el estado (Current == Digging,
+        /// que también gasta energía como trabajar): el cabeceo y la postura los dibuja AntPixelVisual (A13) y el avance del
         /// bloque lo suma el cerebro llamando a DigJob.Work cada frame. No lanza ActionFinished.
         /// </summary>
         public void Dig(bool facingRight)
@@ -189,7 +173,6 @@ namespace Myrmutation.Ants
             EndCurrentAction();
             path.Clear();
             SetFacing(facingRight);
-            targetAngle = 0f;
             Current = AntAction.Digging;
         }
 
@@ -202,9 +185,7 @@ namespace Myrmutation.Ants
                 case AntAction.Moving: UpdateMove(); break;
                 case AntAction.Working: UpdateWork(); break;
                 case AntAction.Eating: UpdateEat(); break;
-                case AntAction.Digging: UpdateDig(); break;
             }
-            UpdateRotation();
         }
 
         private void UpdateMove()
@@ -250,18 +231,6 @@ namespace Myrmutation.Ants
             Ate?.Invoke(eaten);
         }
 
-        /// <summary>Cabeceo de excavar: levanta la cabeza y la baja de golpe, con un pequeño salto del cuerpo.</summary>
-        private void UpdateDig()
-        {
-            if (visual == null) return;
-            bobTime += Time.deltaTime * digFrequency * 2f * Mathf.PI;
-            float s = Mathf.Sin(bobTime);                       // +1 cabeza arriba · -1 cabeza abajo (golpe)
-            visual.localPosition = visualBasePos + Vector3.up * (Mathf.Max(0f, s) * digBobAmplitude);
-            // Volteada (mirando a la izquierda) el mismo giro levantaría la cola: se invierte.
-            float angle = s * digNodAngle * (FacingRight ? 1f : -1f);
-            visual.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
-
         // ================= AUXILIARES =================
 
         private void Finish(AntAction finished)
@@ -278,61 +247,29 @@ namespace Myrmutation.Ants
             pendingRation = 0;
             actionTimer = 0f;
             bobTime = 0f;
-            if (visual != null)
-            {
-                visual.localPosition = visualBasePos;
-                // El cabeceo de excavar gira el Visual: se endereza al dejarlo.
-                if (Current == AntAction.Digging) visual.localRotation = Quaternion.identity;
-            }
+            if (visual != null) visual.localPosition = visualBasePos;
         }
 
         /// <summary>
-        /// Orienta a la hormiga hacia donde va: la voltea a izquierda/derecha y fija el giro
-        /// para que el cuerpo vaya paralelo al tramo de túnel (las paredes son paralelas al tramo).
+        /// Orienta a la hormiga hacia donde va: la voltea a izquierda/derecha (sin girar en cuestas, A13).
         /// En tramos verticales mantiene el lado al que miraba.
         /// </summary>
         private void Face(Vector3 dir)
         {
-            if (dir.sqrMagnitude < 0.000001f) return;
-
             if (Mathf.Abs(dir.x) > 0.001f) SetFacing(dir.x > 0f);
-
-            if (!alignToPath) { targetAngle = 0f; return; }
-            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;   // 0 = derecha, 90 = arriba
-            // Volteada (mirando a la izquierda) su "delante" es -X: se resta media vuelta.
-            targetAngle = Mathf.DeltaAngle(0f, FacingRight ? angle : angle - 180f);
         }
 
-        /// <summary>Voltea a la hormiga para que mire a la derecha (true) o a la izquierda (false).</summary>
+        /// <summary>Mira a la derecha (true) o a la izquierda (false); el dibujo lo voltea AntPixelVisual con flipX.</summary>
         private void SetFacing(bool right)
         {
-            if (right == FacingRight) return;
             FacingRight = right;
-            if (visual == null) return;
-            var s = visual.localScale;
-            s.x = Mathf.Abs(s.x) * (right ? 1f : -1f);
-            visual.localScale = s;
-            // Al voltear, el mismo giro apuntaría al revés: se refleja para que no dé un salto.
-            visual.localRotation = Quaternion.Euler(0f, 0f, -visual.localEulerAngles.z);
-        }
-
-        /// <summary>Gira el Visual poco a poco hacia targetAngle (horizontal si está parada).</summary>
-        private void UpdateRotation()
-        {
-            if (visual == null || Current == AntAction.Digging) return;   // al excavar el giro lo lleva UpdateDig
-            if (Current != AntAction.Moving && levelWhenStopped) targetAngle = 0f;
-
-            float z = visual.localEulerAngles.z;
-            float next = Mathf.MoveTowardsAngle(z, targetAngle, turnSpeed * Time.deltaTime);
-            if (Mathf.Approximately(Mathf.DeltaAngle(z, next), 0f)) return;
-            visual.localRotation = Quaternion.Euler(0f, 0f, next);
         }
 
         private void Bob(float speedFactor)
         {
             if (visual == null) return;
             bobTime += Time.deltaTime * bobFrequency * speedFactor;
-            visual.localPosition = visualBasePos + Vector3.up * (Mathf.Abs(Mathf.Sin(bobTime)) * bobAmplitude);
+            visual.localPosition = visualBasePos + Vector3.up * (Mathf.Round(Mathf.Abs(Mathf.Sin(bobTime)) * bobAmplitudePx) / PixelArt.PPU);
         }
 
         private void OnDrawGizmosSelected()

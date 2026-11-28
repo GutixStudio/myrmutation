@@ -16,6 +16,7 @@
 | 0.2.1   | 11/10/2026 | Gutix  | Revisión del equipo: nombres completos, monetización (fase actual) y referencias |
 | 0.3     | 14/11/2026 | Alonso | Beta 1-2: sección 5.3 reescrita con el diseño de construcción (excavar, puertas laterales, modo Construcción, sin mínimos de obreras); superficie y entrada; sección 8 con la claridad de la beta (log, iconos de estado, estadísticas) |
 | 0.3.1   | 15/11/2026 | Ayoze  | Revisión de la entrega beta (v0.2-beta): bucle y salas con la excavación; IA con Excavar y Ociosa; Despensa que produce comida; expediciones por la entrada y de tamaño libre; controles del modo Construcción; sucesos de economía; tabla de genes; tecnología de la construcción; estado de la beta |
+| 0.3.2   | 28/11/2026 | Ayoze  | Versión presentada (v0.2.1): §9 Arte con el paso a pixel art y su estado; §10 Sonido con su estado; pincel y lupa táctil del modo Construcción (§5.3); montículo de la entrada (§8); estado de la beta actualizado (§13.2) |
 
 ## Índice
 
@@ -142,7 +143,7 @@ El hormiguero se construye **excavando**. El jugador dibuja túneles y coloca sa
 
 - **El terreno:** una rejilla fina excavable (casillas de 0,25 unidades, agrupadas en bloques de 3×3) de 120×78 casillas más 12 filas de superficie. Cada casilla es tierra sin excavar, excavada, sala, superficie o bloqueada.
 - **Modo Construcción:** el botón *Construir* de la barra inferior muestra un plano azul sobre el terreno excavable. Al entrar se pausa el tiempo (con ▶ se reanuda dentro del modo; al salir vuelve a la velocidad anterior).
-  - *Túneles:* se dibujan con un pincel; en táctil la vista previa se desplaza un poco por encima del dedo. Borrar usa el mismo pincel.
+  - *Túneles:* se dibujan con un pincel; en táctil el trazo sale justo bajo el dedo y, mientras se pinta, una lupa encima del dedo amplía la zona para que el dedo no la tape. Borrar usa el mismo pincel.
   - *Salas:* se coloca un fantasma que se ve verde si cabe y rojo si no. En táctil se confirma con ✓ / ✕. Tocar una sala en plano la cancela.
   - *Controles:* en táctil, un dedo usa la herramienta y dos dedos mueven la cámara y hacen zoom; con ratón, el botón izquierdo usa la herramienta, el derecho (o la rueda pulsada) mueve y la rueda hace zoom.
   - Una línea de estado indica "Planos: N bloques · Obreras libres: M".
@@ -299,7 +300,7 @@ Distribución pensada para que nada se solape y el centro quede libre para el ho
 - **Lista de hormigas** (cajón lateral a toda la altura, desde un botón del HUD): una fila por hormiga con nombre, casta, barras de hambre y energía y su oficio o estado; filtro por casta y orden; tocar una fila centra la cámara y abre su panel; en modo selección se marcan varias para enviarlas de expedición.
 - **Panel de sala** (derecha, al tocar una sala fuera del modo Construcción; solo uno abierto junto con el de hormiga): nombre, descripción corta, obreras n/capacidad con su casta (tocar una la selecciona), producción ("+12 hongo/min · −12 hojas/min") y estado, y el botón *Añadir obrera libre*.
 - **Modo Construcción:** plano azul, pincel de túneles, fantasma de sala y línea de estado (ver §5.3).
-- **Superficie y entrada:** sobre el terreno hay una franja de superficie (hierba y cielo) visible en la cámara. La entrada del hormiguero es un pozo de 3 casillas de ancho excavado desde el inicio. La superficie es transitable hasta sus dos extremos, fuera de cámara: por ahí salen y vuelven las expediciones (caminan hasta la entrada, suben y desaparecen por un extremo; al volver aparecen por un extremo y caminan hasta la entrada cargando hoja o presa, y el botín se suma al pasar por ella). La entrada será también el punto de los eventos de invasores y lluvia *(beta)*. Toda la expedición sale y vuelve por el mismo extremo, elegido al azar; cada hormiga entrega su carga al llegar a la entrada y vuelve a su rutina. Si una no encuentra camino o tarda más de 60 s en llegar a la salida, se va igualmente.
+- **Superficie y entrada:** sobre el terreno hay una franja de superficie (hierba y cielo) visible en la cámara. La entrada del hormiguero es un montículo con cráter sobre un pozo de 3 casillas de ancho excavado desde el inicio; es la única boca a la superficie (no se puede excavar otra). La superficie es transitable hasta sus dos extremos, fuera de cámara: por ahí salen y vuelven las expediciones (caminan hasta la entrada, suben y desaparecen por un extremo; al volver aparecen por un extremo y caminan hasta la entrada cargando hoja o presa, y el botín se suma al pasar por ella). La entrada será también el punto de los eventos de invasores y lluvia *(beta)*. Toda la expedición sale y vuelve por el mismo extremo, elegido al azar; cada hormiga entrega su carga al llegar a la entrada y vuelve a su rutina. Si una no encuentra camino o tarda más de 60 s en llegar a la salida, se va igualmente.
 - **Claridad: qué cuenta el juego y cómo se ve**
   - *Registro de sucesos (log):* guarda las últimas 50 entradas con el día de juego. Los 3 últimos avisos salen arriba a la izquierda, bajo la barra superior, durante 6 s; tocar un aviso abre el panel completo, con filtro por categoría (Info, Nacimiento, Muerte, Construcción, Mutación, Expedición, Aviso, Estación), color e icono por categoría. Tocar una entrada con foco centra la cámara en ella. Cuenta nacimientos, muertes (con su causa), salas terminadas, estaciones, expediciones, mutaciones y herencia (por ejemplo, "Lía ha devorado a Tom → Patas de corredora (+50 % velocidad, se cansa antes)"; las taras salen en rojo). También avisa de la economía: "Larva esperando casta" (con foco en la Guardería), "Comida baja" cuando la comida no cubre un día de consumo y "El invierno llega en 2 días: comida para X días".
   - *Iconos de estado:* sobre cada hormiga, una burbuja con las alertas siempre visibles (hambre crítica, agotada, sin camino) y la actividad solo al acercar la cámara o al seleccionarla. Sobre cada sala, como mucho un icono y solo si hay problema (prioridad: Sin acceso > Sin obreras > Sin hojas o hongo > Llena); tocarlo abre el panel de sala. Regla general: **los problemas, siempre; la información, solo al acercarse o seleccionar.** *(Iconos definitivos pendientes, F12.)*
@@ -308,13 +309,15 @@ Distribución pensada para que nada se solape y el centro quede libre para el ho
 
 ## 9. Arte
 
-- **Estilo:** cartoon de contorno oscuro grueso, colores planos con un tono de sombra y uno de brillo, ojos grandes y expresivos.
-- **Hormiga modular:** piezas separadas (cabeza, ojo, mandíbula, antenas, tórax, pecíolo, abdomen) montadas en Unity. Las **castas** reutilizan las mismas piezas a distinta escala. Las **patas** se dibujan por código (líneas animadas), lo que permite mutaciones de patas sin arte adicional.
-- **Mutaciones:** cada gen visual sustituye la pieza de su ranura (beta). En la alfa se indican con color, icono y texto flotante.
-- **Escenario:** corte lateral de terreno con estratos (tierra, arcilla, roca) y superficie con hierba. Salas como cámaras ovaladas reconocibles de un vistazo.
-- **Paleta:** tierras cálidas para el entorno, terracota para las Glotonas, morado como color de la mutación.
-- **UI:** formas redondeadas tipo piedra y hoja (beta). En la alfa, UI por defecto de Unity como placeholder.
-- **Estado en la alfa:** ilustraciones definitivas de las salas (Real, Guardería, Despensa, Hongos y zona vacía); hormigas con formas básicas (placeholder); mutaciones indicadas con tinte, icono, destello y texto flotante.
+- **Estilo (decidido en noviembre de 2026): pixel art.** Sustituye al cartoon de contorno grueso de la alfa. Con una sola persona de arte, el cartoon de salas grandes no escalaba al hormiguero excavable, donde todo se construye con piezas pequeñas que se repiten.
+- **Escala:** 1 casilla = 16 × 16 px (PPU 64). Un túnel mide 3 casillas (48 px). El juego solo amplía en enteros (×1–×4) y no gira ni escala el arte.
+- **Túneles:** 15 piezas de marching squares (bordes suaves sin escalera) y piezas de interior oscuro para los túneles anchos.
+- **Hormiga por capas:** patas (4 fotogramas al andar y 1 parada), abdomen, tórax, cabeza y mandíbula por casta, y antenas, apiladas en un lienzo de 32 × 20 px (reina: 56 × 28 px). Las **castas** se distinguen por la cabeza y la mandíbula, no por la escala. Las **taras** cambian la paleta.
+- **Mutaciones:** cada gen visual sustituye la pieza de su ranura (release). En la alfa y la beta se indican con color, icono y texto flotante.
+- **Escenario:** corte lateral de terreno con estratos (tierra, arcilla, roca) y superficie con hierba y el montículo de la entrada. Salas reconocibles de un vistazo.
+- **Paleta:** cerrada, de 32 colores como máximo. Tierras cálidas para el entorno, terracota para las Glotonas, morado como color de la mutación.
+- **UI:** pixel art con fuente pixel legible en móvil (release). Hasta entonces, UI por defecto de Unity como placeholder.
+- **Estado en la beta (v0.2.1):** se juega con piezas de túnel provisionales, hormigas con formas básicas y las ilustraciones de salas de la alfa (Real, Guardería, Despensa, Hongos y Festín). Ya están dibujados el túnel en pixel art con su interior oscuro y la primera hormiga (obrera Media), montados en la rama `featura/A16-hormiga-pixel` y pendientes de integrar. Inventario completo, con autoría y sustituciones pendientes, en `docs/beta/inventario-assets.md`.
 
 ## 10. Sonido
 
@@ -322,7 +325,7 @@ Distribución pensada para que nada se solape y el centro quede libre para el ho
 - **Efectos:** pasos de hormiga, excavar, construir completado, comer, "glup" al devorar, mutación (sonido mágico y gracioso), nacimiento, alerta, victoria y derrota.
 - **UI:** clics y confirmaciones.
 - **Fuentes:** librerías libres (Freesound, Kenney, OpenGameArt) con licencia compatible, generadores (jsfxr) y grabaciones propias. Todo acreditado en *Créditos*.
-- **Alfa:** efectos básicos si da tiempo. Beta: música y efectos completos.
+- **Estado:** la beta (v0.2.1) no tiene sonido. Música y efectos pasan a la release como prioridad P0 (gestor de audio con volúmenes de música y efectos, arranque tras el primer toque por la política de autoplay del navegador).
 
 ## 11. Tecnología
 
@@ -367,13 +370,15 @@ Distribución pensada para que nada se solape y el centro quede libre para el ho
 
 **Conocido:** hormigas y UI con placeholders · falta la ilustración de la Cámara del Festín · la biomasa se acumula pero aún no tiene uso · las obreras asignadas a la Despensa no producen (el hongo se convierte en comida solo; en la beta lo harán ellas) · al terminar una obra, las constructoras quedan sin sala hasta que se les asigna una · balance provisional (partida de unos 7 min a ×1).
 
-### 13.2 Estado de la beta (v0.2-beta)
+### 13.2 Estado de la beta (v0.2.1)
 
 **Implementado y jugable:** hormiguero que se excava casilla a casilla (rejilla fina con 3 estratos y túneles de bordes suaves) · modo Construcción con plano azul, pincel de túneles, fantasma de sala y lupa táctil · salas de tamaño fijo con puertas laterales y coste que sube con cada sala · superficie y entrada · navegación por rejilla con A\* · obreras que excavan por su cuenta y obreras ociosas que esperan en la Sala Real o la entrada · reparto de las obreras por el suelo de las salas · Despensa con obreras · expediciones que salen y vuelven por la entrada, de tamaño libre y con botín que escala · registro de sucesos con avisos de colonia, genética y economía · estadísticas (ritmo de recursos, previsión de invierno y población) · burbuja de estado sobre cada hormiga e icono de estado sobre cada sala · panel de sala · lista de hormigas · menú del Festín con descubrimiento de especies · tamaños mínimos de botón y texto para móvil.
 
 **Previsto para la beta y aún no implementado:** arte de hormigas y UI propios, y arte definitivo de túneles, salas, superficie e iconos · higiene y lealtad · Ophiocordyceps, invasores, inundación y derrumbe · Sala de Descanso, Basurero y Cuarentena · más genes con piezas visibles · eventos de expedición por zonas · Mirmecodex persistente · Dra. Coleóptera · sonido.
 
-**Conocido:** piezas de arte provisionales en túneles, salas, superficie e iconos · la biomasa se acumula pero aún no tiene uso · balance provisional.
+**En curso:** pixel art del túnel (con interior oscuro) y de la primera hormiga, montado en la rama `featura/A16-hormiga-pixel` y pendiente de integrar.
+
+**Conocido:** piezas de arte provisionales en túneles, hormigas, superficie e iconos, y salas con las ilustraciones cartoon de la alfa · sin sonido · la biomasa se acumula pero aún no tiene uso · balance provisional (un jugador nuevo puede quedarse sin comida si no manda expediciones pronto). Registro de pruebas e incidencias por gravedad en `docs/beta/registro-pruebas.md`.
 
 ## 14. Marketing y redes sociales
 

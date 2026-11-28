@@ -6,18 +6,26 @@ Proyecto de **Gutix (GutixStudio)** para *Juegos para Web y Redes Sociales* · G
 
 | | |
 |---|---|
-| Versión actual | **v0.2-beta** (entrega Beta) |
+| Versión actual | **v0.2.1** (beta) |
 | Motor | Unity **6000.0.57f1** LTS · URP 2D · Input System |
 | Plataforma | WebGL (Chrome y Firefox · PC, tablet y móvil) |
-| Diseño | [GDD](docs/GDD.md) · [IA de las hormigas](docs/IA_Hormigas.md) |
+| Diseño | [GDD](docs/GDD.md) · [IA de las hormigas](docs/IA_Hormigas.md) · [Construcción](docs/beta/diseno-construccion-beta.md) |
+| Beta | [Inventario de assets](docs/beta/inventario-assets.md) · [Registro de pruebas e incidencias](docs/beta/registro-pruebas.md) · [Decisiones técnicas](docs/beta/decisiones.md) |
 | Enlaces | [docs/enlaces.txt](docs/enlaces.txt) |
 
 ## Cómo jugar (beta)
 - **Cámara:** arrastrar para moverla · rueda o pellizco para el zoom.
-- **Construir:** tocar una zona vacía → elegir sala (hacen falta obreras libres).
-- **Hormigas:** tocar una para ver su panel → *Asignar a sala*, *Devorar*, *Comer presa*, *Apuntar a expedición*.
+- **Construir:** botón *Construir* → se pausa el tiempo y aparece el plano azul.
+  - *Túnel:* arrastrar para dibujarlo (en móvil sale una lupa sobre el dedo).
+  - *Salas:* elegir una y colocar el fantasma (verde si cabe, rojo si no, con el motivo).
+  - *Borrar:* quita planos; tocar una sala en plano la cancela.
+  - ✓ guarda el plano, ✕ lo descarta, ▶ deja correr el tiempo sin salir. Las obreras libres lo excavan solas.
+  - En el modo: un dedo o clic izquierdo usa la herramienta; dos dedos, clic derecho o rueda pulsada mueven la cámara.
+- **Hormigas:** tocar una para ver su panel → *Asignar a sala*, *Devorar*, *Comer presa*, *Apuntar a expedición*. Botón *Hormigas* (borde izquierdo): lista de todas, con filtro y envío a expedición.
+- **Salas:** tocar una sala → panel con obreras, producción y estado, y *Añadir obrera libre*.
 - **Guardería:** pestaña inferior → elegir la casta de cada larva (Menor, Media o Mayor).
-- **Expedición:** pestaña inferior → elegir 1–3 hormigas → *Enviar*.
+- **Expedición:** pestaña inferior o lista de hormigas → elegir cuántas y cuáles → *Enviar*. Salen y vuelven por la entrada; más hormigas o más fuertes traen más.
+- **Festín:** tocar la Cámara del Festín → elegir presa y quién la devora.
 - **Tiempo:** pausa, ×1, ×2 y ×3. Se gana al sobrevivir al invierno; se pierde si muere la reina.
 
 ## Abrir el proyecto
@@ -34,19 +42,21 @@ Proyecto de **Gutix (GutixStudio)** para *Juegos para Web y Redes Sociales* · G
 ## Estructura
 ```
 Assets/_Project/
-├── Core/          Contratos base: EventBus, GameManager, ResourceManager, Ant, Room y datos (ScriptableObjects)
 ├── Scripts/
+│   ├── Core/      Contratos base: EventBus, GameManager, ResourceManager, Ant, Room y datos (ScriptableObjects)
 │   ├── Ants/      IA de las hormigas: AntActuator, AntSensor, AntBrain, AntNeeds, selección y panel
-│   ├── Building/  Cámara, zonas, navegación (waypoints + A*) y construcción
+│   ├── Building/  Rejilla del hormiguero, dibujo, navegación por rejilla (A*), excavación, salas, modo Construcción y cámara
 │   ├── Colony/    Reina y Guardería
-│   ├── Economy/   Producción y reglas de las estaciones
+│   ├── Economy/   Producción, estadísticas, log de economía y reglas de las estaciones
 │   ├── Expedition/Expediciones
 │   ├── Genetics/  Genoma, Festín y efectos de mutación
-│   └── UI/        Pantallas, HUD y paneles
+│   └── UI/        Pantallas, HUD, paneles, lista de hormigas y registro de sucesos
 ├── Data/          Castas, genes y salas (ScriptableObjects)
-├── Prefabs/       Hormiga, zonas y paneles de UI
+├── Prefabs/       Hormiga, hormiguero (Nest), salas, expedición, Festín y UI
 ├── Art/           Ilustraciones y placeholders
-└── Scenes/        MainMenu · Game · Credits · GameOver (+ Test/ con las escenas de prueba de cada sistema)
+├── Shaders/       Plano del modo Construcción
+├── Tests/Editor/  Tests EditMode (Test Runner)
+└── Scenes/        MainMenu · Game · Credits · GameOver (+ Test/ con las escenas de prueba de cada tarea)
 ```
 
 ## Flujo de trabajo

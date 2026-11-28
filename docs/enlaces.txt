@@ -1,10 +1,12 @@
-MYRMUTATION · Gutix (GutixStudio) · Entrega Beta v0.2-beta
+MYRMUTATION · Gutix (GutixStudio) · Beta v0.2.1 (versión presentada)
 
 GitHub (organización): https://github.com/GutixStudio
 GitHub (código):       https://github.com/GutixStudio/myrmutation
-Release beta:          https://github.com/GutixStudio/myrmutation/releases/tag/v0.2-beta
+Release beta:          https://github.com/GutixStudio/myrmutation/releases/tag/v0.2.1
+Release beta (15/11):  https://github.com/GutixStudio/myrmutation/releases/tag/v0.2-beta
 Release alfa:          https://github.com/GutixStudio/myrmutation/releases/tag/v0.1-alpha
-GDD:                   https://github.com/GutixStudio/myrmutation/blob/main/docs/GDD.md
+GDD:                   https://github.com/GutixStudio/myrmutation/blob/develop/docs/GDD.md
+Docs de la beta:       https://github.com/GutixStudio/myrmutation/tree/develop/docs/beta
 Itch.io (estudio):     https://gutix-studio.itch.io
 Itch.io (juego):       https://gutix-studio.itch.io/myrmutation
 Portfolio (Pages):     https://gutixstudio.github.io/

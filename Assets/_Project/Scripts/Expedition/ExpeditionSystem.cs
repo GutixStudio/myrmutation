@@ -132,7 +132,8 @@ namespace Myrmutation.Expedition
     ///  - D10: se envían de 1 a todas las disponibles (nunca la reina). Están fuera durante 'duration' segundos de juego.
     ///  - D10: el botín depende de la carga (carryCapacity) y la fuerza (strength) de cada hormiga, que vienen de su casta
     ///    (CasteData.baseStats, editables en el asset) y de sus genes:
-    ///      · Hojas = leavesBase × √(suma de carga) × (1 ± leavesVariation). Cada hormiga extra aporta menos.
+    ///      · Hojas = leavesBase × (suma de carga)^leavesExponent × (1 ± leavesVariation): 6 × carga^0,85 (balance
+    ///        de la beta). Cada hormiga extra aporta algo menos.
     ///      · Presa = 1 − (1 − preyChancePerStrength)^(suma de fuerza), con tope preyChanceCap.
     ///      · Más presas: la k-ésima (k = 0, 1, 2…) se tira con la fuerza que sobra, suma − k × strengthPerExtraPrey,
     ///        con su propia probabilidad, hasta maxPreyPerExpedition. Todas van a la lista de presas del Festín.
@@ -163,15 +164,17 @@ namespace Myrmutation.Expedition
 
         [Header("Expedición")]
         [Tooltip("Segundos de juego que pasan fuera (20 s = 1 día con el GameManager por defecto)")]
-        [SerializeField] private float duration = 30f;
+        [SerializeField] private float duration = 20f;
         [Tooltip("Opcional: punto por el que reaparecen (la entrada del nido). Vacío = donde estaban al salir.")]
         [SerializeField] private Transform returnPoint;
         [Tooltip("Con este hambre o más no puede ir (por el camino no come)")]
         [Range(0f, 1f)] [SerializeField] private float maxHungerToGo = 0.85f;
 
-        [Header("Botín: hojas (D10) · base × √(suma de carga) ± variación")]
+        [Header("Botín: hojas (D10) · base × (suma de carga)^exponente ± variación")]
         [Tooltip("Hojas con una carga total de 1 (una Menor). Cada hormiga aporta su carryCapacity (asset de casta + genes)")]
-        [Min(0f)] [SerializeField] private float leavesBase = 8f;
+        [Min(0f)] [SerializeField] private float leavesBase = 6f;
+        [Tooltip("Exponente de la carga: 1 = las hojas crecen igual que la carga; 0,5 = raíz cuadrada (cada hormiga aporta menos)")]
+        [Range(0.1f, 1f)] [SerializeField] private float leavesExponent = 0.85f;
         [Tooltip("Variación aleatoria: 0,15 = ±15 %")]
         [Range(0f, 0.5f)] [SerializeField] private float leavesVariation = 0.15f;
 
@@ -721,8 +724,8 @@ namespace Myrmutation.Expedition
             return ant.Caste != null ? ant.Caste.baseStats : AntStats.Default;
         }
 
-        /// <summary>Hojas de media con una carga total 'carry': base × √carga.</summary>
-        private float LeavesAverage(float carry) => carry <= 0f ? 0f : leavesBase * Mathf.Sqrt(carry);
+        /// <summary>Hojas de media con una carga total 'carry': base × carga^exponente. La usan el botín y la estimación del menú.</summary>
+        private float LeavesAverage(float carry) => carry <= 0f ? 0f : leavesBase * Mathf.Pow(carry, leavesExponent);
 
         /// <summary>
         /// Probabilidad de la presa número k (0 = la primera): 1 − (1 − p)^(fuerza que sobra), con tope.

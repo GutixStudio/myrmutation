@@ -172,6 +172,92 @@ namespace Myrmutation.Tests
             Assert.AreEqual("No hay obreras libres: apunta alguna desde su panel", reason);
         }
 
+        // ================= BALANCE DE LA BETA =================
+
+        [Test]
+        public void Hojas_6PorCargaElevadaA085()
+        {
+            // Una Menor (carga 1): 6 × 1^0,85 = 6 → ±15 % = 5–7.
+            NewAnt();
+            var one = sys.Estimate(1);
+            Assert.AreEqual(1f, one.Carry, 1e-4f);
+            Assert.AreEqual(Mathf.RoundToInt(6f * 0.85f), one.LeavesMin);
+            Assert.AreEqual(Mathf.RoundToInt(6f * 1.15f), one.LeavesMax);
+
+            // Dos Mayor (carga 3 cada una, del asset): 6 × 6^0,85 ≈ 27,5 → 23–32.
+            Ant.All.Clear();
+            var mayor = UnityEditor.AssetDatabase.LoadAssetAtPath<Core.Data.CasteData>("Assets/_Project/Data/Castes/Caste_Mayor.asset");
+            Assert.AreEqual(3f, mayor.baseStats.carryCapacity, 1e-4f, "Caste_Mayor: carryCapacity 3");
+            NewAnt(caste: mayor); NewAnt(caste: mayor);
+            var two = sys.Estimate(2);
+            float average = 6f * Mathf.Pow(6f, 0.85f);
+            Assert.AreEqual(6f, two.Carry, 1e-4f);
+            Assert.AreEqual(Mathf.RoundToInt(average * 0.85f), two.LeavesMin);
+            Assert.AreEqual(Mathf.RoundToInt(average * 1.15f), two.LeavesMax);
+        }
+
+        [Test]
+        public void Botin_EntraEnLaEstimacionDelMenu()
+        {
+            for (int i = 0; i < 3; i++) NewAnt();
+            var estimate = sys.Estimate(3);
+            var args = new object[] { new List<Ant>(Ant.All), 0, null };   // RollLoot(group, out leaves, out preys)
+            for (int i = 0; i < 200; i++)
+            {
+                typeof(ExpeditionSystem).GetMethod("RollLoot", Private).Invoke(sys, args);
+                int leaves = (int)args[1];
+                Assert.That(leaves, Is.InRange(estimate.LeavesMin, estimate.LeavesMax), "Lo que trae cabe en la estimación");
+            }
+        }
+
+        [Test]
+        public void Balance_ValoresPorDefecto()
+        {
+            Assert.AreEqual(20f, Get<float>(sys, "duration"), "Duración de la expedición: 20 s");
+
+            var seasons = new GameObject("SeasonRules (test)");
+            created.Add(seasons);
+            var rules = seasons.AddComponent<Economy.SeasonRules>();
+            Assert.AreEqual(1, Get<int[]>(rules, "foodPerAntPerDay")[(int)Season.Winter], "Invierno: 1 comida por hormiga y día");
+
+            var rm = NewResources();
+            Assert.AreEqual(20, rm.Get(ResourceType.Leaves), "Hojas al empezar: 20");
+        }
+
+        [Test]
+        public void Festin_ComerPresa_GastaLaPresaYSuma8DeComida_ConSuEntradaEnElLog()
+        {
+            var rm = NewResources();
+            int food = rm.Get(ResourceType.Food);
+            var prey = new Prey { displayName = "Hormiga del desierto" };
+            sys.AddPrey(prey);
+
+            var menuGo = new GameObject("FeastMenuUI (test)");
+            created.Add(menuGo);
+            var menu = menuGo.AddComponent<Genetics.FeastMenuUI>();
+
+            var log = new List<LogMessage>();
+            System.Action<LogMessage> onLog = log.Add;
+            EventBus.Subscribe(onLog);
+            try
+            {
+                Assert.IsTrue(menu.EatPrey(prey));
+            }
+            finally
+            {
+                EventBus.Unsubscribe(onLog);
+            }
+
+            Assert.AreEqual(0, sys.PreyCount, "La presa se gasta");
+            Assert.AreEqual(food + 8, rm.Get(ResourceType.Food), "+8 comida (valor por defecto del Inspector)");
+            Assert.AreEqual(1, log.Count, "Una entrada en el log");
+            StringAssert.Contains("+8 comida", log[0].Text);
+            StringAssert.Contains(prey.displayName, log[0].Text);
+
+            Assert.IsFalse(menu.EatPrey(prey), "Ya no está en el almacén");
+            Assert.AreEqual(food + 8, rm.Get(ResourceType.Food));
+        }
+
         // ================= MENÚ =================
 
         [Test]
@@ -317,12 +403,22 @@ namespace Myrmutation.Tests
 
         // ================= AUXILIARES =================
 
-        private Ant NewAnt(Room assigned = null)
+        private ResourceManager NewResources()
+        {
+            var go = new GameObject("ResourceManager (test)");
+            created.Add(go);
+            var rm = go.AddComponent<ResourceManager>();
+            Call(rm, "Awake");
+            return rm;
+        }
+
+        private Ant NewAnt(Room assigned = null, Core.Data.CasteData caste = null)
         {
             var go = new GameObject("Ant (test)");
             created.Add(go);
             var ant = go.AddComponent<Ant>();
             var needs = go.AddComponent<AntNeeds>();
+            if (caste != null) Set(ant, "caste", caste);   // Awake copia sus baseStats a Stats
             Call(ant, "Awake");
             Call(needs, "Awake");
             ant.AssignedRoom = assigned;

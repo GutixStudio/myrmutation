@@ -23,7 +23,7 @@ MonoBehaviour:
     speed: 1.1
     hungerRate: 0.035
     energyRate: 0.02
-    carryCapacity: 2
+    carryCapacity: 3
     workRate: 1
   affinities:
   - room: 3

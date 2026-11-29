@@ -6735,7 +6735,7 @@ MonoBehaviour:
   - type: 0
     amount: 50
   - type: 1
-    amount: 10
+    amount: 20
   - type: 2
     amount: 0
   - type: 3
@@ -6809,9 +6809,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cea40c80e4bdd674a9ea016f49edf2cd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  duration: 30
+  duration: 20
   returnPoint: {fileID: 0}
-  leavesBase: 8
+  leavesBase: 6
   leavesVariation: 0.15
   preyChancePerStrength: 0.2
   preyChanceCap: 0.8
@@ -6962,7 +6962,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ccd6e30e14bd7424eb2dc7949f9bfc78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  foodPerAntPerDay: 00000000000000000000000002000000
+  foodPerAntPerDay: 00000000000000000000000001000000
   queenPaysUpkeep: 1
   starveIfNotEnoughFood: 1
   hungerMultiplier:

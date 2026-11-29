@@ -20,7 +20,7 @@ namespace Myrmutation.Economy
 
         [Header("Mantenimiento diario (comida por hormiga viva y día)")]
         [Tooltip("Primavera, Verano, Otoño, Invierno")]
-        [SerializeField] private int[] foodPerAntPerDay = { 0, 0, 0, 2 };
+        [SerializeField] private int[] foodPerAntPerDay = { 0, 0, 0, 1 };
         [Tooltip("La reina también paga mantenimiento")]
         [SerializeField] private bool queenPaysUpkeep = true;
         [Tooltip("Si no hay comida para pagar el mantenimiento, muere de hambre una obrera por cada día impagado")]

@@ -11,7 +11,7 @@ namespace Myrmutation.UI
     /// E11 · Interfaz del registro de eventos (los datos están en EventLog).
     ///
     ///  · AVISOS FLOTANTES: los 'maxToasts' (3) últimos, arriba a la izquierda bajo la barra superior.
-    ///    Duran 'toastSeconds' (6 s) y se desvanecen. Ancho máximo: 35 % de la pantalla.
+    ///    Duran 'toastSeconds' (6 s) y se desvanecen. Ancho: 35 % de la pantalla, nunca menos de 'minWidth'.
     ///    Tocar un aviso abre el panel completo.
     ///  · PANEL COMPLETO: al tocar un aviso o el botón del HUD. Lista (lo más reciente arriba)
     ///    con filtro por categoría. Tocar una entrada con foco centra la cámara en ella.
@@ -43,6 +43,8 @@ namespace Myrmutation.UI
         [SerializeField] private float fadeSeconds = 0.6f;
         [Tooltip("Ancho máximo de los avisos, en fracción de la pantalla")]
         [Range(0.1f, 1f)] [SerializeField] private float maxWidthFraction = 0.35f;
+        [Tooltip("Ancho mínimo de los avisos en px de referencia (gana al máximo si la pantalla es estrecha: nunca una letra por línea)")]
+        [SerializeField] private float minWidth = 420f;
         [Tooltip("Separación desde arriba (alto de la barra superior del HUD + margen), en px de referencia")]
         [SerializeField] private float topOffset = 140f;
         [SerializeField] private float leftMargin = 20f;
@@ -126,21 +128,26 @@ namespace Myrmutation.UI
 
         // ================= AVISOS FLOTANTES =================
 
+        // Al girar o cambiar el tamaño de la pantalla, el ancho de los avisos se recalcula.
+        private void OnRectTransformDimensionsChange() => PlaceToastContainer();
+
         private void PlaceToastContainer()
         {
             if (toastContainer == null) return;
-            // Arriba a la izquierda, bajo la barra superior, con el ancho máximo pedido.
-            // Horizontal: del margen izquierdo hasta el 35 % de la pantalla.
+            // Arriba a la izquierda, bajo la barra superior, a 'leftMargin' del borde.
+            // Ancho fijo: el 35 % de la pantalla, pero nunca menos de 'minWidth'.
             // Vertical: colgado de arriba; la altura la pone su Content Size Fitter.
-            toastContainer.anchorMin = new Vector2(0f, 1f);
-            toastContainer.anchorMax = new Vector2(maxWidthFraction, 1f);
+            toastContainer.anchorMin = toastContainer.anchorMax = new Vector2(0f, 1f);
             toastContainer.pivot = new Vector2(0f, 1f);
-            toastContainer.offsetMin = new Vector2(leftMargin, toastContainer.offsetMin.y);
-            toastContainer.offsetMax = new Vector2(0f, toastContainer.offsetMax.y);
-            var p = toastContainer.anchoredPosition;
-            p.y = -topOffset;
-            toastContainer.anchoredPosition = p;
+            var parent = toastContainer.parent as RectTransform;
+            float width = ToastWidth(parent != null ? parent.rect.width : 0f, maxWidthFraction, minWidth);
+            toastContainer.sizeDelta = new Vector2(width, toastContainer.sizeDelta.y);
+            toastContainer.anchoredPosition = new Vector2(leftMargin, -topOffset);
         }
+
+        /// <summary>max(mínimo, fracción × ancho de la pantalla).</summary>
+        public static float ToastWidth(float screenWidth, float maxFraction, float min) =>
+            Mathf.Max(min, maxFraction * screenWidth);
 
         private void OnAdded(LogEntry e)
         {
@@ -193,13 +200,23 @@ namespace Myrmutation.UI
             if (panel == null) return;
             panel.SetActive(true);
             transform.SetAsLastSibling();   // Montaje: por encima del resto del HUD (pestaña Hormigas, paneles)
+            PanelRegistry.Opened(panel, ClosePanel);   // como las pestañas del HUD: cierra los demás paneles
+            TintOpenButton(true);
             RefreshFilterColors();
             RebuildList();
         }
 
         public void ClosePanel()
         {
-            if (panel != null) panel.SetActive(false);
+            if (panel != null) { panel.SetActive(false); PanelRegistry.Closed(panel); }
+            TintOpenButton(false);
+        }
+
+        // Mismos colores que las pestañas del HUD (HudTabs) y los filtros.
+        private void TintOpenButton(bool open)
+        {
+            if (openButton != null && openButton.image != null)
+                openButton.image.color = open ? filterActiveColor : filterNormalColor;
         }
 
         public void TogglePanel()

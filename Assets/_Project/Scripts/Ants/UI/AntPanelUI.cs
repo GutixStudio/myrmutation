@@ -197,6 +197,7 @@ namespace Myrmutation.Ants
             slowTimer = 0.5f;
 
             if (panel != null) panel.SetActive(true);
+            Myrmutation.UI.PanelRegistry.Opened(this, CloseFromRegistry);   // cierra el resto de paneles
         }
 
         private void Close()
@@ -204,6 +205,14 @@ namespace Myrmutation.Ants
             CloseRoomList();
             ant = null; needs = null; brain = null; actuator = null;
             if (panel != null) panel.SetActive(false);
+            Myrmutation.UI.PanelRegistry.Closed(this);
+        }
+
+        // Se ha abierto otro panel: se quita la selección (AntSelected(null) cierra este panel).
+        private void CloseFromRegistry()
+        {
+            if (AntSelection.Instance != null && AntSelection.Current != null) AntSelection.Instance.Deselect();
+            else Close();
         }
 
         // ================= DATOS =================

@@ -106,12 +106,14 @@ namespace Myrmutation.Genetics
             selectedPrey = null;
             selectedEater = null;
             panel.SetActive(true);
+            Myrmutation.UI.PanelRegistry.Opened(this, Close);   // cierra el resto de paneles
             ShowStep(Step.Prey);
         }
 
         public void Close()
         {
             if (panel != null) panel.SetActive(false);
+            Myrmutation.UI.PanelRegistry.Closed(this);
             selectedPrey = null;
             selectedEater = null;
         }

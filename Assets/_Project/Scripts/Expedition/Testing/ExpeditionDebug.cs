@@ -56,7 +56,7 @@ namespace Myrmutation.Expedition.Testing
             GUILayout.Label(est.ToString());
             GUILayout.Label($"carga {est.Carry:0.#} · fuerza {est.Strength:0.#} · presas de media {est.ExpectedPrey:0.00}");
 
-            GUI.enabled = sys.CanSend(count, out var reason);
+            GUI.enabled = sys.CanSendAuto(count, out var reason);
             if (GUILayout.Button("Enviar expedición")) sys.Send(count);
             GUI.enabled = true;
             if (!string.IsNullOrEmpty(reason) && !sys.IsAway) GUILayout.Label(reason);

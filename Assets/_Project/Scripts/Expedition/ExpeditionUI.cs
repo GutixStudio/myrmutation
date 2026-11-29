@@ -6,7 +6,8 @@ using UnityEngine.UI;
 namespace Myrmutation.Expedition
 {
     /// <summary>
-    /// Panel de expedición (D4): elegir cuántas hormigas van con − / + (D10: de 1 a todas las disponibles),
+    /// Panel de expedición (D4): elegir cuántas hormigas van con − / + (empieza en 1; sin apuntadas, de 1 a las obreras sin
+    /// sala; con apuntadas, bloqueado en cuántas pueden ir),
     /// botón "Enviar expedición", estado (disponible con la estimación del botín / fuera / invierno) y aviso de lo que han traído.
     /// Todas las referencias son opcionales salvo sendButton. Va en un Canvas (prefab ExpeditionPanel).
     /// </summary>
@@ -16,7 +17,6 @@ namespace Myrmutation.Expedition
         [SerializeField] private Button minusButton;
         [SerializeField] private Button plusButton;
         [SerializeField] private TMP_Text countText;
-        [SerializeField] private int startCount = 2;
 
         [Header("Enviar")]
         [SerializeField] private Button sendButton;
@@ -46,7 +46,7 @@ namespace Myrmutation.Expedition
 
         private void Awake()
         {
-            count = Mathf.Max(ExpeditionSystem.MinGroup, startCount);
+            count = ExpeditionSystem.MinGroup;
             if (minusButton != null) minusButton.onClick.AddListener(() => ChangeCount(-1));
             if (plusButton != null) plusButton.onClick.AddListener(() => ChangeCount(+1));
             if (sendButton != null) sendButton.onClick.AddListener(OnSendClicked);
@@ -85,6 +85,7 @@ namespace Myrmutation.Expedition
 
         private void ChangeCount(int delta)
         {
+            if (Locked) return;
             count = Mathf.Clamp(count + delta, ExpeditionSystem.MinGroup, MaxCount);
             Refresh();
         }
@@ -94,15 +95,20 @@ namespace Myrmutation.Expedition
             if (Sys != null && Sys.Send(count)) Refresh();
         }
 
-        /// <summary>D10: como mucho, todas las disponibles (mientras hay una fuera no se baja el número elegido).</summary>
-        private int MaxCount => Sys == null ? ExpeditionSystem.MinGroup : Sys.IsAway ? Mathf.Max(count, Sys.MaxGroupNow) : Sys.MaxGroupNow;
+        /// <summary>Con apuntadas el contador se bloquea: salen ellas.</summary>
+        private bool Locked => Sys != null && Sys.HasVolunteers;
+
+        /// <summary>Sin apuntadas, como mucho las obreras sin sala (mientras hay una fuera no se baja el número elegido).</summary>
+        private int MaxCount => Sys == null ? ExpeditionSystem.MinGroup
+            : Mathf.Max(ExpeditionSystem.MinGroup, Sys.IsAway ? Mathf.Max(count, Sys.CountUnassigned()) : Sys.CountUnassigned());
 
         private void Refresh()
         {
-            if (Sys != null) count = Mathf.Clamp(count, ExpeditionSystem.MinGroup, MaxCount);   // si nacen o mueren obreras
+            if (Locked) count = Mathf.Max(ExpeditionSystem.MinGroup, Sys.VolunteersReady);
+            else if (Sys != null) count = Mathf.Clamp(count, ExpeditionSystem.MinGroup, MaxCount);   // si nacen o mueren obreras
             if (countText != null) countText.text = count.ToString();
-            if (minusButton != null) minusButton.interactable = count > ExpeditionSystem.MinGroup;
-            if (plusButton != null) plusButton.interactable = count < MaxCount;
+            SetInteractable(minusButton, !Locked && count > ExpeditionSystem.MinGroup);
+            SetInteractable(plusButton, !Locked && count < MaxCount);
 
             if (Sys == null)
             {
@@ -111,7 +117,7 @@ namespace Myrmutation.Expedition
                 return;
             }
 
-            bool canSend = Sys.CanSend(count, out var reason);
+            bool canSend = Sys.CanSendAuto(count, out var reason);
             if (sendButton != null) sendButton.interactable = canSend;
             if (sendButtonText != null) sendButtonText.text = "Enviar expedición";
 
@@ -119,14 +125,33 @@ namespace Myrmutation.Expedition
             {
                 if (Sys.IsAway) statusText.text = $"Fuera ({Sys.AntsAway.Count}): vuelve en {Mathf.CeilToInt(Sys.TimeLeft)} s";
                 else if (!canSend) statusText.text = reason;
-                else statusText.text = $"En casa · {Sys.Estimate(count)}";   // D10: "~18–24 hojas · 45 % presa"
+                else statusText.text = $"{GroupText()} · {Sys.Estimate(count)}";   // D10: "~18–24 hojas · 45 % presa"
             }
 
             var bar = progressBar != null ? progressBar : progressFill != null ? progressFill.gameObject : null;
             if (bar != null && bar.activeSelf != Sys.IsAway) bar.SetActive(Sys.IsAway);
-            if (infoText != null) infoText.text = $"Obreras disponibles: {Sys.CountAvailable()} · apuntadas: {Sys.Volunteers.Count}";
+            if (infoText != null)
+                infoText.text = $"Libres: {Sys.CountUnassigned()} · Apuntadas: {Sys.Volunteers.Count} · Con hambre: {Sys.CountHungry()}";
             if (preyCountText != null) preyCountText.text = $"Presas: {Sys.PreyCount}";
         }
+
+        /// <summary>Cuántas salen, antes de enviar: "Sale 1 (apuntada)" / "Salen 3 (libres)". Libres = obreras sin sala.</summary>
+        private string GroupText()
+        {
+            string who = Locked ? (count == 1 ? "apuntada" : "apuntadas") : (count == 1 ? "libre" : "libres");
+            return $"{(count == 1 ? "Sale" : "Salen")} {count} ({who})";
+        }
+
+        /// <summary>El tinte del botón solo oscurece el fondo: el signo también se apaga para que se vea desactivado.</summary>
+        private static void SetInteractable(Button button, bool on)
+        {
+            if (button == null) return;
+            button.interactable = on;
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.alpha = on ? 1f : DisabledLabelAlpha;
+        }
+
+        private const float DisabledLabelAlpha = 0.35f;
 
         private void OnPreyChanged(PreyStockChanged e)
         {

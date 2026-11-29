@@ -177,7 +177,7 @@ namespace Myrmutation.UI
             if (target == null) return;
 
             amounts.TryGetValue(type, out int amount);
-            string s = $"{Label(type)}: {amount}";
+            string s = $"{Label(type)} {amount}";
             var cs = ColonyStats.Instance;
             if (cs != null) s += "\n" + Small(RateText(cs.NetPerMinute(type)));
             target.text = s;

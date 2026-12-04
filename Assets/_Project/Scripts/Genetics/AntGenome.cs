@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using Myrmutation.Ants;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using UnityEngine;
 
 namespace Myrmutation.Genetics
 {
-    
+
     /// Genoma de una hormiga (C2). Gestiona la lista Ant.Genes y mantiene Ant.Stats al día:
     /// Stats = stats base de la casta + modificadores de TODOS sus genes.
     /// Se recalcula solo al añadir o quitar un gen.
@@ -82,6 +83,9 @@ namespace Myrmutation.Genetics
 
             currentGenes.Clear();
             currentGenes.AddRange(ant.Genes);
+
+            // Que la pieza visual (AntVisual, B9) se redibuje con los genes nuevos, también los heredados al nacer.
+            if (TryGetComponent<AntVisual>(out var visual)) visual.Refresh();
         }
     }
-}
+}

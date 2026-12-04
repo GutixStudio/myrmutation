@@ -32,17 +32,22 @@ namespace Myrmutation.Ants
         /// <summary>behaviorTag del gen Glotona (GeneData.behaviorTag).</summary>
         public const string GluttonTag = "Glotona";
 
+        /// <summary>behaviorTag del gen Incansable: solo se cansa con tirelessThreshold de energía o menos.</summary>
+        public const string TirelessTag = "Incansable";
+
         [Header("Valores iniciales")]
-        [Range(0f, 1f)] [SerializeField] private float startHunger = 0f;
-        [Range(0f, 1f)] [SerializeField] private float startEnergy = 1f;
+        [Range(0f, 1f)][SerializeField] private float startHunger = 0f;
+        [Range(0f, 1f)][SerializeField] private float startEnergy = 1f;
 
         [Header("Energía")]
         [Tooltip("Energía que recupera por segundo al descansar (0,1 = 10 s de 0 a 1)")]
         [SerializeField] private float restRecoveryPerSecond = 0.1f;
         [Tooltip("Con esta energía o menos está cansada (IsTired)")]
-        [Range(0f, 1f)] [SerializeField] private float tiredThreshold = 0.25f;
+        [Range(0f, 1f)][SerializeField] private float tiredThreshold = 0.25f;
+        [Tooltip("Igual, pero con el gen Incansable (solo descansa cuando está casi al límite)")]
+        [Range(0f, 1f)][SerializeField] private float tirelessThreshold = 0.10f;
         [Tooltip("Al llegar a esta energía ha descansado (IsRested)")]
-        [Range(0f, 1f)] [SerializeField] private float restedThreshold = 0.95f;
+        [Range(0f, 1f)][SerializeField] private float restedThreshold = 0.95f;
 
         [Header("Gasto de energía según la actividad (x Stats.energyRate)")]
         [Tooltip("Trabajando en su sala")]
@@ -57,11 +62,11 @@ namespace Myrmutation.Ants
                  "Ajuste de balance de B; si D lo ajusta en las castas, volver a 1")]
         [SerializeField] private float hungerRateScale = 0.5f;
         [Tooltip("Con este hambre o más tiene hambre (IsHungry)")]
-        [Range(0f, 1f)] [SerializeField] private float hungryThreshold = 0.6f;
+        [Range(0f, 1f)][SerializeField] private float hungryThreshold = 0.6f;
         [Tooltip("Segundos que aguanta con el hambre al máximo antes de morir")]
         [SerializeField] private float starvationDelay = 10f;
         [Tooltip("Hambre que quita una comida completa (1 = queda saciada)")]
-        [Range(0f, 1f)] [SerializeField] private float mealRelief = 1f;
+        [Range(0f, 1f)][SerializeField] private float mealRelief = 1f;
 
         private Ant ant;
         private AntActuator actuator;
@@ -76,7 +81,7 @@ namespace Myrmutation.Ants
         public float Energy01 => energy;
 
         public bool IsHungry => hunger >= hungryThreshold;
-        public bool IsTired => energy <= tiredThreshold;
+        public bool IsTired => energy <= (HasGene(TirelessTag) ? tirelessThreshold : tiredThreshold);
 
         /// <summary>Puede volver al trabajo: 0,95 normalmente, o 1 si llegó a agotarse.</summary>
         public bool IsRested => exhausted ? energy >= 1f : energy >= restedThreshold;

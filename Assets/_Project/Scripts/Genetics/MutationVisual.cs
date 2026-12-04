@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Myrmutation.Genetics
 {
-   
+
     [DisallowMultipleComponent]
     public class MutationVisual : MonoBehaviour
     {
@@ -20,9 +20,7 @@ namespace Myrmutation.Genetics
         [SerializeField] private float duration = 2f;
         [SerializeField] private float flashDuration = 0.4f;
 
-        [Header("Tinte")]
-        [Tooltip("Cuanto se mezcla el color del gen con el de la hormiga (0 = nada, 1 = color completo)")]
-        [Range(0f, 1f)][SerializeField] private float tintStrength = 0.5f;
+        [Header("Colores del efecto (el tinte de las taras lo hace AntVisual con la paleta)")]
         [Tooltip("Color si el gen tiene el tinte en blanco (GeneData.tint)")]
         [SerializeField] private Color geneColor = new Color(1f, 0.85f, 0.35f);
         [Tooltip("Color si es una tara y su tinte esta en blanco")]
@@ -94,13 +92,11 @@ namespace Myrmutation.Genetics
             var renderers = ant.GetComponentsInChildren<SpriteRenderer>(true);
             Color tint = PickTint(gene);
 
+            // Sin tinte permanente: las taras cambian de PALETA en AntVisual (B9). Aquí solo se guarda
+            // el color actual de cada capa para devolverlo al terminar el destello.
             var tinted = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++)
-            {
-                if (renderers[i] == null) continue;
-                tinted[i] = Color.Lerp(renderers[i].color, tint, tintStrength);
-                renderers[i].color = tinted[i];
-            }
+                if (renderers[i] != null) tinted[i] = renderers[i].color;
 
             Bounds bounds = GetBounds(renderers, ant.transform.position);
 
@@ -135,7 +131,7 @@ namespace Myrmutation.Genetics
             {
                 t += Time.deltaTime;
                 float k = Mathf.Clamp01(t / duration);
-                float fade = 1f - Mathf.Clamp01((k - 0.6f) / 0.4f);   
+                float fade = 1f - Mathf.Clamp01((k - 0.6f) / 0.4f);
 
                 if (ant != null) bounds = GetBounds(renderers, ant.transform.position);
                 Vector3 center = bounds.center;

@@ -22,6 +22,9 @@ namespace Myrmutation.Core.Data
         public BodySlot slot = BodySlot.None;
         [Tooltip("Pieza que sustituye a la de la ranura (opcional)")]
         public Sprite bodyPart;
+        [Tooltip("Solo genes de Patas: 4 fotogramas de andar + 1 parada (en ese orden), en el lienzo de la hormiga. "
+               + "Vacío = patas normales. Nunca uses bodyPart para las patas.")]
+        public Sprite[] legFrames;
         public Color tint = Color.white;
 
         [Header("Efecto")]

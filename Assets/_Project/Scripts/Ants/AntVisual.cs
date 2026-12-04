@@ -47,6 +47,9 @@ namespace Myrmutation.Ants
             new Color32(160, 160, 160, 255), new Color32(224, 224, 224, 255),
         };
 
+        /// <summary>behaviorTag del gen/tara de pasos cortos (Patas cortas).</summary>
+        public const string ShortStepTag = "PatasCortas";
+
         private enum Layer { Legs, Abdomen, Thorax, Head, Mandible, Antenna }
         private const int LayerCount = 6;
 
@@ -78,7 +81,8 @@ namespace Myrmutation.Ants
         [SerializeField] private BodySet worker = new BodySet();
         [SerializeField] private CasteLook[] castes = Array.Empty<CasteLook>();
         [Tooltip("Paleta normal de las obreras: los 4 colores que sustituyen a los grises de referencia (oscuro → claro)")]
-        [SerializeField] private Color[] workerPalette =
+        [SerializeField]
+        private Color[] workerPalette =
         {
             new Color32(42, 22, 13, 255), new Color32(110, 58, 32, 255),
             new Color32(196, 103, 63, 255), new Color32(232, 154, 106, 255),
@@ -88,7 +92,8 @@ namespace Myrmutation.Ants
         [SerializeField] private BodySet queen = new BodySet();
         [SerializeField] private Sprite queenHead;
         [SerializeField] private Sprite queenMandible;
-        [SerializeField] private Color[] queenPalette =
+        [SerializeField]
+        private Color[] queenPalette =
         {
             new Color32(40, 14, 14, 255), new Color32(104, 36, 30, 255),
             new Color32(170, 66, 50, 255), new Color32(226, 128, 100, 255),
@@ -109,6 +114,8 @@ namespace Myrmutation.Ants
         [Header("Animación")]
         [Tooltip("Distancia (u) que recorre por cada fotograma de patas")]
         [SerializeField] private float strideLength = 0.09f;
+        [Tooltip("Con el gen de behaviorTag PatasCortas, el paso mide esto por la longitud normal (se nota como saltitos)")]
+        [Range(0.2f, 1f)][SerializeField] private float shortStepFactor = 0.6f;
         [Tooltip("Cambios por segundo del balanceo al trabajar")]
         [SerializeField] private float workRate = 4f;
         [Tooltip("Cambios por segundo de la cabeza al comer")]
@@ -122,6 +129,8 @@ namespace Myrmutation.Ants
         private readonly SpriteRenderer[] renderers = new SpriteRenderer[LayerCount];
         private readonly Sprite[] partOverride = new Sprite[LayerCount];
         private Sprite[] legFrames = new Sprite[5];
+        private Sprite[] geneLegFrames;   // fotogramas de patas de un gen (GeneData.legFrames), si lo hay
+        private float stepFactor = 1f;
         private Color[] paletteOverride;
         private CasteData casteOverride;
         private bool built;
@@ -235,10 +244,22 @@ namespace Myrmutation.Ants
         private void ApplyGenes()
         {
             for (int i = 0; i < LayerCount; i++) partOverride[i] = null;
+            geneLegFrames = null;
+            stepFactor = 1f;
             if (ant == null || ant.Genes == null) return;
             foreach (var g in ant.Genes)
             {
-                if (g == null || g.bodyPart == null) continue;
+                if (g == null) continue;
+                if (g.behaviorTag == ShortStepTag) stepFactor = shortStepFactor;
+
+                if (g.slot == BodySlot.Legs)
+                {
+                    // Las patas se cambian con legFrames (4 de andar + 1 parada), nunca con bodyPart.
+                    if (g.legFrames != null && g.legFrames.Length >= 5) geneLegFrames = g.legFrames;
+                    continue;
+                }
+
+                if (g.bodyPart == null) continue;
                 int i = SlotToLayer(g.slot);
                 if (i >= 0) partOverride[i] = g.bodyPart;
             }
@@ -260,8 +281,10 @@ namespace Myrmutation.Ants
             legFrames = new Sprite[5];
             for (int f = 0; f < 5; f++)
             {
-                var s = partOverride[(int)Layer.Legs] != null ? partOverride[(int)Layer.Legs]
-                      : set.legs != null && f < set.legs.Length ? set.legs[f] : null;
+                Sprite s;
+                if (geneLegFrames != null && f < geneLegFrames.Length && geneLegFrames[f] != null) s = geneLegFrames[f];
+                else if (partOverride[(int)Layer.Legs] != null) s = partOverride[(int)Layer.Legs];
+                else s = set.legs != null && f < set.legs.Length ? set.legs[f] : null;
                 legFrames[f] = Recolor(s, palette);
             }
             Set(Layer.Abdomen, set.abdomen, palette);
@@ -398,7 +421,7 @@ namespace Myrmutation.Ants
             {
                 case AntAction.Moving:
                     walked += moved;
-                    frame = Mathf.FloorToInt(walked / Mathf.Max(0.001f, strideLength)) % 4;
+                    frame = Mathf.FloorToInt(walked / Mathf.Max(0.001f, strideLength * stepFactor)) % 4;
                     if (frame % 2 == 1) body = Vector2Int.up;
                     break;
                 case AntAction.Working:
@@ -462,6 +485,7 @@ namespace Myrmutation.Ants
             BodySlot.Thorax => (int)Layer.Thorax,
             BodySlot.Abdomen => (int)Layer.Abdomen,
             BodySlot.Legs => (int)Layer.Legs,
+            BodySlot.Mandible => (int)Layer.Mandible,
             _ => -1,
         };
     }

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2477d05c53ed242beb4cafe4dde34f, type: 3}
+  m_Name: Gene_AbdomenDespensa
+  m_EditorClassIdentifier: 
+  id: abdomen_despensa
+  displayName: Abdomen-despensa
+  description: "Un abdomen enorme, \xE1mbar y transl\xFAcido, almacena comida: casi
+    no pasa hambre, pero apenas puede moverse."
+  shortEffect: "\u221250 % hambre, \u221230 % velocidad"
+  origin: 'Presa: hormiga mielera (Myrmecocystus)'
+  icon: {fileID: -712631045867808456, guid: 8dccfc17de5da1c49a2cde399b75b216, type: 3}
+  isFlaw: 0
+  slot: 4
+  bodyPart: {fileID: 21300000, guid: e9dd046c8d81cdd4a9fb146f1e73dcc7, type: 3}
+  legFrames: []
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  modifiers:
+  - stat: 2
+    additive: 0
+    percent: -50
+  - stat: 1
+    additive: 0
+    percent: -30
+  behaviorTag: 

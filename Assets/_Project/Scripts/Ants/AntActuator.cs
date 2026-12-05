@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace Myrmutation.Ants
 {
-    // Digging (B6) va al final para no mover los valores anteriores.
-    public enum AntAction { Idle, Moving, Working, Eating, Digging }
+    // Digging (B6) y Fighting (B11) van al final para no mover los valores anteriores.
+    public enum AntAction { Idle, Moving, Working, Eating, Digging, Fighting }
 
     /// <summary>
     /// Capa de ACTUACIÓN de la IA (GDD §11): ejecuta órdenes, no decide nada.
@@ -15,6 +15,8 @@ namespace Myrmutation.Ants
     ///
     /// Órdenes (tarjeta B1):  MoverA → MoveTo / MoveAlong · Parar → Stop · Trabajar → Work · Comer → Eat
     ///                        Excavar → Dig (B6; el avance del bloque lo suma el cerebro con DigJob.Work)
+    ///                        Forcejear → Fight (B11; el daño lo hace Brawl, aquí solo la postura)
+    /// SpeedMultiplier (B11): lo baja el cerebro cuando está herida (-30 %).
     ///
     /// Usa Time.deltaTime, así que respeta la pausa y las velocidades x1/x2/x3 del GameManager.
     /// </summary>
@@ -71,6 +73,9 @@ namespace Myrmutation.Ants
 
         /// <summary>Velocidad real: la de sus stats o, si no tiene casta, la de reserva.</summary>
         public float Speed => ant != null && ant.Stats.speed > 0f ? ant.Stats.speed : fallbackSpeed;
+
+        /// <summary>Multiplica la velocidad de todos los trayectos (B11: herida = 0,7). 1 = normal.</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
 
         /// <summary>La acción ha terminado sola (ha llegado, ha acabado de trabajar o de comer). Stop() NO lo lanza.</summary>
         public event Action<AntAction> ActionFinished;
@@ -195,6 +200,19 @@ namespace Myrmutation.Ants
             Current = AntAction.Digging;
         }
 
+        /// <summary>
+        /// Forcejear en el sitio (B11): quieta, mirando al rival y mordiendo. Solo la postura y el estado
+        /// (Current == Fighting, que cansa como trabajar): el daño lo hace Brawl. No lanza ActionFinished.
+        /// </summary>
+        public void Fight(bool facingRight)
+        {
+            EndCurrentAction();
+            path.Clear();
+            SetFacing(facingRight);
+            targetAngle = 0f;
+            Current = AntAction.Fighting;
+        }
+
         // ================= BUCLE =================
 
         private void Update()
@@ -205,6 +223,7 @@ namespace Myrmutation.Ants
                 case AntAction.Working: UpdateWork(); break;
                 case AntAction.Eating: UpdateEat(); break;
                 case AntAction.Digging: UpdateDig(); break;
+                case AntAction.Fighting: Bob(2f); break;
             }
             UpdateRotation();
         }
@@ -215,7 +234,7 @@ namespace Myrmutation.Ants
             Vector3 pos = transform.position;
             Face(target - pos);
 
-            transform.position = Vector3.MoveTowards(pos, target, Speed * moveSpeedScale * Time.deltaTime);
+            transform.position = Vector3.MoveTowards(pos, target, Speed * moveSpeedScale * Mathf.Max(0f, SpeedMultiplier) * Time.deltaTime);
 
             if ((transform.position - target).sqrMagnitude > arriveDistance * arriveDistance) return;
 

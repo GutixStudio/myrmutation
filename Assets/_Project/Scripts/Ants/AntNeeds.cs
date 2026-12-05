@@ -201,7 +201,8 @@ namespace Myrmutation.Ants
             switch (actuator.Current)
             {
                 case AntAction.Working:
-                case AntAction.Digging: return workingEnergyFactor;   // excavar cansa como trabajar (B6)
+                case AntAction.Digging:                               // excavar cansa como trabajar (B6)
+                case AntAction.Fighting: return workingEnergyFactor;  // pelear también (B11)
                 case AntAction.Moving: return walkingEnergyFactor;   // TODO transporte: x (1 + carga / carryCapacity)
                 default: return idleEnergyFactor;                    // parada o comiendo
             }
@@ -252,4 +253,4 @@ namespace Myrmutation.Ants
         [ContextMenu("Pruebas/Rellenar todo")] private void DebugFill() { hunger = 0f; energy = 1f; }
 #endif
     }
-}
+}

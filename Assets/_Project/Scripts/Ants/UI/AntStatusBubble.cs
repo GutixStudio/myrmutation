@@ -6,21 +6,27 @@ using UnityEngine;
 
 namespace Myrmutation.Ants
 {
-    /// <summary>Lo que enseña la burbuja. Las alertas van primero y tienen prioridad en ese orden.</summary>
+    /// <summary>
+    /// Lo que enseña la burbuja. Los nuevos van al final para no mover los valores guardados en la tabla de iconos.
+    /// Alertas (siempre visibles): Fleeing, Fighting, Starving, Exhausted, Wounded, NoPath (prioridad en ese orden).
+    /// Actividad (solo con la cámara cerca o la hormiga seleccionada): Digging, Working, Eating, Resting, Carrying.
+    /// </summary>
     public enum AntStatus
     {
         None,
-        // Alertas: siempre visibles
         Starving, Exhausted, NoPath,
-        // Actividad: solo con la cámara cerca o la hormiga seleccionada
-        Digging, Working, Eating, Resting, Carrying
+        Digging, Working, Eating, Resting, Carrying,
+        Fighting, Fleeing, Wounded   // B11
     }
 
     /// <summary>
     /// B7 · Burbuja con icono sobre la cabeza de la hormiga.
     /// Regla de la beta: PROBLEMAS SIEMPRE, INFORMACIÓN SOLO AL ACERCARSE O SELECCIONAR.
     ///
-    ///  ALERTAS (siempre visibles, laten suave) · prioridad: hambre crítica > agotada > sin camino
+    ///  ALERTAS (siempre visibles, laten suave)
+    ///    prioridad: huyendo > combatiendo > hambre crítica > agotada > herida > sin camino
+    ///    · Huyendo / Combatiendo (B11): IAntBrain.Goal == Flee / Fight
+    ///    · Herida (B11):   IAntBrain.IsWounded (vida < 50 %)
     ///    · Hambre crítica: Hunger01 ≥ criticalHunger (0,85)
     ///    · Agotada:        IAntNeeds.IsExhausted
     ///    · Sin camino:     IAntBrain.HasNoPath
@@ -100,6 +106,10 @@ namespace Myrmutation.Ants
             new StatusIcon(AntStatus.Eating,    "C", new Color(0.30f, 0.65f, 0.30f)),
             new StatusIcon(AntStatus.Resting,   "z", new Color(0.50f, 0.50f, 0.70f)),
             new StatusIcon(AntStatus.Carrying,  "L", new Color(0.70f, 0.60f, 0.20f)),
+            // B11 · placeholders hasta los iconos de F21
+            new StatusIcon(AntStatus.Fighting,  "X", new Color(0.75f, 0.10f, 0.10f)),
+            new StatusIcon(AntStatus.Fleeing,   "!", new Color(0.95f, 0.80f, 0.10f)),
+            new StatusIcon(AntStatus.Wounded,   "+", new Color(0.85f, 0.35f, 0.45f)),
         };
 
         /// <summary>Lo que enseñaría ahora (aunque esté oculto por el zoom).</summary>
@@ -108,7 +118,9 @@ namespace Myrmutation.Ants
         /// <summary>Se está viendo.</summary>
         public bool IsShown => root != null && root.activeSelf;
 
-        public static bool IsAlert(AntStatus s) => s == AntStatus.Starving || s == AntStatus.Exhausted || s == AntStatus.NoPath;
+        public static bool IsAlert(AntStatus s) =>
+            s == AntStatus.Starving || s == AntStatus.Exhausted || s == AntStatus.NoPath ||
+            s == AntStatus.Fighting || s == AntStatus.Fleeing || s == AntStatus.Wounded;
 
         private Ant ant;
         private IAntBrain brain;
@@ -188,8 +200,11 @@ namespace Myrmutation.Ants
             if (brain != null && brain.IsSuspended) return AntStatus.None;   // expedición, Festín…
 
             // Alertas
+            if (brain != null && brain.Goal == BrainGoal.Flee) return AntStatus.Fleeing;
+            if (brain != null && brain.Goal == BrainGoal.Fight) return AntStatus.Fighting;
             if (needs != null && needs.Hunger01 >= criticalHunger) return AntStatus.Starving;
             if (needs != null && needs.IsExhausted) return AntStatus.Exhausted;
+            if (brain != null && brain.IsWounded) return AntStatus.Wounded;
             if (brain != null && brain.HasNoPath) return AntStatus.NoPath;
 
             // Actividad

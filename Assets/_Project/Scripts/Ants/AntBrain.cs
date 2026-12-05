@@ -1,5 +1,6 @@
 using System;
 using Myrmutation.Building;
+using Myrmutation.Combat;
 using Myrmutation.Core;
 using UnityEngine;
 
@@ -9,7 +10,13 @@ namespace Myrmutation.Ants
     /// Cerebro de la hormiga (B2): máquina de estados jerárquica de dos niveles.
     /// Guía para el equipo (cómo integrarse con la IA): docs/IA_Hormigas.md
     ///
-    ///  NIVEL 1 · OBJETIVO (se elige por prioridad: Necesidad > Excavar > Rutina > Ociosa)
+    ///  NIVEL 1 · OBJETIVO (se elige por prioridad: Combate > Necesidad > Excavar > Rutina > Ociosa)
+    ///    0. Combate (B11) · hay amenaza: la atacan o ve un enemigo a menos de 'alertRadius'
+    ///         Flee   · vida < 30 %, o no es defensora (solo acuden las Mayores y las de gen de combate)
+    ///                  → a la sala más lejana de la entrada; sigue huyendo hasta llegar, y allí se esconde
+    ///                  mientras quede un enemigo cerca
+    ///         Fight  · defensora → ir hacia el rival y forcejear (Brawl) hasta que muera uno o deje de haber amenaza
+    ///       El combate interrumpe cualquier otra cosa, también comer. La reina no pelea ni huye.
     ///    1. Eat      · IsHungry y hay Despensa y comida  → ir a la Despensa y comer (ración doble si es Glotona)
     ///    2. Rest     · IsTired (o agotada)                → ir a su sala (o al túnel más cercano) y descansar
     ///    3. Dig      · obrera sin sala y hay planos (B6)  → pedir un bloque (Digging.Current), ir a él y excavarlo
@@ -19,6 +26,8 @@ namespace Myrmutation.Ants
     ///  suspendido, así que nunca llegan a pedir. Al dejar Excavar por lo que sea (hambre, cansancio, le asignan sala,
     ///  suspensión, muerte) suelta el bloque con DigJob.Release; el avance se conserva y luego vuelve a pedir.
     ///  Comer va por delante de descansar porque el hambre mata y el cansancio no.
+    ///  Herida (B11, AntInjury): con menos del 50 % de vida fuera de combate va más lenta y descansa hasta curarse del
+    ///  todo (Rest con NeedsRecovery); mientras descansa recupera vida.
     ///  Una necesidad no se abandona a medias: come hasta terminar y descansa hasta IsRested.
     ///  Al acabar una necesidad "vuelve": la Rutina la lleva otra vez a su sala.
     ///
@@ -58,6 +67,14 @@ namespace Myrmutation.Ants
         [Tooltip("Velocidad de los paseos (× la de su casta)")]
         [SerializeField] private float strollSpeed = 0.5f;
 
+        [Header("Combate (B11)")]
+        [Tooltip("Distancia (u, en línea recta) a la que ve a un enemigo")]
+        [SerializeField] private float alertRadius = 4f;
+        [Tooltip("Con menos de esta vida (0-1) huye aunque sea defensora")]
+        [Range(0f, 1f)] [SerializeField] private float fleeThreshold = 0.3f;
+        [Tooltip("Segundos mínimos entre dos avisos de \"X huye\" de la misma hormiga")]
+        [SerializeField] private float fleeLogCooldown = 15f;
+
         [Header("Debug")]
         [SerializeField] private bool logTransitions;
         [Tooltip("Muestra el estado encima de la hormiga en la vista Scene")]
@@ -68,6 +85,9 @@ namespace Myrmutation.Ants
         private AntSensor sensor;
         private AntNeeds needs;
         private AntSpread spread;       // reparto en las salas (B8); sin él, va a la WorkPosition como antes
+        private AntCombatant combatant; // B11; sin él (o sin Health) no pelea ni huye
+        private Health health;
+        private AntInjury injury;       // B11; sin él no se hiere ni se cura
 
         private float thinkTimer;
         private float eatRetryAt;       // no intenta comer antes de este momento
@@ -77,12 +97,15 @@ namespace Myrmutation.Ants
         private Room workRoom;          // sala hacia la que va / en la que trabaja
         private Room restRoom;          // sala en la que descansa (null = en el túnel)
         private DigJob digJob;          // bloque reservado (va hacia él o lo excava); null = ninguno
+        private ICombatant foe;         // rival actual (Fight) o del que huye (Flee)
+        private float lastFleeLog = -999f;
 
         public BrainGoal Goal { get; private set; } = BrainGoal.Routine;
         public BrainStep Step { get; private set; } = BrainStep.None;
         public string StateName => $"{Goal}/{Step}";
         public bool IsSuspended { get; private set; }
         public bool HasNoPath { get; private set; }
+        public bool IsWounded => injury != null && injury.IsWounded;
 
         public event Action<BrainGoal, BrainStep> StateChanged;
 
@@ -95,6 +118,9 @@ namespace Myrmutation.Ants
             sensor = GetComponent<AntSensor>();
             needs = GetComponent<AntNeeds>();
             spread = GetComponent<AntSpread>();
+            combatant = GetComponent<AntCombatant>();
+            health = GetComponent<Health>();
+            injury = GetComponent<AntInjury>();
             // Escalonado: que no piensen todas en el mismo frame.
             thinkTimer = UnityEngine.Random.Range(0f, thinkInterval);
         }
@@ -103,14 +129,20 @@ namespace Myrmutation.Ants
         {
             actuator.ActionFinished += OnActionFinished;
             actuator.Ate += OnAte;
+            if (health != null) health.Damaged += OnDamaged;
         }
 
         private void OnDisable()
         {
             actuator.ActionFinished -= OnActionFinished;
             actuator.Ate -= OnAte;
+            if (health != null) health.Damaged -= OnDamaged;
             ReleaseDigJob();
+            if (combatant != null) Brawl.Disengage(combatant);
         }
+
+        // Le han dado un golpe: que reaccione ya (defenderse o huir), sin esperar al siguiente ciclo.
+        private void OnDamaged(Health h, float amount, GameObject source) => thinkTimer = 0f;
 
         private void Update()
         {
@@ -139,6 +171,8 @@ namespace Myrmutation.Ants
                 case BrainGoal.Rest: TickRest(); break;
                 case BrainGoal.Dig: TickDig(); break;
                 case BrainGoal.Idle: TickIdle(); break;
+                case BrainGoal.Fight: TickFight(); break;
+                case BrainGoal.Flee: TickFlee(); break;
             }
 
             StepAsideFromDoor();
@@ -149,7 +183,9 @@ namespace Myrmutation.Ants
             if (IsSuspended) return;
             if (needs.IsResting) needs.StopRest();
             ReleaseDigJob();
-            if (actuator.Current == AntAction.Digging) actuator.Stop();   // que no se quede cabeceando
+            if (combatant != null) Brawl.Disengage(combatant);
+            foe = null;
+            if (actuator.Current == AntAction.Digging || actuator.Current == AntAction.Fighting) actuator.Stop();   // que no se quede cabeceando
             IsSuspended = true;
             HasNoPath = false;
             SetStep(BrainStep.Waiting);
@@ -168,19 +204,46 @@ namespace Myrmutation.Ants
 
         private BrainGoal ChooseGoal()
         {
+            // Combate (B11): por delante de todo, también de comer.
+            var combat = ChooseCombatGoal();
+            if (combat.HasValue) return combat.Value;
+
             // Comer: tiene prioridad y no se abandona hasta terminar (OnActionFinished la saca).
             if (Goal == BrainGoal.Eat) return BrainGoal.Eat;
             if (sensor.IsHungry && CanTryToEat()) return BrainGoal.Eat;
 
             // Descansar: hasta que IsRested (si llegó a agotarse, hasta la energía completa).
-            if (Goal == BrainGoal.Rest && !sensor.IsRested) return BrainGoal.Rest;
+            // Herida (B11): también descansa, hasta curarse del todo.
+            bool recovering = injury != null && injury.NeedsRecovery;
+            if (Goal == BrainGoal.Rest && (!sensor.IsRested || recovering)) return BrainGoal.Rest;
             // (Si comió a mitad de un agotamiento, sigue sin poder trabajar: vuelve a descansar.)
-            if (sensor.IsTired || !sensor.CanWork) return BrainGoal.Rest;
+            if (sensor.IsTired || !sensor.CanWork || recovering) return BrainGoal.Rest;
 
             if (WantsToDig()) return BrainGoal.Dig;
             // Obrera sin sala y sin planos: ociosa (B8). La reina sigue en Rutina (espera en su sitio).
             if (!ant.IsQueen && ant.AssignedRoom == null) return BrainGoal.Idle;
             return BrainGoal.Routine;
+        }
+
+        /// <summary>
+        /// B11 · Fight, Flee o null (sin amenaza). Amenaza = quien la ataca o el enemigo más cercano a alertRadius.
+        /// Una vez huyendo, sigue hasta llegar (Moving) y se queda escondida mientras haya amenaza.
+        /// </summary>
+        private BrainGoal? ChooseCombatGoal()
+        {
+            if (ant.IsQueen || combatant == null || !sensor.CanFight) return null;
+
+            var threat = sensor.NearestAttacker() ?? sensor.NearestEnemy(alertRadius);
+            if (Goal == BrainGoal.Flee && (threat != null || Step == BrainStep.Moving || Step == BrainStep.None))
+            {
+                if (threat != null) foe = threat;
+                return BrainGoal.Flee;
+            }
+            if (threat == null) return null;
+
+            foe = threat;
+            bool flee = sensor.Health01 < fleeThreshold || !combatant.IsDefender;
+            return flee ? BrainGoal.Flee : BrainGoal.Fight;
         }
 
         /// <summary>Obrera sin sala y hay planos que excavar (o ya tiene un bloque reservado).</summary>
@@ -205,6 +268,7 @@ namespace Myrmutation.Ants
             // Salir del objetivo actual
             if (Goal == BrainGoal.Rest && needs.IsResting) needs.StopRest();
             ReleaseDigJob();
+            if (combatant != null) Brawl.Disengage(combatant);   // B11: al dejar de pelear (o al huir) deja de atacar
             actuator.Stop();
             workRoom = null;
             restRoom = null;
@@ -212,6 +276,12 @@ namespace Myrmutation.Ants
             if (logTransitions) Debug.Log($"[AntBrain] {ant.Name}: {Goal} → {next}", this);
             Goal = next;
             SetStep(BrainStep.None);
+
+            if (next == BrainGoal.Flee && Time.time - lastFleeLog >= fleeLogCooldown)
+            {
+                lastFleeLog = Time.time;
+                EventBus.Publish(new LogMessage(LogCategory.Aviso, $"{ant.Name} huye", transform));
+            }
         }
 
         // ================= NIVEL 2: PASOS =================
@@ -398,6 +468,60 @@ namespace Myrmutation.Ants
             }
         }
 
+        // ---- Combatir (B11): ir hacia el rival y forcejear ----
+        private void TickFight()
+        {
+            // Si alguien la ataca, se defiende de ese; si no, del enemigo que ha visto.
+            var target = sensor.NearestAttacker() ?? (Brawl.IsAlive(foe) ? foe : sensor.NearestEnemy(alertRadius));
+            if (!Brawl.IsAlive(target))
+            {
+                Brawl.Disengage(combatant);
+                foe = null;
+                if (actuator.Current == AntAction.Fighting) actuator.Stop();
+                SetStep(BrainStep.None);
+                thinkTimer = 0f;   // sin rival: que vuelva a decidir ya
+                return;
+            }
+
+            foe = target;
+            Brawl.Engage(combatant, target);
+            Vector3 p = target.transform.position;
+
+            if (Brawl.InReach(combatant, target))
+            {
+                HasNoPath = false;
+                bool right = p.x >= transform.position.x;
+                if (actuator.Current != AntAction.Fighting || actuator.FacingRight != right) actuator.Fight(right);
+                SetStep(BrainStep.Acting);
+                return;
+            }
+
+            // Persiguiendo: el rival se mueve, así que se recalcula la ruta en cada ciclo.
+            if (actuator.MoveTo(p)) { HasNoPath = false; SetStep(BrainStep.Moving); }
+            else { HasNoPath = true; Wait(); }
+        }
+
+        // ---- Huir (B11): a la sala más lejana de la entrada ----
+        private void TickFlee()
+        {
+            switch (Step)
+            {
+                case BrainStep.None:
+                    var room = sensor.FarthestRoomFromEntrance();
+                    Vector3 target = room != null ? SpotIn(room) : sensor.NearestTunnelPoint();
+                    GoTo(target);
+                    break;
+                case BrainStep.Moving:
+                    if (actuator.Current != AntAction.Moving) SetStep(BrainStep.None);   // alguien la paró
+                    break;
+                case BrainStep.Acting:
+                    break;   // escondida: ChooseCombatGoal la saca cuando ya no hay amenaza
+                case BrainStep.Waiting:
+                    if (Time.time >= waitUntil) SetStep(BrainStep.None);
+                    break;
+            }
+        }
+
         // ================= MOVIMIENTO Y LLEGADA =================
 
         /// <summary>Sitio repartido en el suelo de la sala (B8); sin AntSpread, su WorkPosition.</summary>
@@ -444,6 +568,15 @@ namespace Myrmutation.Ants
                 case BrainGoal.Idle:
                     actuator.Stop();                         // parada un rato antes del siguiente paseo
                     idleUntil = Time.time + UnityEngine.Random.Range(idlePauseMin, idlePauseMax);
+                    break;
+                case BrainGoal.Fight:
+                    // Llegó a donde estaba el rival: el siguiente ciclo decide si forcejea o sigue persiguiendo.
+                    actuator.Stop();
+                    SetStep(BrainStep.None);
+                    thinkTimer = 0f;
+                    return;
+                case BrainGoal.Flee:
+                    actuator.Stop();                         // escondida en la sala más lejana
                     break;
             }
             SetStep(BrainStep.Acting);

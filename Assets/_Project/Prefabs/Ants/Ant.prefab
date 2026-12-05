@@ -49,6 +49,8 @@ GameObject:
   - component: {fileID: 2092484361194478946}
   - component: {fileID: 5817264093115302847}
   - component: {fileID: 4518832245187312201}
+  - component: {fileID: 7311046620584011201}
+  - component: {fileID: 7311046620584011202}
   m_Layer: 0
   m_Name: Ant
   m_TagString: Untagged
@@ -94,6 +96,9 @@ MonoBehaviour:
     energyRate: 0
     carryCapacity: 0
     workRate: 0
+    maxHealth: 0
+    damageTakenMult: 0
+    firstHitMult: 0
 --- !u!114 &2599079455344501954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -278,3 +283,29 @@ MonoBehaviour:
   workRate: 4
   eatRate: 3
   digRate: 7
+--- !u!114 &7311046620584011201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8864650367434385086}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dc40d3d982841e8bcc0b0e93cc03265, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 10
+  damageTakenMult: 1
+--- !u!114 &7311046620584011202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8864650367434385086}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 135f8a44949046db9184eb135e645039, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

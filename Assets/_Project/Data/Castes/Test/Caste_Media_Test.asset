@@ -25,4 +25,7 @@ MonoBehaviour:
     energyRate: 0.015
     carryCapacity: 1
     workRate: 1
+    maxHealth: 10
+    damageTakenMult: 1
+    firstHitMult: 1
   affinities: []

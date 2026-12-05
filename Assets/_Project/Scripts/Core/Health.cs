@@ -52,6 +52,16 @@ namespace Myrmutation.Core
 
         private void Awake() => ant = GetComponent<Ant>();
 
+        /// <summary>Fija los valores de un invasor (o de un test) desde código. En hormigas mandan los Stats.</summary>
+        public void Configure(float max, float takenMult = 1f)
+        {
+            maxHealth = Mathf.Max(0.01f, max);
+            damageTakenMult = takenMult > 0f ? takenMult : 1f;
+            initialized = true;
+            IsDead = false;
+            current = Max;
+        }
+
         // Start va después de que AntGenome (orden 10) calcule los Stats con los genes: la vida empieza llena con el Max bueno.
         private void Start() => EnsureInit();
 

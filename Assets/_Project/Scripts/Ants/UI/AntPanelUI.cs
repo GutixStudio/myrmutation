@@ -251,6 +251,7 @@ namespace Myrmutation.Ants
                     return brain.Step == BrainStep.Acting ? "Comiendo" : "Yendo a comer";
                 case BrainGoal.Rest:
                     if (needs != null && needs.IsExhausted && brain.Step == BrainStep.Acting) return "Agotada: descansando";
+                    if (brain.IsWounded) return brain.Step == BrainStep.Acting ? "Herida: recuperándose" : "Herida: yendo a descansar";
                     return brain.Step == BrainStep.Acting ? "Descansando" : "Yendo a descansar";
                 case BrainGoal.Dig:
                     if (brain.Step == BrainStep.Acting) return "Excavando";
@@ -259,6 +260,10 @@ namespace Myrmutation.Ants
                 case BrainGoal.Idle:
                     if (brain.Step == BrainStep.Moving) return "Sin trabajo: paseando";
                     return "Sin trabajo: esperando";
+                case BrainGoal.Fight:
+                    return brain.Step == BrainStep.Acting ? "Combatiendo" : "Acudiendo a defender el nido";
+                case BrainGoal.Flee:
+                    return brain.Step == BrainStep.Acting ? "Escondida" : "Huyendo";
                 default:
                     if (ant.AssignedRoom == null) return "Sin sala asignada";
                     if (brain.Step == BrainStep.Acting) return ant.AssignedRoom.IsBuilt ? $"Trabajando en {room}" : $"Construyendo {room}";

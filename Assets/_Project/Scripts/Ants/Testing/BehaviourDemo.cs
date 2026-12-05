@@ -20,7 +20,8 @@ namespace Myrmutation.Ants.Testing
     /// planos…) y deja que su cerebro decida, igual que en la partida.
     ///
     /// · Hormiga de la demo: la última que se ha seleccionado tocándola (se mantiene aunque se toque el panel).
-    /// · Encima de cada hormiga se puede mostrar su estado y dos barras: hambre (naranja) y energía (azul).
+    /// · Encima de cada hormiga se puede mostrar su estado y tres barras: hambre (naranja), energía (azul) y vida (rojo).
+    /// · Combate (B11): invasor de prueba en la entrada (TestInvader) y botones para herir o curar a la elegida.
     /// · Atajos de teclado: F1 muestra u oculta el panel · F2 las etiquetas · 1–6 acciones sobre la hormiga.
     ///
     /// El panel se dibuja con OnGUI. Para que tocarlo no seleccione ni deseleccione hormigas, se coloca debajo un
@@ -56,6 +57,12 @@ namespace Myrmutation.Ants.Testing
         [Tooltip("Mientras no se quite la comida con el botón, la colonia nunca baja de esta cantidad (0 = desactivado). " +
                  "Así la demo no se para porque se acabe la comida")]
         [SerializeField] private int keepFoodAtLeast = 40;
+
+        [Header("Combate (B11)")]
+        [Tooltip("Vida del invasor de prueba")]
+        [SerializeField] private float invaderHealth = 15f;
+        [Tooltip("Daño por segundo del invasor de prueba")]
+        [SerializeField] private float invaderStrength = 1f;
 
         [Header("Plano de ejemplo")]
         [Tooltip("Largo (u) del túnel de ejemplo que se planifica desde la puerta izquierda de la sala más a la izquierda")]
@@ -272,6 +279,36 @@ namespace Myrmutation.Ants.Testing
             else { brain.Suspend(); target.GetComponent<AntActuator>().Stop(); lastMessage = $"{target.Name}: cerebro suspendido (como en una expedición)."; }
         }
 
+        // ================= COMBATE (B11) =================
+
+        private void SpawnInvader()
+        {
+            var entrance = NestEntrance.Instance;
+            if (entrance == null) { lastMessage = "No hay entrada en la escena."; return; }
+            TestInvader.Spawn(entrance.Position, invaderHealth, invaderStrength);
+            lastMessage = $"Invasor de prueba (vida {invaderHealth:0}, fuerza {invaderStrength:0.#}): las Mayores acuden, las demás huyen.";
+        }
+
+        private void WoundTo(float fraction)
+        {
+            if (!NeedTarget()) return;
+            var h = target.GetComponent<Health>();
+            if (h == null) { lastMessage = "Esta hormiga no tiene Health."; return; }
+            float raw = (h.Current - fraction * h.Max) / h.DamageTakenMult;
+            if (raw > 0f) h.TakeDamage(raw, null);
+            lastMessage = fraction < 0.3f
+                ? $"{target.Name}: vida al {fraction * 100f:0} %. Si hay un invasor cerca, huye; si no, está herida y va a descansar."
+                : $"{target.Name}: vida al {fraction * 100f:0} %: herida, más lenta, descansa hasta curarse.";
+        }
+
+        private void HealFull()
+        {
+            if (!NeedTarget()) return;
+            var h = target.GetComponent<Health>();
+            if (h != null) h.Heal(h.Max);
+            lastMessage = $"{target.Name}: vida llena.";
+        }
+
         // ================= ACCIONES SOBRE LA COLONIA =================
 
         private void ToggleFood()
@@ -386,6 +423,10 @@ namespace Myrmutation.Ants.Testing
                 }
                 Row(("Quitar sala (6)", Unassign), (BrainLabel(), ToggleBrain));
 
+                Section("Combate (B11)");
+                Row(("Invasor en la entrada", SpawnInvader), ("Herir (vida 40 %)", () => WoundTo(0.4f)));
+                Row(("Vida 20 % (huye)", () => WoundTo(0.2f)), ("Curar del todo", HealFull));
+
                 Section("Colonia");
                 Row(("Hambre a todas", HungerForAll), ("Quitar sala a todas", UnassignAll));
                 Row((savedFood < 0 ? "Quitar la comida" : "Devolver la comida", ToggleFood), ($"+{foodStep} comida", AddFood));
@@ -419,6 +460,11 @@ namespace Myrmutation.Ants.Testing
             GUILayout.Label($"Hambre {needs.Hunger01 * 100f:0} % · Energía {needs.Energy01 * 100f:0} %" +
                             (needs.IsExhausted ? " · AGOTADA" : "") + (brain.HasNoPath ? " · SIN CAMINO" : ""), small);
             GUILayout.Label($"Sala: {RoomName(target.AssignedRoom)} · Fuerza {target.Stats.strength:0.#} · Velocidad {target.Stats.speed:0.#}", small);
+            var hp = target.GetComponent<Health>();
+            var combat = target.GetComponent<AntCombatant>();
+            if (hp != null)
+                GUILayout.Label($"Vida {hp.Current:0.#}/{hp.Max:0.#}" + (brain.IsWounded ? " · HERIDA" : "") +
+                                (combat != null ? (combat.IsDefender ? " · defensora" : " · huye de invasores") : ""), small);
         }
 
         private void DrawLabels()
@@ -446,6 +492,8 @@ namespace Myrmutation.Ants.Testing
                 if (needs == null) continue;
                 Bar(new Rect(x, y + 19f * s, w, 4f * s), needs.Hunger01, new Color(0.95f, 0.55f, 0.15f));
                 Bar(new Rect(x, y + 25f * s, w, 4f * s), needs.Energy01, new Color(0.3f, 0.6f, 1f));
+                var hp = a.GetComponent<Health>();
+                if (hp != null) Bar(new Rect(x, y + 31f * s, w, 4f * s), hp.Normalized, new Color(0.9f, 0.2f, 0.25f));
             }
         }
 
@@ -532,7 +580,8 @@ namespace Myrmutation.Ants.Testing
         private static string GoalName(BrainGoal g) => g switch
         {
             BrainGoal.Routine => "Rutina", BrainGoal.Eat => "Comer", BrainGoal.Rest => "Descansar",
-            BrainGoal.Dig => "Excavar", BrainGoal.Idle => "Ociosa", _ => g.ToString()
+            BrainGoal.Dig => "Excavar", BrainGoal.Idle => "Ociosa",
+            BrainGoal.Fight => "Combatir", BrainGoal.Flee => "Huir", _ => g.ToString()
         };
 
         private static string StepName(BrainStep s) => s switch

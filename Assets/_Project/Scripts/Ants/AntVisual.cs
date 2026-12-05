@@ -122,6 +122,8 @@ namespace Myrmutation.Ants
         [SerializeField] private float eatRate = 3f;
         [Tooltip("Golpes por segundo del cabeceo al excavar")]
         [SerializeField] private float digRate = 7f;
+        [Tooltip("Mordiscos por segundo al forcejear (B11)")]
+        [SerializeField] private float fightRate = 9f;
 
         private Ant ant;
         private AntActuator actuator;
@@ -433,6 +435,10 @@ namespace Myrmutation.Ants
                 case AntAction.Digging:
                     if (Tick(digRate)) head = new Vector2Int(1, -1);   // cabeceo: abajo y hacia delante
                     break;
+                case AntAction.Fighting:
+                    // Forcejeo (B11): muerde hacia delante, más rápido que al excavar.
+                    if (Tick(fightRate)) head = new Vector2Int(1, 0);
+                    break;
                 default:
                     walked = 0f;
                     break;
@@ -489,4 +495,4 @@ namespace Myrmutation.Ants
             _ => -1,
         };
     }
-}
+}

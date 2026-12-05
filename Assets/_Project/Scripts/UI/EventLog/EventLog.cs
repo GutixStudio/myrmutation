@@ -159,7 +159,7 @@ namespace Myrmutation.UI
             {
                 case DeathCause.Starvation: how = "ha muerto de hambre"; break;
                 case DeathCause.Eaten: how = "ha sido devorada"; break;
-                case DeathCause.Combat: how = "ha muerto en combate"; break;
+                case DeathCause.Combat: how = "ha muerto defendiendo el nido"; break;
                 case DeathCause.Infection: how = "ha muerto por una infección"; break;
                 default: how = "ha muerto"; break;
             }

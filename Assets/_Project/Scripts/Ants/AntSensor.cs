@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Myrmutation.Building;
+using Myrmutation.Combat;
 using Myrmutation.Core;
 using UnityEngine;
 
@@ -10,6 +11,8 @@ namespace Myrmutation.Ants
     ///
     /// Preguntas (tarjeta B1):  TieneHambre → IsHungry · EstaCansada → IsTired ·
     ///                          EstaEnObjetivo → IsAtTarget · sala más cercana de un tipo → NearestRoom
+    /// Combate (B11):           Me atacan → NearestAttacker · Hay un enemigo cerca → NearestEnemy ·
+    ///                          Vida → Health01 · Sala más lejana de la entrada → FarthestRoomFromEntrance
     ///
     /// Hambre y energía se leen de un componente IAntNeeds del mismo objeto (AntNeeds), que es
     /// quien fija los umbrales. Si no hay ninguno, la hormiga nunca tiene hambre ni está cansada.
@@ -23,6 +26,8 @@ namespace Myrmutation.Ants
         private Ant ant;
         private AntActuator actuator;
         private IAntNeeds needs;
+        private ICombatant self;
+        private Health health;
         private readonly List<Vector3> pathBuffer = new List<Vector3>();
 
         public Ant Ant => ant;
@@ -32,6 +37,42 @@ namespace Myrmutation.Ants
             ant = GetComponent<Ant>();
             actuator = GetComponent<AntActuator>();
             needs = GetComponent<IAntNeeds>();
+            self = GetComponent<ICombatant>();
+            health = GetComponent<Health>();
+        }
+
+        // ================= COMBATE (B11) =================
+
+        /// <summary>Puede combatir (tiene Health y un ICombatant).</summary>
+        public bool CanFight => self != null && health != null;
+
+        /// <summary>Vida 0-1 (1 si no tiene Health).</summary>
+        public float Health01 => health != null ? health.Normalized : 1f;
+
+        /// <summary>El enemigo que le está atacando más cerca (o null).</summary>
+        public ICombatant NearestAttacker() => self != null ? Brawl.NearestAttacker(self) : null;
+
+        /// <summary>El enemigo vivo más cercano en línea recta dentro de 'radius' (o null).</summary>
+        public ICombatant NearestEnemy(float radius) => self != null ? Combatants.NearestEnemy(self, radius) : null;
+
+        /// <summary>
+        /// La sala construida más lejos de la entrada siguiendo los túneles (adonde se huye). Null si no hay.
+        /// Recorre todas las salas con el A*: llamarla solo al empezar a huir, no cada ciclo.
+        /// </summary>
+        public Room FarthestRoomFromEntrance()
+        {
+            var entrance = NestEntrance.Instance;
+            Vector3 from = entrance != null ? entrance.Position : transform.position;
+            Room best = null;
+            float bestLength = -1f;
+            foreach (var room in Room.All)
+            {
+                if (room == null || !room.IsBuilt) continue;
+                float length = DistanceTo(from, room.WorkPosition);
+                if (length >= float.MaxValue) continue;   // no se llega
+                if (length > bestLength) { bestLength = length; best = room; }
+            }
+            return best;
         }
 
         // ================= NECESIDADES =================

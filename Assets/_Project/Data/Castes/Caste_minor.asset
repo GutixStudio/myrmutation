@@ -25,6 +25,9 @@ MonoBehaviour:
     energyRate: 0.015
     carryCapacity: 1
     workRate: 1
+    maxHealth: 6
+    damageTakenMult: 1
+    firstHitMult: 1
   affinities:
   - room: 3
     bonusPercent: 50

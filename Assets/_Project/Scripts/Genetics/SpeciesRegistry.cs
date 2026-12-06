@@ -35,6 +35,9 @@ namespace Myrmutation.Genetics
                 return;
             }
             Instance = this;
+
+            // Lo descubierto en partidas anteriores cuenta desde el inicio (Mirmecodex persistente, C11).
+            foreach (var key in Mirmecodex.SpeciesKeys) discovered.Add(key);
         }
 
         private void OnDestroy()
@@ -52,16 +55,23 @@ namespace Myrmutation.Genetics
         {
             if (prey == null || !discovered.Add(Key(prey))) return false;
 
+            // Se guarda para las siguientes partidas: la especie y su gen (que se revela al devorarla).
+            Mirmecodex.DiscoverSpecies(prey.displayName);
+            if (prey.gene != null) Mirmecodex.DiscoverGene(prey.gene);
+
             string geneName = prey.gene != null ? prey.gene.displayName : "no tiene gen";
             EventBus.Publish(new LogMessage(LogCategory.Mutacion, $"¡Descubierto! {prey.displayName} → {geneName}"));
             Discovered?.Invoke(prey);
             return true;
         }
 
-        private static string Key(Prey prey) =>
-            string.IsNullOrEmpty(prey.displayName) ? "" : prey.displayName.Trim().ToLowerInvariant();
+        private static string Key(Prey prey) => Mirmecodex.SpeciesKey(prey.displayName);
 
-        [ContextMenu("Olvidar todas las especies (pruebas)")]
-        private void Forget() => discovered.Clear();
+        [ContextMenu("Olvidar todas las especies, también las guardadas (pruebas)")]
+        private void Forget()
+        {
+            discovered.Clear();
+            Mirmecodex.Clear();   // si no, volvería al empezar la siguiente partida
+        }
     }
 }

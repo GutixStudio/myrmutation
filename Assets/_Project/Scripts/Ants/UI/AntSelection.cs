@@ -30,7 +30,7 @@ namespace Myrmutation.Ants
         public static Ant Current { get; private set; }
 
         [Tooltip("Distancia máxima (en unidades del mundo) entre el toque y la hormiga para seleccionarla")]
-        [SerializeField] private float pickRadius = 0.6f;
+        [SerializeField] private float pickRadius = 0.4f;
 
         [Tooltip("Opcional: objeto que sigue a la hormiga seleccionada (p. ej. un círculo bajo ella)")]
         [SerializeField] private Transform selectionMarker;

@@ -29,11 +29,17 @@ namespace Myrmutation.Genetics
 
         [Header("Icono, texto y destello")]
         [Tooltip("Tamano del icono en unidades del mundo")]
-        [SerializeField] private float iconSize = 0.45f;
+        [SerializeField] private float iconSize = 0.225f;
         [Tooltip("Tamano de letra del texto flotante (si sale enorme o diminuto, ajustar aqui)")]
-        [SerializeField] private float textSize = 3f;
-        [SerializeField] private float riseDistance = 0.6f;
-        [SerializeField] private float glowMaxScale = 2.2f;
+        [SerializeField] private float textSize = 1.5f;
+        [SerializeField] private float riseDistance = 0.3f;
+        [SerializeField] private float glowMaxScale = 1.1f;
+        [Tooltip("Tamaño (u) del destello al empezar; crece hasta glowMaxScale")]
+        [SerializeField] private float glowStartScale = 0.15f;
+        [Tooltip("Altura (u) del icono sobre la cabeza de la hormiga antes de subir")]
+        [SerializeField] private float iconOffset = 0.15f;
+        [Tooltip("Altura (u) del texto sobre la cabeza de la hormiga antes de subir")]
+        [SerializeField] private float textOffset = 0.375f;
         [Tooltip("Orden de dibujado de los efectos (que queden por encima de las hormigas)")]
         [SerializeField] private int sortingOrder = 100;
 
@@ -146,18 +152,18 @@ namespace Myrmutation.Genetics
 
                 float gk = Mathf.Clamp01(t / (flashDuration * 1.5f));
                 glow.transform.position = center;
-                glow.transform.localScale = Vector3.one * Mathf.Lerp(0.3f, glowMaxScale, gk);
+                glow.transform.localScale = Vector3.one * Mathf.Lerp(glowStartScale, glowMaxScale, gk);
                 glow.color = new Color(tint.r, tint.g, tint.b, (1f - gk) * 0.8f);
 
                 if (icon != null)
                 {
                     float pop = Mathf.Clamp01(t / 0.2f);
-                    icon.transform.position = top + Vector3.up * (0.3f + riseDistance * 0.5f * k);
+                    icon.transform.position = top + Vector3.up * (iconOffset + riseDistance * 0.5f * k);
                     icon.transform.localScale = Vector3.one * iconScale * Mathf.Lerp(0.5f, 1f, pop);
                     icon.color = new Color(1f, 1f, 1f, fade);
                 }
 
-                text.transform.position = top + Vector3.up * (0.75f + riseDistance * k);
+                text.transform.position = top + Vector3.up * (textOffset + riseDistance * k);
                 text.alpha = fade;
 
                 yield return null;

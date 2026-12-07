@@ -6788,7 +6788,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9492916545c92cc45a0147496eb37327, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pickRadius: 0.6
+  pickRadius: 0.4
   selectionMarker: {fileID: 0}
 --- !u!114 &1229690658
 MonoBehaviour:
@@ -6843,10 +6843,10 @@ MonoBehaviour:
   geneColor: {r: 1, g: 0.85, b: 0.35, a: 1}
   flawColor: {r: 0.55, g: 0.85, b: 0.35, a: 1}
   flashColor: {r: 1, g: 1, b: 1, a: 1}
-  iconSize: 0.45
-  textSize: 3
-  riseDistance: 0.6
-  glowMaxScale: 2.2
+  iconSize: 0.225
+  textSize: 1.5
+  riseDistance: 0.3
+  glowMaxScale: 1.1
   sortingOrder: 100
   goodColor: {r: 0.49, g: 0.99, b: 0.54, a: 1}
   badColor: {r: 1, g: 0.48, b: 0.42, a: 1}

@@ -78,11 +78,11 @@ namespace Myrmutation.Ants
 
         [Header("Tamaño y posición")]
         [Tooltip("Diámetro de la burbuja (unidades del mundo) con el zoom de referencia")]
-        [SerializeField] private float diameter = 0.45f;
+        [SerializeField] private float diameter = 0.225f;
         [Tooltip("Nivel de zoom (1–4) en el que la burbuja mide 'diameter'. Con otro nivel se escala para verse igual en pantalla")]
         [Range(1, 4)] [SerializeField] private int referenceZoomLevel = 2;
         [Tooltip("Altura sobre el centro de la hormiga donde empieza la burbuja (unidades del mundo, no se escala)")]
-        [SerializeField] private float headHeight = 0.3f;
+        [SerializeField] private float headHeight = 0.15f;
         [Tooltip("Orden de dibujado (las hormigas usan 10-60)")]
         [SerializeField] private int sortingOrder = 200;
 

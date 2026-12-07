@@ -232,6 +232,85 @@ namespace Myrmutation.Tests
             }
         }
 
+        // A 64 PPU (AntVisual.PixelsPerUnit = PixelArt.PPU), la fila de abajo de las patas (la primera con algún píxel
+        // opaco, en todos los fotogramas) cae justo en el suelo de la ruta: ni flotando ni hundida.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AntVisual_PatasEnElSueloDeLaRuta(bool queen)
+        {
+            Assert.AreEqual(PixelArt.PPU, AntVisual.PixelsPerUnit);
+            var go = new GameObject("Nido (test)");
+            var ant = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(AntPrefab));
+            try
+            {
+                var grid = go.AddComponent<NestGrid>();
+                Call(grid, "Reset");
+                Call(grid, "Awake");
+                var nav = go.AddComponent<GridNavigator>();
+                Call(nav, "OnEnable");
+                // Sala en obras: suelo excavado en la fila 6, nodos en la 7.
+                foreach (var c in new RectInt(3, 6, 27, 6).allPositionsWithin) grid.Set(c, CellType.Dug);
+                nav.SetRoomPlan(new RectInt(6, 6, 21, 12), true);
+                var node = new Vector2Int(10, 7);
+                Assert.IsTrue(nav.IsNode(node));
+                float floor = grid.CellToWorld(new Vector2Int(10, 6)).y - grid.CellSize / 2f;
+
+                typeof(Ant).GetField("isQueen", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(ant.GetComponent<Ant>(), queen);
+                ant.transform.position = nav.GroundPoint(node);
+                var visual = ant.GetComponent<AntVisual>();
+                Call(visual, "Awake");
+                Call(visual, "Start");
+                Call(visual, "LateUpdate");
+
+                var legs = ant.transform.Find("Visual/Layers/Legs").GetComponent<SpriteRenderer>();
+                var frames = (Sprite[])typeof(AntVisual).GetField("legFrames", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(visual);
+                int checkedFrames = 0;
+                foreach (var frame in frames)
+                {
+                    if (frame == null) continue;
+                    Assert.AreEqual(PixelArt.PPU, frame.pixelsPerUnit, 1e-3f, $"{frame.name}: importado a 64 PPU");
+                    float canvasBottom = legs.transform.position.y - frame.pivot.y / PixelArt.PPU;
+                    float feet = canvasBottom + LowestOpaqueRow(frame) / (float)PixelArt.PPU;
+                    Assert.AreEqual(0f, (feet - floor) * PixelArt.PPU, 0.5f,
+                        $"{(queen ? "reina" : "obrera")}, {frame.name}: patas a {(feet - floor) * PixelArt.PPU:0.##} px del suelo");
+                    checkedFrames++;
+                }
+                Assert.Greater(checkedFrames, 0, "tiene fotogramas de patas");
+                Call(nav, "OnDisable");
+            }
+            finally
+            {
+                Object.DestroyImmediate(ant);
+                Object.DestroyImmediate(go);
+                typeof(NestGrid).GetProperty("Instance").SetValue(null, null);
+            }
+        }
+
+        // Primera fila (desde abajo, en px del lienzo) con algún píxel opaco. La copia con paleta (_pal) no es legible,
+        // pero conserva el alfa: se mide en el PNG original.
+        private static int LowestOpaqueRow(Sprite sprite)
+        {
+            var tex = sprite.texture;
+            if (!tex.isReadable)
+            {
+                string name = tex.name.EndsWith("_pal") ? tex.name.Substring(0, tex.name.Length - 4) : tex.name;
+                string[] guids = AssetDatabase.FindAssets($"{name} t:Texture2D", new[] { "Assets/_Project/Art/Ants" });
+                foreach (var g in guids)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(g);
+                    if (System.IO.Path.GetFileNameWithoutExtension(path) == name) tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                }
+                Assert.IsTrue(tex.isReadable, $"{name}: PNG original legible");
+            }
+            var r = new Rect(0, 0, tex.width, tex.height);   // una pieza por PNG (lienzo entero)
+            var px = tex.GetPixels32();
+            int w = tex.width;
+            for (int y = (int)r.yMin; y < (int)r.yMax; y++)
+                for (int x = (int)r.xMin; x < (int)r.xMax; x++)
+                    if (px[y * w + x].a > 0) return y - (int)r.yMin;
+            return 0;
+        }
+
         private static void Call(object target, string method) =>
             target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
     }

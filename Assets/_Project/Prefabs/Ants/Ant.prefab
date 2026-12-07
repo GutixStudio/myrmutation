@@ -277,9 +277,9 @@ MonoBehaviour:
   - {r: 0.8862745, g: 0.5019608, b: 0.39215687, a: 1}
   defaultFlawColor: {r: 0.55, g: 0.85, b: 0.35, a: 1}
   minFlawSaturation: 0.35
-  groundOffset: -0.19
+  groundOffset: -0.175
   keepPixelSize: 1
-  strideLength: 0.09
+  strideLength: 0.045
   workRate: 4
   eatRate: 3
   digRate: 7

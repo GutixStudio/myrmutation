@@ -330,7 +330,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9492916545c92cc45a0147496eb37327, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pickRadius: 0.6
+  pickRadius: 0.4
   selectionMarker: {fileID: 572249948}
 --- !u!4 &593236243
 Transform:

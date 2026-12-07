@@ -37,7 +37,7 @@ namespace Myrmutation.Ants
         [Tooltip("Distancia (u) entre los sitios de la sala y cada extremo de su huella: deja libres las puertas")]
         [SerializeField] private float doorMargin = 1f;
         [Tooltip("Hueco (u) a cada lado del centro de la Sala Real, donde está la reina")]
-        [SerializeField] private float queenClearance = 0.75f;
+        [SerializeField] private float queenClearance = 0.4f;
         [Tooltip("Separación mínima (u) entre hormigas paradas en el suelo de una sala: por defecto el ancho de la hormiga " +
                  "(32 px = 0,5 u). SpotIn la cumple mientras quepan; los paseos solo van a sitios con al menos esto libre")]
         [SerializeField] private float freeGap = 0.5f;

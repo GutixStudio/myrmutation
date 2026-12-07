@@ -24,6 +24,8 @@ namespace Myrmutation.Ants
     ///          Al terminar, AntActuator lanza Ate y aquí se quita el hambre.
     ///          Glotona (tara): RationSize = 2, gasta el doble por la misma comida.
     ///
+    /// EXPEDICIÓN  Paused: mientras va y vuelve (ExpeditionSystem) no cambia nada.
+    ///
     /// Usa Time.deltaTime: respeta la pausa y las velocidades del GameManager.
     /// </summary>
     [RequireComponent(typeof(Ant))]
@@ -94,6 +96,12 @@ namespace Myrmutation.Ants
 
         public bool IsResting { get; private set; }
 
+        /// <summary>
+        /// Necesidades en pausa: el hambre no sube ni la energía baja (ni corre la muerte por hambre). La activa
+        /// ExpeditionSystem desde que sale hasta que entrega el botín o se cancela: por el camino no puede comer.
+        /// </summary>
+        public bool Paused { get; set; }
+
         /// <summary>Sala en la que descansa (null = en un nodo del túnel).</summary>
         public Room RestRoom { get; private set; }
 
@@ -119,10 +127,11 @@ namespace Myrmutation.Ants
         private void OnEnable() { if (actuator != null) actuator.Ate += OnAte; }
         private void OnDisable() { if (actuator != null) actuator.Ate -= OnAte; }
 
-        private void Update()
+        private void Update() => Tick(Time.deltaTime);
+
+        private void Tick(float dt)
         {
-            if (!ant.IsAlive) return;
-            float dt = Time.deltaTime;
+            if (!ant.IsAlive || Paused) return;
             var stats = CurrentStats();
 
             // Descansar solo cuenta si está quieta: si el cerebro le da otra orden, deja de descansar.

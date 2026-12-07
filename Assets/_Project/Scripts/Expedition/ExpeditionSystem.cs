@@ -94,13 +94,16 @@ namespace Myrmutation.Expedition
         /// <summary>Presas que trae de media.</summary>
         public float ExpectedPrey;
 
-        /// <summary>"~18–24 hojas · 45 % presa" (+ " · 2.ª presa 20 %" si puede traer más de una).</summary>
+        /// <summary>Espacio de no separación: el % no se parte del número al saltar de línea.</summary>
+        public const string Nbsp = " ";
+
+        /// <summary>"~18–24 hojas · 45 % presa" (+ " · 2.ª presa 20 %" si puede traer más de una). El espacio antes de % es Nbsp.</summary>
         public override string ToString()
         {
             if (Ants <= 0) return "Sin hormigas";
             string leaves = LeavesMin == LeavesMax ? $"~{LeavesMin} hojas" : $"~{LeavesMin}–{LeavesMax} hojas";
-            string prey = $"{Mathf.RoundToInt(PreyChance * 100f)} % presa";
-            string second = MaxPrey > 1 && SecondPreyChance > 0f ? $" · 2.ª presa {Mathf.RoundToInt(SecondPreyChance * 100f)} %" : "";
+            string prey = $"{Mathf.RoundToInt(PreyChance * 100f)}{Nbsp}% presa";
+            string second = MaxPrey > 1 && SecondPreyChance > 0f ? $" · 2.ª presa {Mathf.RoundToInt(SecondPreyChance * 100f)}{Nbsp}%" : "";
             return $"{leaves} · {prey}{second}";
         }
     }
@@ -129,7 +132,8 @@ namespace Myrmutation.Expedition
     ///  - D10: se envían de 1 a todas las disponibles (nunca la reina). Están fuera durante 'duration' segundos de juego.
     ///  - D10: el botín depende de la carga (carryCapacity) y la fuerza (strength) de cada hormiga, que vienen de su casta
     ///    (CasteData.baseStats, editables en el asset) y de sus genes:
-    ///      · Hojas = leavesBase × √(suma de carga) × (1 ± leavesVariation). Cada hormiga extra aporta menos.
+    ///      · Hojas = leavesBase × (suma de carga)^leavesExponent × (1 ± leavesVariation): 6 × carga^0,85 (balance
+    ///        de la beta). Cada hormiga extra aporta algo menos.
     ///      · Presa = 1 − (1 − preyChancePerStrength)^(suma de fuerza), con tope preyChanceCap.
     ///      · Más presas: la k-ésima (k = 0, 1, 2…) se tira con la fuerza que sobra, suma − k × strengthPerExtraPrey,
     ///        con su propia probabilidad, hasta maxPreyPerExpedition. Todas van a la lista de presas del Festín.
@@ -138,12 +142,14 @@ namespace Myrmutation.Expedition
     ///  - Una expedición a la vez.
     ///
     /// Mientras están fuera las hormigas están desactivadas (SetActive false): salen de Ant.All, así que
-    /// no cuentan para producción ni mantenimiento, no se pueden seleccionar y no pasan hambre.
-    /// Su cerebro se suspende antes de salir y se reanuda al volver (docs/IA_Hormigas.md §4).
+    /// no cuentan para producción ni mantenimiento y no se pueden seleccionar.
+    /// Su cerebro se suspende antes de salir y se reanuda al volver (docs/IA_Hormigas.md §4). Sus necesidades
+    /// (AntNeeds.Paused) se pausan desde que salen hasta que entregan el botín o se cancela: por el camino no comen.
+    /// No puede ir una hormiga con hambre ≥ maxHungerToGo.
     ///
-    /// Cómo elegir quién va: las "apuntadas" desde el panel de hormiga (botón "Apuntar a expedición")
-    /// van primero; el resto del grupo se completa con obreras sin sala y, si faltan, con cualquiera.
-    /// El orden es fijo, así que la estimación del menú es la del grupo que sale de verdad.
+    /// Quién va (Send(count), el menú): si hay apuntadas desde el panel de hormiga ("Apuntar a expedición"), salen
+    /// SOLO las apuntadas, y el grupo tiene ese tamaño. Si no hay ninguna, salen 'count' obreras sin sala; nunca
+    /// las de una sala. El orden es fijo, así que la estimación del menú es la del grupo que sale de verdad.
     ///
     /// Va en la escena Game (lo coloca A). Usa Time.deltaTime: se pausa y acelera con el GameManager.
     /// </summary>
@@ -158,13 +164,17 @@ namespace Myrmutation.Expedition
 
         [Header("Expedición")]
         [Tooltip("Segundos de juego que pasan fuera (20 s = 1 día con el GameManager por defecto)")]
-        [SerializeField] private float duration = 30f;
+        [SerializeField] private float duration = 20f;
         [Tooltip("Opcional: punto por el que reaparecen (la entrada del nido). Vacío = donde estaban al salir.")]
         [SerializeField] private Transform returnPoint;
+        [Tooltip("Con este hambre o más no puede ir (por el camino no come)")]
+        [Range(0f, 1f)] [SerializeField] private float maxHungerToGo = 0.85f;
 
-        [Header("Botín: hojas (D10) · base × √(suma de carga) ± variación")]
+        [Header("Botín: hojas (D10) · base × (suma de carga)^exponente ± variación")]
         [Tooltip("Hojas con una carga total de 1 (una Menor). Cada hormiga aporta su carryCapacity (asset de casta + genes)")]
-        [Min(0f)] [SerializeField] private float leavesBase = 8f;
+        [Min(0f)] [SerializeField] private float leavesBase = 6f;
+        [Tooltip("Exponente de la carga: 1 = las hojas crecen igual que la carga; 0,5 = raíz cuadrada (cada hormiga aporta menos)")]
+        [Range(0.1f, 1f)] [SerializeField] private float leavesExponent = 0.85f;
         [Tooltip("Variación aleatoria: 0,15 = ±15 %")]
         [Range(0f, 0.5f)] [SerializeField] private float leavesVariation = 0.15f;
 
@@ -242,7 +252,7 @@ namespace Myrmutation.Expedition
             phase == ExpeditionPhase.Returning ? 1f : 0f;
         public float Duration => duration;
         public IReadOnlyList<Ant> AntsAway => away;
-        /// <summary>Hormigas apuntadas desde el panel (irán primero).</summary>
+        /// <summary>Hormigas apuntadas desde el panel (si hay, salen solo ellas).</summary>
         public IReadOnlyList<Ant> Volunteers => volunteers;
         /// <summary>D10: tamaño máximo del grupo ahora mismo (todas las disponibles, al menos 1).</summary>
         public int MaxGroupNow => Mathf.Max(MinGroup, CountAvailable());
@@ -377,10 +387,34 @@ namespace Myrmutation.Expedition
 
         public bool CanSend(int count) => CanSend(count, out _);
 
-        /// <summary>Envía 'count' hormigas elegidas automáticamente (apuntadas primero). Lo llama el botón.</summary>
+        /// <summary>
+        /// Como CanSend, pero con la regla del grupo automático (Send(count), el menú): con apuntadas, 'count' tiene
+        /// que ser cuántas pueden ir; sin apuntadas, como mucho las obreras sin sala.
+        /// </summary>
+        public bool CanSendAuto(int count, out string reason)
+        {
+            if (!CanSend(count, out reason)) return false;
+            if (HasVolunteers)
+            {
+                int ready = VolunteersReady;
+                if (ready == 0) { reason = "Las apuntadas no pueden ir (¿con hambre?)"; return false; }
+                if (count != ready) { reason = VolunteersText(ready); return false; }
+                return true;
+            }
+            int free = CountUnassigned();
+            // "Libres" = obreras sin sala, como en el menú.
+            if (free == 0) { reason = "No hay obreras libres: apunta alguna desde su panel"; return false; }
+            if (count > free) { reason = free == 1 ? "Solo hay 1 obrera libre" : $"Solo hay {free} obreras libres"; return false; }
+            return true;
+        }
+
+        /// <summary>"Salen las 3 apuntadas" / "Sale la apuntada".</summary>
+        public static string VolunteersText(int n) => n == 1 ? "Sale la apuntada" : $"Salen las {n} apuntadas";
+
+        /// <summary>Envía el grupo automático de 'count' (CanSendAuto: las apuntadas o, si no hay, obreras sin sala). Lo llama el botón.</summary>
         public bool Send(int count)
         {
-            if (!CanSend(count, out var reason))
+            if (!CanSendAuto(count, out var reason))
             {
                 if (logExpeditions) Debug.Log($"[Expedition] No se puede enviar: {reason}", this);
                 return false;
@@ -416,6 +450,7 @@ namespace Myrmutation.Expedition
                 volunteers.Remove(ant);
                 if (ant.TryGetComponent<IAntBrain>(out var brain)) brain.Suspend();   // suspendido hasta que entregue el botín
                 if (ant.TryGetComponent<AntActuator>(out var actuator)) actuator.Stop();
+                PauseNeeds(ant, true);   // hasta que entregue el botín o se cancele
                 departPositions[ant] = ant.transform.position;
                 away.Add(ant);
             }
@@ -483,6 +518,7 @@ namespace Myrmutation.Expedition
         private void Cancel(string reason)
         {
             if (logExpeditions) Debug.Log($"[Expedition] Expedición cancelada: {reason}", this);
+            foreach (var ant in away) PauseNeeds(ant, false);
             away.Clear();
             departPositions.Clear();
             phase = ExpeditionPhase.None;
@@ -643,7 +679,13 @@ namespace Myrmutation.Expedition
                 carriedPrey.Remove(ant);
             }
             away.Remove(ant);
+            PauseNeeds(ant, false);
             if (ant.TryGetComponent<IAntBrain>(out var brain)) brain.Resume();
+        }
+
+        private static void PauseNeeds(Ant ant, bool paused)
+        {
+            if (ant != null && ant.TryGetComponent<AntNeeds>(out var needs)) needs.Paused = paused;
         }
 
         private void FinishReturn()
@@ -682,8 +724,8 @@ namespace Myrmutation.Expedition
             return ant.Caste != null ? ant.Caste.baseStats : AntStats.Default;
         }
 
-        /// <summary>Hojas de media con una carga total 'carry': base × √carga.</summary>
-        private float LeavesAverage(float carry) => carry <= 0f ? 0f : leavesBase * Mathf.Sqrt(carry);
+        /// <summary>Hojas de media con una carga total 'carry': base × carga^exponente. La usan el botín y la estimación del menú.</summary>
+        private float LeavesAverage(float carry) => carry <= 0f ? 0f : leavesBase * Mathf.Pow(carry, leavesExponent);
 
         /// <summary>
         /// Probabilidad de la presa número k (0 = la primera): 1 − (1 − p)^(fuerza que sobra), con tope.
@@ -772,8 +814,14 @@ namespace Myrmutation.Expedition
 
         // ================= ELEGIR GRUPO =================
 
-        /// <summary>Puede ir de expedición: viva, en el nido y no es la reina.</summary>
-        public bool CanVolunteer(Ant ant) =>
+        /// <summary>Puede ir de expedición: viva, en el nido, no es la reina y no tiene hambre (IsTooHungry).</summary>
+        public bool CanVolunteer(Ant ant) => InNest(ant) && !IsTooHungry(ant);
+
+        /// <summary>Tiene hambre ≥ maxHungerToGo: no puede ir (en el menú sale "con hambre").</summary>
+        public bool IsTooHungry(Ant ant) =>
+            ant != null && ant.TryGetComponent<IAntNeeds>(out var needs) && needs.Hunger01 >= maxHungerToGo;
+
+        private bool InNest(Ant ant) =>
             ant != null && ant.IsAlive && !ant.IsQueen && ant.gameObject.activeInHierarchy && !away.Contains(ant);
 
         /// <summary>Obreras que podrían salir ahora.</summary>
@@ -782,6 +830,43 @@ namespace Myrmutation.Expedition
             int n = 0;
             foreach (var a in Ant.All) if (CanVolunteer(a)) n++;
             return n;
+        }
+
+        /// <summary>Obreras sin sala que podrían salir ahora (el grupo cuando no hay apuntadas).</summary>
+        public int CountUnassigned()
+        {
+            int n = 0;
+            foreach (var a in Ant.All) if (a.AssignedRoom == null && CanVolunteer(a)) n++;
+            return n;
+        }
+
+        /// <summary>Obreras en el nido que no pueden ir por hambre.</summary>
+        public int CountHungry()
+        {
+            int n = 0;
+            foreach (var a in Ant.All) if (InNest(a) && IsTooHungry(a)) n++;
+            return n;
+        }
+
+        /// <summary>Hay apuntadas (vivas): entonces salen solo ellas.</summary>
+        public bool HasVolunteers
+        {
+            get
+            {
+                foreach (var a in volunteers) if (a != null && a.IsAlive) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Apuntadas que pueden ir ahora (las que tienen hambre se quedan).</summary>
+        public int VolunteersReady
+        {
+            get
+            {
+                int n = 0;
+                foreach (var a in volunteers) if (CanVolunteer(a)) n++;
+                return n;
+            }
         }
 
         public void Volunteer(Ant ant)
@@ -793,30 +878,25 @@ namespace Myrmutation.Expedition
         public void Unvolunteer(Ant ant) => volunteers.Remove(ant);
 
         /// <summary>
-        /// Las 'count' que saldrían: apuntadas, luego obreras sin sala y luego el resto. Orden fijo (no al azar)
-        /// para que la estimación del menú sea la del grupo que sale.
+        /// Las 'count' que saldrían: si hay apuntadas, solo las apuntadas que pueden ir; si no, obreras sin sala
+        /// (nunca de una sala). Orden fijo (no al azar) para que la estimación del menú sea la del grupo que sale.
         /// </summary>
         private List<Ant> PickGroup(int count)
         {
             var group = new List<Ant>(count);
             if (count <= 0) return group;
 
-            // 1) Apuntadas desde el panel
-            volunteers.RemoveAll(a => !CanVolunteer(a));
-            foreach (var a in volunteers) { if (group.Count >= count) break; group.Add(a); }
-
-            // 2) Obreras sin sala  3) cualquiera
-            var unassigned = new List<Ant>();
-            var assigned = new List<Ant>();
-            foreach (var a in Ant.All)
+            // Las que tienen hambre siguen apuntadas: irán cuando coman.
+            volunteers.RemoveAll(a => a == null || !a.IsAlive);
+            if (volunteers.Count > 0)
             {
-                if (!CanVolunteer(a) || group.Contains(a)) continue;
-                (a.AssignedRoom == null ? unassigned : assigned).Add(a);
+                foreach (var a in volunteers) if (group.Count < count && CanVolunteer(a)) group.Add(a);
+                return group;
             }
-            unassigned.Sort(ById);
-            assigned.Sort(ById);
-            foreach (var a in unassigned) { if (group.Count >= count) break; group.Add(a); }
-            foreach (var a in assigned) { if (group.Count >= count) break; group.Add(a); }
+
+            foreach (var a in Ant.All) if (a.AssignedRoom == null && CanVolunteer(a)) group.Add(a);
+            group.Sort(ById);
+            if (group.Count > count) group.RemoveRange(count, group.Count - count);
             return group;
         }
 

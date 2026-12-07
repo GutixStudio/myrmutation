@@ -58,11 +58,12 @@ namespace Myrmutation.Expedition.EditorTools
             var title = NewText("Title", root.transform, "EXPEDICIÓN", 36, TextAlignmentOptions.Left, FontStyles.Bold);
             Height(title.gameObject, 48);
 
-            var info = NewText("InfoText", root.transform, "Obreras disponibles: 0 · apuntadas: 0", 32, TextAlignmentOptions.Left);
-            Height(info.gameObject, 42);
+            // Alto mínimo de una línea; si el texto salta a dos, la fila crece (altura preferida del texto) y no pisa la siguiente.
+            var info = NewText("InfoText", root.transform, "Libres: 0 · Apuntadas: 0 · Con hambre: 0", 32, TextAlignmentOptions.Left);
+            MinHeight(info.gameObject, 42);
 
             var status = NewText("StatusText", root.transform, "En casa", 32, TextAlignmentOptions.Left);
-            Height(status.gameObject, 42);
+            MinHeight(status.gameObject, 42);
 
             var preyCount = NewText("PreyCountText", root.transform, "Presas: 0", 32, TextAlignmentOptions.Left);
             Height(preyCount.gameObject, 42);
@@ -227,6 +228,12 @@ namespace Myrmutation.Expedition.EditorTools
         {
             if (!go.TryGetComponent<LayoutElement>(out var le)) le = go.AddComponent<LayoutElement>();
             le.minHeight = le.preferredHeight = h;
+        }
+
+        private static void MinHeight(GameObject go, float h)
+        {
+            if (!go.TryGetComponent<LayoutElement>(out var le)) le = go.AddComponent<LayoutElement>();
+            le.minHeight = h;
         }
 
         private static void Width(GameObject go, float w)

@@ -14,15 +14,17 @@ namespace Myrmutation.UI
     /// <summary>
     /// E13 · Panel de sala. Se abre al tocar una sala del mapa (fuera del modo Construcción).
     ///
-    ///  · Va en el mismo hueco que el panel de hormiga (arriba a la derecha) y solo hay uno abierto:
-    ///    al abrir este se deselecciona la hormiga, y al seleccionar una hormiga este se cierra.
-    ///  · Nombre, descripción corta (RoomData.description) y obreras n/capacidad con su casta y su
-    ///    rendimiento en la sala (x1.5…). Tocar una obrera la selecciona (se abre su panel).
-    ///    En la Sala Real, que no admite obreras, se listan las obreras libres que esperan allí (B8).
-    ///  · Producción ("+12 hongo/min · -12 hojas/min") y estado ("Sin hojas", "Llena"…) de D8
-    ///    (ColonyProduction.RatePerMinute, InputPerMinute, GetStatus y Describe).
-    ///  · "Añadir obrera libre": asigna la obrera libre con mejor rendimiento en esta sala
-    ///    (ColonyProduction.GetEfficiency = workRate × afinidad de su casta).
+    ///  · A la derecha, estirado entre la barra superior y la inferior del HUD (topMargin / bottomMargin).
+    ///    Solo hay un panel abierto a la vez (PanelRegistry): abrir este cierra el de hormiga y los demás.
+    ///  · Cabecera compacta: nombre, descripción en una línea (RoomData.description, se corta con "…") y
+    ///    producción y estado en otra ("+12 hongo/min · Sin hojas", D8: ColonyProduction.RatePerMinute, GetStatus
+    ///    y Describe).
+    ///  · "Obreras n/capacidad" como título de la lista, con el botón "+ Añadir" al lado: asigna la obrera libre con
+    ///    mejor rendimiento en esta sala (ColonyProduction.GetEfficiency = workRate × afinidad de su casta). Si no
+    ///    se puede, el botón dice por qué ("Llena", "Sin libres").
+    ///  · Filas de obrera (88 px) con su casta y su rendimiento (x1.5…); barra de scroll si no caben. Tocar una
+    ///    obrera la selecciona (se abre su panel). En la Sala Real, que no admite obreras, se listan las obreras
+    ///    libres que esperan allí (B8).
     ///
     /// Si toca una hormiga, gana la hormiga (se abre su panel). Mientras el panel de hormiga está
     /// eligiendo sala en el mapa ("Asignar a sala"), tocar una sala no abre este panel.
@@ -38,15 +40,21 @@ namespace Myrmutation.UI
     {
         public static RoomPanelUI Instance { get; private set; }
 
-        [Header("Hueco (el mismo que el panel de hormiga en Game)")]
-        [SerializeField] private Vector2 panelSize = new Vector2(480f, 760f);
-        [Tooltip("Desde la esquina superior derecha de la pantalla")]
-        [SerializeField] private Vector2 panelOffset = new Vector2(-20f, -120f);
+        [Header("Hueco: a la derecha, estirado entre la barra superior y la inferior del HUD")]
+        [SerializeField] private float panelWidth = 480f;
+        [Tooltip("Separación del borde derecho de la pantalla")]
+        [SerializeField] private float rightMargin = 20f;
+        [Tooltip("Desde el borde de arriba: por debajo de la barra superior del HUD (100 de alto en Game)")]
+        [SerializeField] private float topMargin = 120f;
+        [Tooltip("Desde el borde de abajo: por encima de la barra inferior del HUD (110 de alto en Game)")]
+        [SerializeField] private float bottomMargin = 130f;
 
         [Header("Medidas (px de referencia 1920×1080)")]
         [SerializeField] private float fontSize = 32f;
         [SerializeField] private float buttonHeight = 88f;
         [SerializeField] private float rowHeight = 88f;
+        [Tooltip("Ancho de la barra de scroll de la lista de obreras")]
+        [SerializeField] private float scrollbarWidth = 16f;
 
         [Header("Colores")]
         [SerializeField] private Color panelColor = new Color(0.12f, 0.08f, 0.06f, 0.96f);
@@ -76,7 +84,7 @@ namespace Myrmutation.UI
         // ---------- interfaz creada por código ----------
         private RectTransform root, panel, listContent;
         private Image iconImage;
-        private TMP_Text titleText, descText, productionText, statusText, countText, emptyText, hintText;
+        private TMP_Text titleText, descText, statusText, countText, emptyText, addLabel;
         private Button addButton;
 
         /// <summary>El panel está abierto.</summary>
@@ -146,8 +154,8 @@ namespace Myrmutation.UI
             room = target;
             shownWorkers.Clear();
             messageUntil = 0f;
-            hintText.text = "";
             panel.gameObject.SetActive(true);
+            PanelRegistry.Opened(this, Close);   // cierra el resto de paneles
             refreshTimer = refreshInterval;
             Refresh();
         }
@@ -158,6 +166,7 @@ namespace Myrmutation.UI
             ClearRows();
             shownWorkers.Clear();
             if (panel != null) panel.gameObject.SetActive(false);
+            PanelRegistry.Closed(this);
         }
 
         private void OnAntSelected(AntSelected e)
@@ -197,57 +206,50 @@ namespace Myrmutation.UI
             int cap = Mathf.Max(1, data.workerCapacity);
 
             titleText.text = string.IsNullOrEmpty(data.displayName) ? room.name : data.displayName;
-            descText.text = data.description ?? "";
-            descText.gameObject.SetActive(!string.IsNullOrEmpty(data.description));
+            // Descripción en una línea (se corta con "…"); un aviso ("X se une a la sala") la sustituye un momento.
+            if (Time.unscaledTime >= messageUntil)
+            {
+                descText.text = data.description ?? "";
+                descText.color = dimTextColor;
+                descText.gameObject.SetActive(!string.IsNullOrEmpty(data.description));
+            }
             iconImage.sprite = data.icon;
             iconImage.gameObject.SetActive(data.icon != null);
 
             // Obreras (en la Sala Real: las libres que esperan allí)
             if (royal) CollectFree(workers); else CollectAssigned(room, workers);
-            countText.text = royal ? $"Obreras libres: {workers.Count}" : $"Obreras: {workers.Count}/{cap}";
+            countText.text = royal ? $"Obreras libres: {workers.Count}" : $"Obreras {workers.Count}/{cap}";
             if (!SameAnts(workers, shownWorkers)) RebuildRows(royal);
 
-            // Producción y estado (D8)
+            // Producción y estado (D8) en una línea: "+12 hongo/min · Sin hojas"
             var prod = ColonyProduction.Instance;
-            bool producer = prod != null && ColonyProduction.IsProducer(data.type);
-            productionText.gameObject.SetActive(producer);
-            if (producer) productionText.text = ProductionLine(prod, room, data.type);
-
-            bool access = RoomStatusIcon.HasAccess(room);   // E14
-            statusText.gameObject.SetActive(!access || (prod != null && !royal));
-            if (!access)
-            {
-                statusText.text = "Estado: Sin acceso";
-                statusText.color = warningColor;
-            }
+            string output = prod != null && ColonyProduction.IsProducer(data.type) ? OutputText(prod, room, data.type) : null;
+            string state = null;
+            bool ok = true;
+            if (!RoomStatusIcon.HasAccess(room)) { state = "Sin acceso"; ok = false; }   // E14
             else if (prod != null && !royal)
             {
                 var status = prod.GetStatus(room);
-                statusText.text = "Estado: " + ColonyProduction.Describe(status, data.type);
-                statusText.color = status == RoomStatus.Ok ? okColor : warningColor;
+                state = ColonyProduction.Describe(status, data.type);
+                ok = status == RoomStatus.Ok;
             }
+            if (state != null) state = $"<color=#{ColorUtility.ToHtmlStringRGB(ok ? okColor : warningColor)}>{state}</color>";
+            statusText.text = output != null && state != null ? $"{output} · {state}" : output ?? state ?? "";
+            statusText.gameObject.SetActive(output != null || state != null);
 
-            // Añadir obrera libre
+            // Añadir obrera libre (junto al título de la lista); si no se puede, el botón dice por qué
             addButton.gameObject.SetActive(!royal);
             if (!royal)
             {
                 bool full = workers.Count >= cap;
                 bool anyFree = BestFreeAnt(data.type) != null;
                 addButton.interactable = !full && anyFree;
-                if (Time.unscaledTime >= messageUntil)
-                    hintText.text = full ? "La sala está llena" : !anyFree ? "No hay obreras libres" : "";
+                addLabel.text = full ? "Llena" : !anyFree ? "Sin libres" : "+ Añadir";
             }
-            else if (Time.unscaledTime >= messageUntil) hintText.text = "";
         }
 
-        private static string ProductionLine(ColonyProduction prod, Room r, RoomType type)
-        {
-            float output = prod.RatePerMinute(r);
-            float input = prod.InputPerMinute(r);
-            return type == RoomType.FungusGarden
-                ? $"+{Amount(output)} hongo/min · -{Amount(input)} hojas/min"
-                : $"+{Amount(output)} comida/min · -{Amount(input)} hongo/min";
-        }
+        private static string OutputText(ColonyProduction prod, Room r, RoomType type) =>
+            $"+{Amount(prod.RatePerMinute(r))} {(type == RoomType.FungusGarden ? "hongo" : "comida")}/min";
 
         private static string Amount(float perMinute) =>
             perMinute >= 10f ? Mathf.RoundToInt(perMinute).ToString() : perMinute.ToString("0.#");
@@ -305,7 +307,9 @@ namespace Myrmutation.UI
 
             ant.AssignedRoom = room;
             if (ant.TryGetComponent<AntBrain>(out var brain)) brain.Think();   // que vaya ya
-            hintText.text = $"{ant.Name} ({CasteName(ant)}) se une a la sala";
+            descText.text = $"{ant.Name} ({CasteName(ant)}) se une a la sala";
+            descText.color = okColor;
+            descText.gameObject.SetActive(true);
             messageUntil = Time.unscaledTime + 2.5f;
             Refresh();
         }
@@ -338,7 +342,12 @@ namespace Myrmutation.UI
 
         private void ClearRows()
         {
-            foreach (var go in rows) if (go != null) Destroy(go);
+            foreach (var go in rows)
+            {
+                if (go == null) continue;
+                if (Application.isPlaying) Destroy(go);
+                else DestroyImmediate(go);   // fuera de Play (tests de EditMode) Destroy da error
+            }
             rows.Clear();
         }
 
@@ -382,12 +391,14 @@ namespace Myrmutation.UI
         {
             var panelImg = NewImage("RoomPanel", root, panelColor);
             panel = panelImg.rectTransform;
-            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
-            panel.sizeDelta = panelSize;
-            panel.anchoredPosition = panelOffset;
+            // Anclado arriba y abajo: el alto es el de la pantalla menos las barras del HUD.
+            panel.anchorMin = new Vector2(1f, 0f);
+            panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
+            panel.offsetMin = new Vector2(-rightMargin - panelWidth, bottomMargin);
+            panel.offsetMax = new Vector2(-rightMargin, -topMargin);
             var vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(16, 16, 16, 16);
-            vlg.spacing = 8f;
+            vlg.padding = new RectOffset(12, 12, 12, 12);
+            vlg.spacing = 6f;
             vlg.childControlWidth = true; vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
 
@@ -404,26 +415,19 @@ namespace Myrmutation.UI
             AddLayout(close.gameObject, preferredWidth: buttonHeight);
             close.onClick.AddListener(Close);
 
-            // Descripción, producción y estado (alto según el texto)
-            descText = NewText("Description", panel, "", fontSize, dimTextColor, TextAlignmentOptions.TopLeft);
-            descText.textWrappingMode = TextWrappingModes.Normal;
-            descText.overflowMode = TextOverflowModes.Overflow;
-            productionText = NewText("Production", panel, "", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
-            productionText.textWrappingMode = TextWrappingModes.Normal;
-            productionText.overflowMode = TextOverflowModes.Overflow;
-            statusText = NewText("Status", panel, "", fontSize, okColor, TextAlignmentOptions.MidlineLeft);
+            // Cabecera compacta: descripción y "producción · estado", una línea cada una (se cortan con "…")
+            descText = NewText("Description", panel, "", fontSize, dimTextColor, TextAlignmentOptions.MidlineLeft);
+            statusText = NewText("Status", panel, "", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
 
-            // Obreras
-            countText = NewText("Count", panel, "", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
+            // Título de la lista ("Obreras 4/4") con el botón de añadir al lado, y la lista
+            var listHeader = NewRow("ListHeader", panel, buttonHeight);
+            countText = NewText("Count", listHeader, "", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
             countText.fontStyle = FontStyles.Bold;
-            BuildList();
-
-            // Pie: aviso + botón
-            hintText = NewText("Hint", panel, "", fontSize, warningColor, TextAlignmentOptions.MidlineLeft);
-            AddLayout(hintText.gameObject, preferredHeight: fontSize * 1.4f);
-            addButton = NewButton("AddWorker", panel, "Añadir obrera libre", out _);
-            AddLayout(addButton.gameObject, preferredHeight: buttonHeight);
+            AddLayout(countText.gameObject, flexibleWidth: 1f);
+            addButton = NewButton("AddWorker", listHeader, "+ Añadir", out addLabel);
+            AddLayout(addButton.gameObject, preferredWidth: 200f);
             addButton.onClick.AddListener(AddFreeWorker);
+            BuildList();
         }
 
         private void BuildList()
@@ -460,6 +464,24 @@ namespace Myrmutation.UI
 
             scroll.viewport = viewport;
             scroll.content = listContent;
+
+            // Barra de scroll visible si las filas no caben (se oculta sola si caben y la lista recupera su ancho).
+            var barImg = NewImage("Scrollbar", scrollImg.transform, new Color(0f, 0f, 0f, 0.35f));
+            var barRt = barImg.rectTransform;
+            barRt.anchorMin = new Vector2(1f, 0f); barRt.anchorMax = Vector2.one; barRt.pivot = new Vector2(1f, 0.5f);
+            barRt.sizeDelta = new Vector2(scrollbarWidth, 0f);
+            var handleArea = new GameObject("Sliding Area", typeof(RectTransform));
+            handleArea.transform.SetParent(barRt, false);
+            Stretch((RectTransform)handleArea.transform);
+            var handle = NewImage("Handle", handleArea.transform, buttonColor);
+            Stretch(handle.rectTransform);
+            var bar = barImg.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handle.rectTransform;
+            bar.targetGraphic = handle;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+            scroll.verticalScrollbarSpacing = 4f;
         }
 
         // ---------- utilidades (como AntListUI) ----------
@@ -515,7 +537,9 @@ namespace Myrmutation.UI
             h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = true; h.childControlHeight = true;
             h.childForceExpandWidth = false; h.childForceExpandHeight = true;
-            AddLayout(go, preferredHeight: height);
+            // flexibleHeight 0: con childForceExpandHeight la fila cuenta como flexible y se quedaba parte del alto
+            // que es de la lista de obreras.
+            AddLayout(go, preferredHeight: height, flexibleHeight: 0f);
             return (RectTransform)go.transform;
         }
 

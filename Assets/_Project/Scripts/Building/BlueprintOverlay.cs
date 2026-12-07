@@ -67,9 +67,10 @@ namespace Myrmutation.Building
 
         [Header("Rejilla por niveles")]
         [Tooltip("Un nivel (9×9, 3×3 o casilla) empieza a verse cuando su cuadrado mide más de estos píxeles en pantalla")]
-        [SerializeField] private float levelFadeStartPx = 40f;
-        [Tooltip("… y es opaco del todo a partir de estos píxeles")]
-        [SerializeField] private float levelFadeEndPx = 80f;
+        [SerializeField] private float levelFadeStartPx = 32f;
+        [Tooltip("… y es opaco del todo a partir de estos píxeles. Con zoom entero una casilla mide 16 × nivel px: " +
+                 "con 32 / 48 los bloques se ven siempre y las casillas desde el nivel 3")]
+        [SerializeField] private float levelFadeEndPx = 48f;
         [Tooltip("Segundos (sin escala) entre recálculos de las zonas tenues y de las huellas de sala")]
         [SerializeField] private float zoneRefreshInterval = 0.3f;
         [Tooltip("Segundos (sin escala) entre revisiones de hormigas nuevas o que vuelven (expedición) con el modo abierto")]

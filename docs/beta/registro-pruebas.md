@@ -80,6 +80,6 @@ Hay una escena por tarea, con el ID en el nombre, en `Scenes/Test/`:
 | Baja | Faltan las rayas diagonales en los planos y las flechas en las puertas | Modo Construcción | Probablemente sobran con el plano en cuadrados; se cierra en A15 |
 | Técnica | `DigTestDriver` (la cuadrilla de prueba) sigue en el código y en `Test_A8` a `Test_A11` aunque ya no se usa | Proyecto | Borrarlo con sus tests y sus escenas (A16) |
 | Técnica | El paquete `com.unity.feature.2d` da 8 errores CS0234 la primera vez que se abre el proyecto sin `Library` (los arregla el API Updater) | Al clonar | Sustituirlo por los paquetes 2D sueltos (A13) |
-| Técnica | Dos sistemas de hormiga por capas: `AntVisual` (B9, en `develop`, a 32 px por unidad) y `AntPixelVisual` (rama del pixel art, a 64) | Al fusionar | Elegir uno y fijar la escala de 64 px por unidad (A13) |
+| Técnica | Dos sistemas de hormiga por capas: `AntVisual` (B9, en `develop`, a 32 px por unidad) y `AntPixelVisual` (rama del pixel art, a 64) | Al fusionar | **Resuelto** (07/12): decidido `AntVisual`. La escala de 64 px por unidad va en otra PR |
 
 Detalle de cada decisión y cambio técnico: `docs/beta/decisiones.md`. Planificación de la release: issues con etiquetas `P0`, `P1` y `P2` en GitHub.

@@ -234,7 +234,7 @@ namespace Myrmutation.Genetics
             Bounds b = new Bounds(fallbackCenter, new Vector3(0.5f, 0.5f, 0f));
             foreach (var sr in renderers)
             {
-                if (sr == null) continue;
+                if (sr == null || !sr.enabled || !sr.gameObject.activeInHierarchy || sr.sprite == null) continue;
                 if (!has) { b = sr.bounds; has = true; }
                 else b.Encapsulate(sr.bounds);
             }

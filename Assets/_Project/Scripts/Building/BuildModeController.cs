@@ -60,6 +60,7 @@ namespace Myrmutation.Building
             if (planner == null) { Debug.LogError("[BuildMode] No hay DigPlanner en la escena", this); return; }
 
             IsOpen = true;
+            Myrmutation.UI.PanelRegistry.CloseAll();   // ningún panel abierto en el modo (la lista de hormigas se oculta sola)
             planner.BeginEdit();
             var gm = GameManager.Instance;
             previousSpeed = gm != null ? gm.Speed : 1;

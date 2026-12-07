@@ -14,7 +14,7 @@ namespace Myrmutation.Core
         [SerializeField] private List<StartAmount> startingResources = new List<StartAmount>
         {
             new StartAmount { type = ResourceType.Food, amount = 50 },
-            new StartAmount { type = ResourceType.Leaves, amount = 0 },
+            new StartAmount { type = ResourceType.Leaves, amount = 20 },
             new StartAmount { type = ResourceType.Fungus, amount = 0 },
             new StartAmount { type = ResourceType.Biomass, amount = 0 },
         };

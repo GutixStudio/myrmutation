@@ -1,13 +1,15 @@
+using Myrmutation.Core;
 using UnityEngine;
 
 namespace Myrmutation.Building
 {
     /// <summary>
     /// Terrones al excavar (A8 / F13): cuando una obrera vacía una casilla (DigPlanner.CellExcavated) saltan 2–3 trozos de
-    /// tierra desde su centro, con el color de su estrato, que suben, caen con gravedad, giran y se funden en ~0,6 s.
+    /// tierra desde su centro, con el color de su estrato, que suben, caen con gravedad y se funden en ~0,6 s.
+    /// Pixel art (A13): tamaño fijo del sprite (6 × 6 px a PPU 64), sin giro, dibujados en la rejilla de píxeles de arte.
     /// Integración simple sin física de Unity. Pool reservado al arrancar en anillo: si se llena, se reutiliza el más viejo.
     /// Encima de la grieta (DigCracks), debajo de las hormigas. Con el modo Construcción abierto no se lanzan y los que
-    /// haya se quitan. Sin sprites asignados, genera un placeholder (3 trozos irregulares de 32 × 32 px).
+    /// haya se quitan. Sin sprites asignados, genera un placeholder (3 trozos irregulares de 6 × 6 px).
     /// </summary>
     public class DigChunks : MonoBehaviour
     {
@@ -21,7 +23,7 @@ namespace Myrmutation.Building
         [Tooltip("Dibujo del terreno: los terrones toman de aquí el color de cada estrato (opcional)")]
         [SerializeField] private NestRenderer nestRenderer;
 
-        [Header("Sprites (dig_chunk_1..3; vacío = placeholder)")]
+        [Header("Sprites (dirt_chunk_1..3, 6 × 6 px a PPU 64; vacío = placeholder)")]
         [SerializeField] private Sprite[] chunkSprites;
 
         [Header("Colores de respaldo (si no hay NestRenderer)")]
@@ -38,10 +40,6 @@ namespace Myrmutation.Building
         [SerializeField] private float sideSpeed = 3f;
         [Tooltip("Gravedad, en casillas/s²")]
         [SerializeField] private float gravity = 30f;
-        [Tooltip("Giro, en grados/s (a un lado o al otro)")]
-        [SerializeField] private Vector2 spinSpeed = new Vector2(90f, 270f);
-        [Tooltip("Tamaño de cada terrón, en casillas")]
-        [SerializeField] private Vector2 sizeRange = new Vector2(0.25f, 1f / 3f);
         [Tooltip("Segundos hasta fundirse del todo")]
         [SerializeField] private float lifetime = 0.6f;
 
@@ -53,13 +51,13 @@ namespace Myrmutation.Building
         [Tooltip("Semilla de la aleatoriedad; 0 = distinta cada partida")]
         [SerializeField] private int seed;
 
-        private const int PlaceholderPx = 32;
+        private const int PlaceholderPx = 6;
 
         private struct Chunk
         {
             public bool Alive;
-            public Vector2 Velocity;
-            public float Spin, Age;
+            public Vector2 Position, Velocity;   // Position continua; el renderer va ajustado a la rejilla de píxeles
+            public float Age;
             public Color Color;
         }
 
@@ -114,18 +112,14 @@ namespace Myrmutation.Building
                 chunks[i] = new Chunk
                 {
                     Alive = true,
+                    Position = center,
                     Velocity = new Vector2(Range(-sideSpeed, sideSpeed), Range(upSpeed.x, upSpeed.y)) * cs,
-                    Spin = Range(spinSpeed.x, spinSpeed.y) * (rng.Next(2) == 0 ? -1f : 1f),
                     Color = color,
                 };
                 SpriteRenderer sr = renderers[i];
                 sr.sprite = sprites[rng.Next(sprites.Length)];
                 sr.color = color;
-                Transform t = sr.transform;
-                t.position = center;
-                t.rotation = Quaternion.Euler(0f, 0f, Range(0f, 360f));
-                float size = sr.sprite.bounds.size.x;
-                t.localScale = Vector3.one * (Range(sizeRange.x, sizeRange.y) * cs / (size > 0f ? size : cs));
+                sr.transform.position = PixelArt.Snap(center);
                 sr.gameObject.SetActive(true);
             }
         }
@@ -155,9 +149,8 @@ namespace Myrmutation.Building
                 c.Age += dt;
                 if (c.Age >= lifetime) { Kill(i); continue; }
                 c.Velocity.y -= g * dt;
-                Transform t = renderers[i].transform;
-                t.position += (Vector3)(c.Velocity * dt);
-                t.Rotate(0f, 0f, c.Spin * dt);
+                c.Position += c.Velocity * dt;
+                renderers[i].transform.position = PixelArt.Snap(c.Position);
                 Color color = c.Color;
                 color.a *= 1f - c.Age / lifetime;
                 renderers[i].color = color;
@@ -199,7 +192,7 @@ namespace Myrmutation.Building
             new[] { 0.85f, 0.6f, 0.95f, 0.7f, 0.8f, 0.55f, 0.9f, 0.65f },
         };
 
-        // Una textura de 96 × 32 con los 3 trozos en blanco (el estrato los tiñe) y un sprite por trozo.
+        // Una textura de 18 × 6 con los 3 trozos en blanco (el estrato los tiñe) y un sprite por trozo.
         private Sprite[] BuildPlaceholder()
         {
             int w = PlaceholderPx * Shapes.Length;
@@ -217,13 +210,13 @@ namespace Myrmutation.Building
                     }
 
             generatedTexture = new Texture2D(w, PlaceholderPx, TextureFormat.RGBA32, false)
-                { name = "dig_chunk (placeholder)", wrapMode = TextureWrapMode.Clamp };
+                { name = "dirt_chunk (placeholder)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
             generatedTexture.SetPixels32(pixels);
             generatedTexture.Apply(false, true);
             generatedSprites = new Sprite[Shapes.Length];
             for (int s = 0; s < Shapes.Length; s++)
                 generatedSprites[s] = Sprite.Create(generatedTexture, new Rect(s * PlaceholderPx, 0f, PlaceholderPx, PlaceholderPx),
-                    new Vector2(0.5f, 0.5f), PlaceholderPx / nest.CellSize);
+                    new Vector2(0.5f, 0.5f), PixelArt.PPU);
             return generatedSprites;
         }
     }

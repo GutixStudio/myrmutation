@@ -17,6 +17,7 @@
 | 0.3     | 14/11/2026 | Alonso | Beta 1-2: sección 5.3 reescrita con el diseño de construcción (excavar, puertas laterales, modo Construcción, sin mínimos de obreras); superficie y entrada; sección 8 con la claridad de la beta (log, iconos de estado, estadísticas) |
 | 0.3.1   | 15/11/2026 | Ayoze  | Revisión de la entrega beta (v0.2-beta): bucle y salas con la excavación; IA con Excavar y Ociosa; Despensa que produce comida; expediciones por la entrada y de tamaño libre; controles del modo Construcción; sucesos de economía; tabla de genes; tecnología de la construcción; estado de la beta |
 | 0.3.2   | 28/11/2026 | Ayoze  | Versión presentada (v0.2.1): §9 Arte con el paso a pixel art y su estado; §10 Sonido con su estado; pincel y lupa táctil del modo Construcción (§5.3); montículo de la entrada (§8); estado de la beta actualizado (§13.2) |
+| 0.3.3   | 29/11/2026 | Ayoze  | Balance de la beta: expediciones de 20 s con 6 × carga^0,85 hojas, Mayor con carga 3, quién sale (solo las apuntadas o, si no, obreras sin sala; no salen con hambre), *Comer (+8 comida)* en el menú del Festín (§5.8); invierno a 1 de comida por hormiga y día (§5.9); 20 hojas al empezar (§5.2) |
 
 ## Índice
 
@@ -134,7 +135,7 @@ La investigación de la doctora avanza partida a partida a través del Mirmecode
 - **Victoria:** sobrevivir hasta el final del invierno (4 estaciones).
 - **Derrota (Game Over):** muere la reina (hambre, ataque o, en la beta, rebelión) o el jugador pulsa Salir.
 - **Tiempo:** real con pausa y velocidades ×1, ×2 y ×3. En la alfa: 1 día = 20 s, 5 días por estación y 4 estaciones (primavera → invierno). Se gana al terminar el día 20 del invierno.
-- **Inicio de partida (alfa):** reina + 4 obreras (2 Medias, 1 Menor, 1 Mayor), con la Sala Real, la Guardería y la Despensa ya construidas. Recursos iniciales: 50 de comida y 10 de hojas.
+- **Inicio de partida (alfa):** reina + 4 obreras (2 Medias, 1 Menor, 1 Mayor), con la Sala Real, la Guardería y la Despensa ya construidas. Recursos iniciales: 50 de comida y 10 de hojas (beta: 20 de hojas).
 - **Meta-progresión** *(beta)*: el Mirmecodex conserva los genes descubiertos; se pueden elegir 1–2 genes iniciales para la reina.
 
 ### 5.3 Construcción
@@ -240,9 +241,9 @@ La asignación es libre, pero cada casta rinde distinto en cada sala (**afinidad
 ### 5.8 Expediciones
 
 - **Alfa**: se apuntan 1–3 hormigas desde su panel (o se eligen en la pestaña *Expedición*) y se envían. Tardan 30 s y vuelven con 3–5 hojas cada una y, con un 30 % de probabilidad (+10 % por hormiga extra), con una presa (hormiga del desierto o cortadora). La presa se guarda y, con la Cámara del Festín construida, cualquier obrera se la puede comer con el botón *Comer presa* de su panel: gen de la presa 70 % · tara 20 % · nada 10 %. No hay expediciones en invierno.
-- **Beta (implementado):** en la pestaña *Expedición* se elige con − / + cuántas hormigas van, de 1 a todas las disponibles (nunca la reina); también se pueden marcar desde la lista de hormigas. Primero van las apuntadas, después las obreras sin sala y, si faltan, el resto. Las hormigas caminan hasta la entrada, salen por un extremo de la superficie y, a los 30 s, vuelven por el mismo extremo cargando el botín, que cada una entrega al llegar a la entrada (§8). El botín depende de la carga y la fuerza de cada hormiga (de su casta y sus genes):
-  - *Hojas:* 8 × √(carga total del grupo), ±15 %. Cada hormiga extra aporta menos. Carga: Menor 1, Media 1,5, Mayor 2.
-  - *Presas:* probabilidad de 1 − 0,8^(fuerza total), con un máximo del 80 %. Por cada 4 de fuerza más se tira una presa extra, hasta 3. Las presas se comen en la Cámara del Festín (menú del Festín) o con *Comer presa*.
+- **Beta (implementado):** en la pestaña *Expedición* se elige con − / + cuántas hormigas van, de 1 a todas las disponibles (nunca la reina); también se pueden marcar desde la lista de hormigas. Si hay apuntadas, salen solo ellas y el contador se bloquea en ese número; si no, salen obreras sin sala, nunca las de una sala. No puede ir una hormiga con hambre de 0,85 o más, y por el camino no pasan hambre ni se cansan. Las hormigas caminan hasta la entrada, salen por un extremo de la superficie y, a los 20 s, vuelven por el mismo extremo cargando el botín, que cada una entrega al llegar a la entrada (§8). El botín depende de la carga y la fuerza de cada hormiga (de su casta y sus genes):
+  - *Hojas:* 6 × (carga total del grupo)^0,85, ±15 %. Cada hormiga extra aporta algo menos. Carga: Menor 1, Media 1,5, Mayor 3.
+  - *Presas:* probabilidad de 1 − 0,8^(fuerza total), con un máximo del 80 %. Por cada 4 de fuerza más se tira una presa extra, hasta 3. Las presas se comen en la Cámara del Festín (menú del Festín) o con *Comer presa*. En el menú del Festín, cada presa guardada tiene además *Comer (+8 comida)*: la gasta y suma 8 de comida, sin Festín ni mutación.
   - Una expedición a la vez y ninguna en invierno. Mandar a todas no siempre compensa: el botín crece cada vez menos y las que están fuera no trabajan.
 - **Beta (pendiente):** se elige una zona (pradera, charca, nido rival…) y durante la expedición aparecen 1–3 eventos de texto con decisiones; algunas opciones solo aparecen si el grupo tiene ciertos genes.
 
@@ -250,7 +251,7 @@ La asignación es libre, pero cada casta rinde distinto en cada sala (**afinidad
 
 | Evento             | Descripción                                                                                                                            | Entrega |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------|---------|
-| **Invierno**       | Marca el final. El hambre sube ×1,5, cada hormiga consume 2 de comida al día (si no hay, mueren de hambre) y no hay expediciones       | Alfa    |
+| **Invierno**       | Marca el final. El hambre sube ×1,5, cada hormiga consume 1 de comida al día (2 en la alfa; si no hay, mueren de hambre) y no hay expediciones | Alfa    |
 | **Ophiocordyceps** | Hongo parásito que llega con las expediciones, controla a la hormiga y se contagia. Se contrarresta con cuarentena, higiene y basurero | Beta    |
 | **Invasores**      | Arañas u hormigas rivales entran en el nido; las hormigas interrumpen su rutina para defenderse                                        | Beta    |
 | **Inundación**     | Las lluvias o tocar el nivel freático inundan las salas profundas                                                                      | Beta    |

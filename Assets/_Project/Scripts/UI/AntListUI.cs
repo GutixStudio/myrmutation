@@ -87,6 +87,7 @@ namespace Myrmutation.UI
         private CasteType? filter;                                     // null = todas
         private SortMode sort = SortMode.Caste;
         private bool isOpen, selectionMode, dirty = true;
+        private bool hiddenForBuild;
         private float refreshTimer;
         private int lastAntCount = -1, lastAwayCount = -1;
 
@@ -153,6 +154,7 @@ namespace Myrmutation.UI
 
         private void Update()
         {
+            UpdateBuildMode();
             UpdateCamera();
 
             refreshTimer -= Time.unscaledDeltaTime;
@@ -172,16 +174,32 @@ namespace Myrmutation.UI
 
         // ================= ABRIR / CERRAR =================
 
-        public void Open() => SetOpen(true);
+        /// <summary>
+        /// Modo Construcción (CameraController.ToolMode, como RoomPanelUI): se cierra el cajón y se oculta la pestaña
+        /// "Hormigas N"; al salir vuelve la pestaña.
+        /// </summary>
+        private void UpdateBuildMode()
+        {
+            bool build = Myrmutation.Building.CameraController.ToolMode;
+            if (build == hiddenForBuild) return;
+            hiddenForBuild = build;
+            if (build && isOpen) SetOpen(false);
+            else tabButton.gameObject.SetActive(!isOpen && !build);
+        }
+
+        /// <summary>La pestaña está oculta por el modo Construcción.</summary>
+        public bool HiddenForBuild => hiddenForBuild;
+
+        public void Open() { if (!hiddenForBuild) SetOpen(true); }
         public void Close() => SetOpen(false);
-        public void Toggle() => SetOpen(!isOpen);
+        public void Toggle() { if (isOpen) Close(); else Open(); }
 
         private void SetOpen(bool open)
         {
             isOpen = open;
             blocker.SetActive(open);
             drawer.gameObject.SetActive(open);
-            tabButton.gameObject.SetActive(!open);
+            tabButton.gameObject.SetActive(!open && !hiddenForBuild);
             if (!open) return;
             transform.SetAsLastSibling();      // por encima del resto del HUD
             float maxW = root.rect.width * 0.92f;

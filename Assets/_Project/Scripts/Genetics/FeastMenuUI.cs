@@ -17,6 +17,7 @@ namespace Myrmutation.Genetics
     ///
     ///  Paso 1 · Elegir presa (las guardadas por la expedición: sprite de su especie, nombre y gen).
     ///           El gen sale como "?" hasta que se devora la primera presa de esa especie.
+    ///           Cada presa tiene además "Comer (+8 comida)": la gasta y suma preyFood de comida (EatPrey), sin Festín.
     ///  Paso 2 · Elegir quién la devora (lista de hormigas; la reina NO come presas).
     ///  Paso 3 · Confirmar. Se aplican las reglas del Festín (FeastSystem.DevourPrey: biomasa, dado de mutación).
     ///
@@ -50,6 +51,12 @@ namespace Myrmutation.Genetics
         [Tooltip("Abrir el menú al tocar la Sala del Festín construida")]
         [SerializeField] private bool openOnRoomTap = true;
         [SerializeField] private float resultSeconds = 6f;
+
+        [Header("Comer presas (balance de la beta)")]
+        [Tooltip("Comida que suma comerse una presa guardada (botón \"Comer\" de cada presa) en vez de devorarla")]
+        [Min(0)] [SerializeField] private int preyFood = 8;
+        [Tooltip("Ancho del botón \"Comer\" en la fila de la presa")]
+        [SerializeField] private float eatButtonWidth = 230f;
 
         [Header("Pruebas (menú ⋮ → Añadir presas de prueba)")]
         [SerializeField] private List<Prey> testPrey = new List<Prey>();
@@ -106,12 +113,14 @@ namespace Myrmutation.Genetics
             selectedPrey = null;
             selectedEater = null;
             panel.SetActive(true);
+            Myrmutation.UI.PanelRegistry.Opened(this, Close);   // cierra el resto de paneles
             ShowStep(Step.Prey);
         }
 
         public void Close()
         {
             if (panel != null) panel.SetActive(false);
+            Myrmutation.UI.PanelRegistry.Closed(this);
             selectedPrey = null;
             selectedEater = null;
         }
@@ -163,11 +172,61 @@ namespace Myrmutation.Genetics
                 bool known = IsDiscovered(prey);
                 var captured = prey;
 
-                AddRow($"{prey.displayName}\n<size=80%>{GeneLine(prey)}</size>",
+                var row = AddRow($"{prey.displayName}\n<size=80%>{GeneLine(prey)}</size>",
                        speciesSprite: prey.sprite, showSpecies: true,
                        geneSprite: known && prey.gene != null ? prey.gene.icon : null, showGene: known && prey.gene != null,
                        onClick: () => { selectedPrey = captured; ShowStep(Step.Eater); });
+                AddEatButton(row, captured);
             }
+        }
+
+        /// <summary>"Comer (+8 comida)" al final de la fila: copia del botón Cerrar/Atrás, para que tenga su mismo estilo.</summary>
+        private void AddEatButton(Button row, Prey prey)
+        {
+            if (row == null || backButton == null) return;
+            var eat = Instantiate(backButton, row.transform);
+            eat.name = "EatButton";
+            eat.onClick.RemoveAllListeners();
+            eat.onClick.AddListener(() => EatPrey(prey));
+            var label = eat.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = $"Comer (+{preyFood} comida)";
+            if (!eat.TryGetComponent<LayoutElement>(out var le)) le = eat.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = eatButtonWidth;
+            le.flexibleWidth = 0f;
+        }
+
+        /// <summary>
+        /// Gasta una presa guardada y suma preyFood de comida (sin Festín ni mutación), con su entrada en el log.
+        /// False si ya no está en el almacén o no hay ResourceManager.
+        /// </summary>
+        public bool EatPrey(Prey prey)
+        {
+            var exp = ExpeditionSystem.Instance;
+            var resources = ResourceManager.Instance;
+            int index = exp != null && prey != null ? IndexOfStored(exp, prey) : -1;
+            if (resources == null || index < 0)
+            {
+                ShowResult(index < 0 ? "Esa presa ya no está disponible" : "No se puede comer ahora");
+                if (IsOpen) ShowStep(Step.Prey);
+                return false;
+            }
+
+            busy = true;
+            try
+            {
+                if (!exp.TryTakePrey(out var eaten, index)) return false;
+                resources.Add(ResourceType.Food, preyFood);
+                string message = $"Las obreras se comen una presa ({eaten.displayName}): +{preyFood} comida";
+                EventBus.Publish(new LogMessage(LogCategory.Info, message));
+                ShowResult(message);
+                if (selectedPrey == eaten) { selectedPrey = null; selectedEater = null; }
+            }
+            finally
+            {
+                busy = false;
+            }
+            if (IsOpen) ShowStep(Step.Prey);
+            return true;
         }
 
         private void BuildEaterRows()
@@ -339,9 +398,9 @@ namespace Myrmutation.Genetics
 
         // ================= FILAS =================
 
-        private void AddRow(string label, Sprite speciesSprite, bool showSpecies, Sprite geneSprite, bool showGene, UnityAction onClick)
+        private Button AddRow(string label, Sprite speciesSprite, bool showSpecies, Sprite geneSprite, bool showGene, UnityAction onClick)
         {
-            if (rowTemplate == null || listContainer == null) return;
+            if (rowTemplate == null || listContainer == null) return null;
 
             var b = Instantiate(rowTemplate, listContainer);
             b.gameObject.SetActive(true);
@@ -355,6 +414,7 @@ namespace Myrmutation.Genetics
 
             b.onClick.AddListener(onClick);
             rows.Add(b.gameObject);
+            return b;
         }
 
         private static void SetIcon(Transform icon, Sprite sprite, bool visible)

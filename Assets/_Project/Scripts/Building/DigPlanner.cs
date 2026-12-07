@@ -227,7 +227,7 @@ namespace Myrmutation.Building
         /// bloque–obrera más cercano por ruta (pasos de una búsqueda en anchura desde el sitio de la obrera del bloque),
         /// hasta MaxWorkers por bloque. Un hueco reservado por quien aún no lo excava (va de camino o es la reserva
         /// anticipada) se lo queda una libre que llegue en menos pasos; la otra lo pierde y vuelve a pedir (como mucho una
-        /// cesión por bloque y reparto). Lo guardado caduca en el siguiente reparto si la obrera no lo recoge con TryClaim.
+        /// cesión por bloque y reparto). Lo guardado caduca a los offerLifetime s si no lo recoge.
         /// shortcut: una búsqueda por bloque candidato en cada reparto con obreras libres; si hay muchos bloques en plano,
         /// buscar desde las obreras cuando sean menos que los bloques.
         /// </summary>

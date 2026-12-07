@@ -7,11 +7,11 @@ using UnityEngine.Rendering;
 namespace Myrmutation.Ants
 {
     /// <summary>
-    /// A5 · Evita que hormigas iguales se vean como una sola.
-    /// Desplaza un poco el dibujo (hijo "Visual") de cada hormiga al azar y le da su propio orden
-    /// de dibujado (SortingGroup), para que al cruzarse no se mezclen sus piezas.
-    /// Ese desplazamiento solo toca el visual: la posición real, las rutas y la IA no cambian.
-    /// Se ejecuta antes que AntActuator para que este guarde ya la posición desplazada como base.
+    /// A5 · Cada hormiga se dibuja como un bloque (SortingGroup en el hijo "Visual"), para que al cruzarse no se mezclen
+    /// sus piezas. El orden sale de un id fijo al nacer (no de la posición) y una z mínima por id desempata a las que
+    /// comparten orden, así no parpadean al cruzarse. Ya no desplaza el dibujo al azar (A13): los pies van siempre en el
+    /// suelo de la ruta y la separación la da el reparto de abajo.
+    /// Se ejecuta antes que AntActuator para que este guarde ya la z del Visual como base.
     ///
     /// B8 · Reparto por el suelo de las salas (lo pide el cerebro, AntBrain):
     ///  · SpotIn(sala): sitio del suelo de la sala lo más lejos posible de las demás hormigas que ya están en ese suelo
@@ -29,22 +29,20 @@ namespace Myrmutation.Ants
     {
         [Tooltip("Hijo con el dibujo de la hormiga. Vacío = busca uno llamado 'Visual'")]
         [SerializeField] private Transform visual;
-        [Tooltip("Desplazamiento máximo a izquierda/derecha (unidades)")]
-        [SerializeField] private float maxOffsetX = 0.4f;
-        [Tooltip("Desplazamiento máximo arriba/abajo (pequeño, para no salirse del túnel)")]
-        [SerializeField] private float maxOffsetY = 0.08f;
         [Tooltip("Cada hormiga se dibuja como un bloque, sin mezclar sus piezas con las de otra")]
         [SerializeField] private bool useSortingGroup = true;
         [SerializeField] private int baseSortingOrder = 10;
 
         [Header("Reparto en las salas (B8)")]
-        [Tooltip("Distancia (u) entre los sitios de la sala y cada extremo de su huella: deja libres las puertas. " +
-                 "Mayor que maxOffsetX para que tampoco el dibujo llegue a la puerta")]
+        [Tooltip("Distancia (u) entre los sitios de la sala y cada extremo de su huella: deja libres las puertas")]
         [SerializeField] private float doorMargin = 1f;
         [Tooltip("Hueco (u) a cada lado del centro de la Sala Real, donde está la reina")]
         [SerializeField] private float queenClearance = 0.75f;
-        [Tooltip("Separación (u) a partir de la cual un sitio se considera libre para pasear")]
+        [Tooltip("Separación mínima (u) entre hormigas paradas en el suelo de una sala: por defecto el ancho de la hormiga " +
+                 "(32 px = 0,5 u). SpotIn la cumple mientras quepan; los paseos solo van a sitios con al menos esto libre")]
         [SerializeField] private float freeGap = 0.5f;
+        [Tooltip("Diferencia de z (u) entre hormigas con el mismo orden de dibujo: desempata sin depender de la posición")]
+        [SerializeField] private float depthStep = 0.0001f;
 
         private const float FallbackCellSize = 0.25f;
         private const float FloorTolerance = 0.4f;   // diferencia de altura con el suelo para contar como "en la sala"
@@ -57,18 +55,19 @@ namespace Myrmutation.Ants
         private void Awake()
         {
             if (visual == null) visual = transform.Find("Visual");
-            if (visual == null) return;
+            if (visual == null || !useSortingGroup) return;
 
-            visual.localPosition += new Vector3(
-                Random.Range(-maxOffsetX, maxOffsetX),
-                Random.Range(-maxOffsetY, maxOffsetY),
-                0f);
-
-            if (!useSortingGroup) return;
+            int id = counter++;
             var group = visual.GetComponent<SortingGroup>();
             if (group == null) group = visual.gameObject.AddComponent<SortingGroup>();
-            group.sortingOrder = baseSortingOrder + (counter++ % 50);
+            group.sortingOrder = baseSortingOrder + id % OrderSlots;
+            // Mismo orden cada OrderSlots hormigas: la z (orden por profundidad) las desempata siempre igual.
+            Vector3 p = visual.localPosition;
+            visual.localPosition = new Vector3(p.x, p.y, -(id / OrderSlots % DepthSlots) * depthStep);
         }
+
+        private const int OrderSlots = 50;     // las hormigas usan los órdenes 10–59
+        private const int DepthSlots = 1000;
 
         // ================= REPARTO EN LAS SALAS (B8) =================
 

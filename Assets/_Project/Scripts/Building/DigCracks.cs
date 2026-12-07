@@ -8,7 +8,7 @@ namespace Myrmutation.Building
     /// Cada fase se corta en 3×3 trozos (uno por casilla) y cada trozo solo se ve mientras su casilla sigue siendo Solid,
     /// así no se pinta sobre lo ya vaciado. Encima del terreno y de los planos, debajo de las hormigas; no se dibuja con
     /// el modo Construcción abierto. Un bloque empezado que nadie excava (soltado a medias) se ve más tenue (abandonedAlpha).
-    /// Sin sprites asignados, genera un placeholder (240 × 240 px a PPU 320 = un bloque).
+    /// Sin sprites asignados, genera un placeholder (48 × 48 px a PPU 64 = un bloque, pixel art A13).
     /// Pool de renderers reservado al arrancar; los sprites solo cambian al cambiar de fase o de casilla.
     /// </summary>
     public class DigCracks : MonoBehaviour
@@ -21,7 +21,7 @@ namespace Myrmutation.Building
         [Tooltip("Modo Construcción: con el modo abierto no se dibujan las grietas (opcional)")]
         [SerializeField] private BuildModeController buildMode;
 
-        [Header("Sprites (dig_crack_1..3, 240 × 240 = un bloque; vacíos = placeholder)")]
+        [Header("Sprites (dig_crack_1..3, 48 × 48 = un bloque; vacíos = placeholder)")]
         [SerializeField] private Sprite crack1;
         [SerializeField] private Sprite crack2;
         [SerializeField] private Sprite crack3;
@@ -40,7 +40,8 @@ namespace Myrmutation.Building
 
         private const int Size = NestGrid.ChunkSize;
         private const int CellsPerBlock = Size * Size;
-        private const int PlaceholderPx = 240;
+        private const int PlaceholderPx = 48;
+        private const float SegmentScale = PlaceholderPx / 240f;   // Segments está dibujado sobre 240 × 240 px
 
         private sealed class Slot
         {
@@ -230,7 +231,7 @@ namespace Myrmutation.Building
                     pixels ??= new Color32[PlaceholderPx * PlaceholderPx];
                     DrawPlaceholderPhase(pixels, p);   // cada fase añade líneas a la anterior
                     texture = generated[p] = new Texture2D(PlaceholderPx, PlaceholderPx, TextureFormat.RGBA32, false)
-                        { name = $"dig_crack_{p + 1} (placeholder)", wrapMode = TextureWrapMode.Clamp };
+                        { name = $"dig_crack_{p + 1} (placeholder)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
                     texture.SetPixels32(pixels);
                     texture.Apply(false, true);
                     rect = new Rect(0f, 0f, PlaceholderPx, PlaceholderPx);
@@ -262,12 +263,14 @@ namespace Myrmutation.Building
             Color32 color = placeholderColor;
             foreach (var (a, b, width) in Segments[phase])
             {
-                int steps = Mathf.CeilToInt(Vector2.Distance(a, b));
+                Vector2 from = (Vector2)a * SegmentScale, to = (Vector2)b * SegmentScale;
+                int half = Mathf.FloorToInt(width * SegmentScale * 0.5f);   // a 48 px todas las líneas son de 1 px
+                int steps = Mathf.CeilToInt(Vector2.Distance(from, to));
                 for (int s = 0; s <= steps; s++)
                 {
-                    Vector2 p = Vector2.Lerp(a, b, s / (float)steps);
-                    for (int dy = -width / 2; dy <= width / 2; dy++)
-                        for (int dx = -width / 2; dx <= width / 2; dx++)
+                    Vector2 p = Vector2.Lerp(from, to, s / (float)steps);
+                    for (int dy = -half; dy <= half; dy++)
+                        for (int dx = -half; dx <= half; dx++)
                         {
                             int x = Mathf.RoundToInt(p.x) + dx, y = Mathf.RoundToInt(p.y) + dy;
                             if (x >= 0 && y >= 0 && x < PlaceholderPx && y < PlaceholderPx) pixels[y * PlaceholderPx + x] = color;

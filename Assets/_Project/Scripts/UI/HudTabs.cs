@@ -8,7 +8,8 @@ namespace Myrmutation.UI
     /// <summary>
     /// A5 · Pestañas de la barra inferior del HUD (Guardería, Expedición…).
     /// Cada botón abre su panel y cierra los demás; pulsarlo otra vez lo cierra.
-    /// Así solo hay un panel abierto a la vez en el mismo hueco y nada se solapa.
+    /// Así solo hay un panel abierto a la vez en el mismo hueco y nada se solapa. Con PanelRegistry, abrir una pestaña
+    /// cierra también los paneles de hormiga, sala y Festín, y abrir uno de ellos cierra la pestaña.
     /// </summary>
     public class HudTabs : MonoBehaviour
     {
@@ -48,12 +49,20 @@ namespace Myrmutation.UI
             CloseAll();
             tabs[i].panel.SetActive(open);
             RefreshButtons();
+            if (open) PanelRegistry.Opened(tabs[i].panel, () => Close(i));   // cierra el resto de paneles
         }
 
         public void CloseAll()
         {
             foreach (var t in tabs)
-                if (t.panel != null) t.panel.SetActive(false);
+                if (t.panel != null) { t.panel.SetActive(false); PanelRegistry.Closed(t.panel); }
+            RefreshButtons();
+        }
+
+        private void Close(int index)
+        {
+            if (this == null || tabs[index].panel == null) return;   // HUD destruido
+            tabs[index].panel.SetActive(false);
             RefreshButtons();
         }
 

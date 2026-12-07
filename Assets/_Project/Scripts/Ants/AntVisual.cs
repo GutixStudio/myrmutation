@@ -31,14 +31,14 @@ namespace Myrmutation.Ants
     /// API para genes (C10): SetPart(slot, sprite) cambia una pieza; SetPalette / ClearPalette fijan la paleta.
     /// Además escucha AntMutated y aplica sola las piezas (GeneData.bodyPart) y las taras de sus genes.
     ///
-    /// Escala: PixelsPerUnit. Hasta que A13 fije el contrato de escala, 32 px = 1 unidad (la obrera mide ~1 u).
+    /// Escala: PixelsPerUnit = PixelArt.PPU (64 px = 1 u, 16 px por casilla): la obrera mide 0,5 × 0,3125 u.
     /// Las piezas se importan a ese mismo valor; si cambia, hay que cambiar los dos.
     /// </summary>
     [DisallowMultipleComponent]
     public class AntVisual : MonoBehaviour
     {
-        /// <summary>Píxeles por unidad de las piezas (pendiente de A13: contrato de escala).</summary>
-        public const float PixelsPerUnit = 32f;
+        /// <summary>Píxeles por unidad de las piezas: la escala única del pixel art (PixelArt.PPU).</summary>
+        public const float PixelsPerUnit = PixelArt.PPU;
 
         /// <summary>Los 4 grises de referencia con los que se dibujan las piezas (oscuro → claro).</summary>
         public static readonly Color32[] KeyTones =
@@ -107,13 +107,13 @@ namespace Myrmutation.Ants
 
         [Header("Colocación")]
         [Tooltip("Altura (u) del borde inferior del lienzo respecto al punto de la hormiga: los pies quedan en el suelo del túnel")]
-        [SerializeField] private float groundOffset = -0.19f;
+        [SerializeField] private float groundOffset = -0.175f;
         [Tooltip("Mantiene el tamaño en píxeles aunque la raíz de la hormiga esté escalada (la reina de las escenas está a 1,5)")]
         [SerializeField] private bool keepPixelSize = true;
 
         [Header("Animación")]
         [Tooltip("Distancia (u) que recorre por cada fotograma de patas")]
-        [SerializeField] private float strideLength = 0.09f;
+        [SerializeField] private float strideLength = 0.045f;
         [Tooltip("Con el gen de behaviorTag PatasCortas, el paso mide esto por la longitud normal (se nota como saltitos)")]
         [Range(0.2f, 1f)][SerializeField] private float shortStepFactor = 0.6f;
         [Tooltip("Cambios por segundo del balanceo al trabajar")]

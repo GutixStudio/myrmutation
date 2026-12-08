@@ -13,7 +13,7 @@ namespace Myrmutation.Tests
 {
     /// <summary>
     /// EditMode. Modo Construcción (A9): Confirmar y Cancelar sobre la copia del plano de DigPlanner, y la velocidad al
-    /// entrar y salir. Mapa por defecto de NestGrid; todo lo que se pinta va por debajo de las salas iniciales (y &lt; 39).
+    /// entrar y salir. Mapa de prueba de DigPlannerTests.SetTestMap; todo lo que se pinta va por debajo de la Guardería (y &lt; 39).
     /// </summary>
     public class BuildModeTests
     {
@@ -29,8 +29,10 @@ namespace Myrmutation.Tests
             go = new GameObject("BuildMode (test)");
             grid = go.AddComponent<NestGrid>();
             Call(grid, "Reset");   // RoomData de las salas iniciales
+            DigPlannerTests.SetTestMap(grid);
             Call(grid, "Awake");
             nav = go.AddComponent<GridNavigator>();
+            DigPlannerTests.SetTestRoot(nav);
             Call(nav, "Awake");
             Call(nav, "OnEnable");
             planner = go.AddComponent<DigPlanner>();
@@ -69,7 +71,7 @@ namespace Myrmutation.Tests
             Assert.IsFalse(planner.Editing);
             CollectionAssert.AreEqual(before, Snapshot());
             Assert.IsTrue(planner.TryGetRoomState(new Vector2Int(3, 60), out _, out _), "la sala cancelada vuelve");
-            Assert.IsFalse(planner.TryGetRoomState(new Vector2Int(75, 3), out _, out _), "la sala nueva se va");
+            Assert.IsFalse(planner.TryGetRoomState(new Vector2Int(66, 3), out _, out _), "la sala nueva se va");
             Assert.AreEqual(1, planner.RoomCount);
         }
 
@@ -85,7 +87,7 @@ namespace Myrmutation.Tests
             Assert.IsTrue(planner.IsPlanned(new Vector2Int(40, 30)));
             Assert.IsFalse(planner.IsPlanned(new Vector2Int(37, 20)));
             Assert.IsFalse(planner.TryGetRoomState(new Vector2Int(3, 60), out _, out _));
-            Assert.IsTrue(planner.TryGetRoomState(new Vector2Int(75, 3), out _, out _));
+            Assert.IsTrue(planner.TryGetRoomState(new Vector2Int(66, 3), out _, out _));
         }
 
         [Test]
@@ -247,7 +249,7 @@ namespace Myrmutation.Tests
             planner.PaintStroke(At(30, 30), At(50, 30));
             planner.EraseStroke(At(35, 20), At(40, 20));
             Assert.IsTrue(planner.CancelRoom(new Vector2Int(10, 65)));
-            Assert.AreEqual(RoomPlanResult.Ok, planner.PlanRoom(room, new Vector2Int(75, 3)));
+            Assert.AreEqual(RoomPlanResult.Ok, planner.PlanRoom(room, new Vector2Int(66, 3)));
         }
 
         private bool[] Snapshot()

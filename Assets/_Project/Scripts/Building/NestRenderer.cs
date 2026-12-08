@@ -11,7 +11,7 @@ namespace Myrmutation.Building
     /// inf-der, inf-izq; 1 = excavada). Las sillas (0101 y 1010) ya vienen dibujadas conectadas.
     /// Las piezas 1111 con alguna esquina en una casilla profunda (IsDeep) usan el interior oscuro ms_1111_d<máscara>_<v> (A17b).
     /// Debajo pone un fondo de color por estrato (placeholder hasta que llegue el arte) y, entre el fondo y el Tilemap,
-    /// el montículo de la entrada (§6).
+    /// el montículo de la entrada (§6) y la superficie (SurfaceBackdrop).
     /// </summary>
     public class NestRenderer : MonoBehaviour
     {
@@ -29,8 +29,8 @@ namespace Myrmutation.Building
         [SerializeField] private Color soilColor = new Color(0.45f, 0.3f, 0.18f);
         [SerializeField] private Color clayColor = new Color(0.6f, 0.38f, 0.25f);
         [SerializeField] private Color rockColor = new Color(0.35f, 0.33f, 0.32f);
-        [Tooltip("Orden de dibujo del fondo; tiene que quedar por debajo del Tilemap")]
-        [SerializeField] private int backgroundSortingOrder = -10;
+        [Tooltip("Orden de dibujo del fondo; tiene que quedar por debajo de SurfaceBackdrop y del Tilemap")]
+        [SerializeField] private int backgroundSortingOrder = -14;
 
         [Header("Montículo")]
         [Tooltip("Arte del montículo con su cráter (nest_mound, F11): se estira al ancho de sus casillas, con la base sobre el terreno " +
@@ -180,16 +180,18 @@ namespace Myrmutation.Building
         }
 
         // Una franja por cada tramo de filas seguidas con el mismo fondo (cielo, tierra, arcilla, roca).
+        // Con SurfaceBackdrop en el NestGrid, el cielo lo pone su arte: solo se pintan las filas de terreno.
         private void BuildBackground()
         {
             whiteSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero, 4f);
             float cs = nest.CellSize;
+            int rows = nest.TryGetComponent<SurfaceBackdrop>(out _) ? nest.TerrainRows : nest.Height;
             int start = 0;
             Color current = RowColor(0);
-            for (int y = 1; y <= nest.Height; y++)
+            for (int y = 1; y <= rows; y++)
             {
-                Color c = y < nest.Height ? RowColor(y) : Color.clear;
-                if (y < nest.Height && c == current) continue;
+                Color c = y < rows ? RowColor(y) : Color.clear;
+                if (y < rows && c == current) continue;
 
                 var go = new GameObject("Fondo");
                 go.transform.SetParent(transform, false);

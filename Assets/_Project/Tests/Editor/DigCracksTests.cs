@@ -31,8 +31,10 @@ namespace Myrmutation.Tests
             go = new GameObject("DigCracks (test)");
             grid = go.AddComponent<NestGrid>();
             Call(grid, "Reset");
+            DigPlannerTests.SetTestMap(grid);   // tierra libre a la izquierda para las pruebas
             Call(grid, "Awake");
             nav = go.AddComponent<GridNavigator>();
+            DigPlannerTests.SetTestRoot(nav);
             Call(nav, "Awake");
             Call(nav, "OnEnable");
             planner = go.AddComponent<DigPlanner>();

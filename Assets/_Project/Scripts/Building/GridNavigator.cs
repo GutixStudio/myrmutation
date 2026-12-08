@@ -25,6 +25,8 @@ namespace Myrmutation.Building
         [Header("Superficie")]
         [Tooltip("Fila por la que se camina en la superficie, contada desde la primera fila libre sobre la hierba o el montículo (1 = la central de las 3)")]
         [SerializeField] private int grassCenterOffset = 1;
+        [Tooltip("Píxeles que se bajan los nodos de la superficie: las patas en la base de setas y piedras del arte (fila 324), no en el borde del terreno (320)")]
+        [SerializeField] private int surfaceFootDropPx = 4;
 
         [Header("Suavizado")]
         [Tooltip("Pasadas de Chaikin para redondear las esquinas")]
@@ -52,7 +54,7 @@ namespace Myrmutation.Building
 
         [Header("Alcance")]
         [Tooltip("Casilla de la colonia desde la que se mide qué está conectado (el pozo). Si no es nodo, se usa el más cercano")]
-        [SerializeField] private Vector2Int reachRootCell = new Vector2Int(60, 40);
+        [SerializeField] private Vector2Int reachRootCell = new Vector2Int(46, 40);
 
         private const float DiagonalCost = 1.41421356f;
         private static readonly int[] DirX = { 1, -1, 0, 0, 1, 1, -1, -1 };
@@ -198,8 +200,8 @@ namespace Myrmutation.Building
         public bool IsNode(Vector2Int cell) =>
             EnsureBuilt() && InGrid(cell.x, cell.y) && isNode[cell.y * width + cell.x];
 
-        /// <summary>Punto donde acaba toda ruta que llega a este nodo: su centro bajado lowerAmount.</summary>
-        public Vector3 GroundPoint(Vector2Int node) => grid.CellToWorld(node) + Vector3.down * lowerAmount;
+        /// <summary>Punto donde acaba toda ruta que llega a este nodo: su centro (NodeCenter) bajado lowerAmount.</summary>
+        public Vector3 GroundPoint(Vector2Int node) => NodeCenter(node) + Vector3.down * lowerAmount;
 
         /// <summary>Nodo de la línea de la superficie en la columna x (sobre la hierba o el montículo).</summary>
         public Vector2Int SurfaceNode(int x) => new Vector2Int(x, grid.TerrainRows + grid.MoundHeight(x) + grassCenterOffset);
@@ -676,6 +678,10 @@ namespace Myrmutation.Building
 
         private bool InGrid(int x, int y) => x >= 0 && y >= 0 && x < width && y < height;
         private int Index(Vector2Int c) => c.y * width + c.x;
-        private Vector3 CellCenter(int i) => grid.CellToWorld(new Vector2Int(i % width, i / width));
+        private Vector3 CellCenter(int i) => NodeCenter(new Vector2Int(i % width, i / width));
+
+        // Centro del nodo: el de la casilla, y en la superficie bajado surfaceFootDropPx (las patas en la base del arte).
+        private Vector3 NodeCenter(Vector2Int c) =>
+            grid.CellToWorld(c) + (grid.Get(c) == CellType.Surface ? Vector3.down * (surfaceFootDropPx / (float)PixelArt.PPU) : Vector3.zero);
     }
 }

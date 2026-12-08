@@ -12,7 +12,7 @@ namespace Myrmutation.Tests
     /// <summary>
     /// EditMode (Window → General → Test Runner). Unity no llama a Awake ni a OnEnable fuera de Play,
     /// así que se llaman por reflexión. Los túneles se pintan en la esquina inferior izquierda
-    /// (x, y &lt; 35), que en el mapa inicial es tierra sin excavar.
+    /// (x, y &lt; 30), que en el mapa inicial es tierra sin excavar (debajo de la Despensa y de su pared).
     /// </summary>
     public class GridNavigatorTests
     {
@@ -93,8 +93,8 @@ namespace Myrmutation.Tests
         public void ChaikinEnUnaLLargaNoSeMeteEnTierra()
         {
             Paint(new Vector2Int(5, 6), new Vector2Int(32, 6));
-            Paint(new Vector2Int(32, 6), new Vector2Int(32, 33));
-            Assert.IsTrue(nav.TryGetPath(At(5, 6), At(32, 33), path, GridNavigator.PathStage.Smoothed));
+            Paint(new Vector2Int(32, 6), new Vector2Int(32, 28));
+            Assert.IsTrue(nav.TryGetPath(At(5, 6), At(32, 28), path, GridNavigator.PathStage.Smoothed));
             foreach (var p in path) Assert.IsTrue(NestGrid.IsOpen(grid.Get(grid.WorldToCell(p))), $"{p} cae en tierra");
         }
 
@@ -169,16 +169,16 @@ namespace Myrmutation.Tests
         [Test]
         public void MapaInicialLlegaALasTresSalasPorSuFilaCentral()
         {
-            // Salas del mapa inicial: suelo en y = 39, así que su fila de nodos es la y = 40.
-            var rooms = new[] { new RectInt(35, 39, 21, 12), new RectInt(64, 39, 27, 15), new RectInt(95, 39, 21, 12) };
+            // Salas del mapa inicial (Guardería, Sala Real, Despensa): su fila de nodos es la de encima del suelo.
+            var rooms = new[] { new RectInt(21, 50, 21, 12), new RectInt(50, 39, 27, 15), new RectInt(21, 33, 21, 12) };
             foreach (var room in rooms)
             {
                 Vector3 inside = At((int)room.center.x, (int)room.center.y);
-                Assert.IsTrue(nav.TryGetPath(At(60, 77), inside, path, GridNavigator.PathStage.Pulled), $"sin ruta a la sala {room}");
+                Assert.IsTrue(nav.TryGetPath(At(46, 77), inside, path, GridNavigator.PathStage.Pulled), $"sin ruta a la sala {room}");
                 foreach (var p in path)
                 {
                     Vector2Int c = grid.WorldToCell(p);
-                    if (grid.Get(c) == CellType.Room) Assert.AreEqual(40, c.y, $"{p} está en la sala {room} fuera de su fila");
+                    if (grid.Get(c) == CellType.Room) Assert.AreEqual(room.y + 1, c.y, $"{p} está en la sala {room} fuera de su fila");
                 }
                 Assert.AreEqual(CellType.Room, grid.Get(grid.WorldToCell(path[path.Count - 1])), $"la ruta no acaba dentro de {room}");
             }
@@ -210,7 +210,7 @@ namespace Myrmutation.Tests
         {
             Paint(new Vector2Int(6, 6), new Vector2Int(20, 20));
             Paint(new Vector2Int(20, 20), new Vector2Int(32, 12));
-            var ends = new[] { At(6, 6), At(20, 20), At(32, 12), At(60, 77), At(45, 45), At(77, 46), At(105, 45), At(60, 50) };
+            var ends = new[] { At(6, 6), At(20, 20), At(32, 12), At(46, 77), At(46, 45), At(63, 46), At(31, 38), At(31, 55) };
             foreach (var a in ends)
                 foreach (var b in ends)
                 {
@@ -238,7 +238,7 @@ namespace Myrmutation.Tests
 
             foreach (var exit in new[] { entrance.ExitLeft, entrance.ExitRight })
             {
-                Assert.IsTrue(nav.TryGetPath(At(77, 40), exit, path), $"sin ruta a {exit}");
+                Assert.IsTrue(nav.TryGetPath(At(63, 40), exit, path), $"sin ruta a {exit}");
                 Assert.Less(Vector3.Distance(path[path.Count - 1], exit), 1e-5f, "no acaba en la salida");
                 bool crater = false;
                 for (int i = 0; i < path.Count; i++)
@@ -268,8 +268,8 @@ namespace Myrmutation.Tests
             var entrance = go.AddComponent<NestEntrance>();
             Call(entrance, "Reset");
             Assert.IsTrue(nav.Nearest(entrance.Position, out var crater));
-            Assert.AreEqual(nav.SurfaceNode(60), crater);
-            Assert.AreEqual(new Vector2Int(60, 84), crater, "5 de montículo sobre la fila 78, más 1");
+            Assert.AreEqual(nav.SurfaceNode(46), crater);
+            Assert.AreEqual(new Vector2Int(46, 79), crater, "sin montículo: la fila 78 más 1");
             Assert.IsTrue(nav.IsReachable(crater));
             Assert.IsTrue(nav.IsReachable(nav.SurfaceNode(1)) && nav.IsReachable(nav.SurfaceNode(grid.Width - 2)));
             Assert.IsFalse(nav.IsNode(new Vector2Int(0, 79)), "el borde del mapa no es nodo");
@@ -283,8 +283,8 @@ namespace Myrmutation.Tests
                 for (int x = 0; x < grid.Width; x++)
                     if (nav.IsNode(new Vector2Int(x, y))) nodes++;
 
-            // Sin caché (la sobrecarga con etapa no la usa): de la Guardería a la Despensa del mapa inicial.
-            Vector3 from = At(36, 40), to = At(114, 40);
+            // Sin caché (la sobrecarga con etapa no la usa): de la Guardería al fondo de la Sala Real del mapa inicial.
+            Vector3 from = At(22, 51), to = At(75, 40);
             var watch = Stopwatch.StartNew();
             bool found = true;
             for (int i = 0; i < 30; i++) found &= nav.TryGetPath(from, to, path, GridNavigator.PathStage.Lowered);

@@ -233,10 +233,12 @@ namespace Myrmutation.Tests
         }
 
         // A 64 PPU (AntVisual.PixelsPerUnit = PixelArt.PPU), la fila de abajo de las patas (la primera con algún píxel
-        // opaco, en todos los fotogramas) cae justo en el suelo de la ruta: ni flotando ni hundida.
-        [TestCase(false)]
-        [TestCase(true)]
-        public void AntVisual_PatasEnElSueloDeLaRuta(bool queen)
+        // opaco, en todos los fotogramas) cae justo en el suelo de la ruta: ni flotando ni hundida. En la superficie, el
+        // suelo es la fila 324 del arte de la superficie (base de setas y piedras), 4 px por debajo del borde del terreno.
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void AntVisual_PatasEnElSueloDeLaRuta(bool queen, bool surface)
         {
             Assert.AreEqual(PixelArt.PPU, AntVisual.PixelsPerUnit);
             var go = new GameObject("Nido (test)");
@@ -251,9 +253,12 @@ namespace Myrmutation.Tests
                 // Sala en obras: suelo excavado en la fila 6, nodos en la 7.
                 foreach (var c in new RectInt(3, 6, 27, 6).allPositionsWithin) grid.Set(c, CellType.Dug);
                 nav.SetRoomPlan(new RectInt(6, 6, 21, 12), true);
-                var node = new Vector2Int(10, 7);
+                var node = surface ? nav.SurfaceNode(10) : new Vector2Int(10, 7);
                 Assert.IsTrue(nav.IsNode(node));
-                float floor = grid.CellToWorld(new Vector2Int(10, 6)).y - grid.CellSize / 2f;
+                const int surfaceFootRowPx = 324;   // fila del arte de la superficie, contada desde arriba del mapa
+                float floor = surface
+                    ? go.transform.position.y + grid.Height * grid.CellSize - surfaceFootRowPx / (float)PixelArt.PPU
+                    : grid.CellToWorld(new Vector2Int(10, 6)).y - grid.CellSize / 2f;
 
                 typeof(Ant).GetField("isQueen", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(ant.GetComponent<Ant>(), queen);
                 ant.transform.position = nav.GroundPoint(node);
@@ -272,7 +277,7 @@ namespace Myrmutation.Tests
                     float canvasBottom = legs.transform.position.y - frame.pivot.y / PixelArt.PPU;
                     float feet = canvasBottom + LowestOpaqueRow(frame) / (float)PixelArt.PPU;
                     Assert.AreEqual(0f, (feet - floor) * PixelArt.PPU, 0.5f,
-                        $"{(queen ? "reina" : "obrera")}, {frame.name}: patas a {(feet - floor) * PixelArt.PPU:0.##} px del suelo");
+                        $"{(queen ? "reina" : "obrera")}{(surface ? " en la superficie" : "")}, {frame.name}: patas a {(feet - floor) * PixelArt.PPU:0.##} px del suelo");
                     checkedFrames++;
                 }
                 Assert.Greater(checkedFrames, 0, "tiene fotogramas de patas");
@@ -284,6 +289,76 @@ namespace Myrmutation.Tests
                 Object.DestroyImmediate(go);
                 typeof(NestGrid).GetProperty("Instance").SetValue(null, null);
             }
+        }
+
+        // El arte de la superficie (1464 × 394) va con su esquina de arriba a la izquierda en la del mapa menos 5 px: la boca
+        // (px 725–772) cae en las columnas del cráter (45–47). Y el ciclo funde atardecer y noche encima del día.
+        [Test]
+        public void SurfaceBackdrop_BocaSobreElCrater_YCicloDelDia()
+        {
+            var go = new GameObject("Nido (test)");
+            go.transform.position = new Vector3(3f, -2f, 0f);
+            try
+            {
+                var grid = go.AddComponent<NestGrid>();
+                Call(grid, "Reset");
+                Call(grid, "Awake");
+                var backdrop = go.AddComponent<SurfaceBackdrop>();
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                foreach (var (field, file) in new[] { ("day", "surface_dia"), ("dusk", "surface_atardecer"), ("night", "surface_noche") })
+                {
+                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/_Project/Art/Pixel/Surface/{file}.png");
+                    Assert.IsNotNull(sprite, file);
+                    Assert.AreEqual(new Vector2(1464f, 394f), sprite.rect.size, file);
+                    Assert.AreEqual(PixelArt.PPU, sprite.pixelsPerUnit, 1e-3f, file);
+                    typeof(SurfaceBackdrop).GetField(field, flags).SetValue(backdrop, sprite);
+                }
+                Call(backdrop, "Start");
+
+                var layers = go.GetComponentsInChildren<SpriteRenderer>(true);
+                Assert.AreEqual(3, layers.Length);
+                float left = go.transform.position.x - 5f / PixelArt.PPU, top = go.transform.position.y + grid.Height * grid.CellSize;
+                foreach (var sr in layers)
+                {
+                    Assert.AreEqual(left, sr.bounds.min.x, 1e-4f, $"{sr.name}: borde izquierdo");
+                    Assert.AreEqual(top, sr.bounds.max.y, 1e-4f, $"{sr.name}: borde de arriba");
+                    Assert.Less(sr.sortingOrder, -10, $"{sr.name}: debajo del Tilemap");
+                }
+                float y = top - 330f / PixelArt.PPU;   // una fila cualquiera bajo la hierba
+                Assert.AreEqual(45, grid.WorldToCell(new Vector3(left + 725.5f / PixelArt.PPU, y)).x, "primer px de la boca");
+                Assert.AreEqual(47, grid.WorldToCell(new Vector3(left + 772.5f / PixelArt.PPU, y)).x, "último px de la boca");
+                Assert.IsTrue(layers[0].enabled && !layers[1].enabled && !layers[2].enabled, "sin GameManager, de día");
+
+                var alphas = typeof(SurfaceBackdrop).GetMethod("AlphasAt", flags);
+                void Check(float t, float dusk, float night, string what)
+                {
+                    var a = (Vector2)alphas.Invoke(backdrop, new object[] { t });
+                    Assert.AreEqual(dusk, a.x, 1e-4f, $"{what}: atardecer");
+                    Assert.AreEqual(night, a.y, 1e-4f, $"{what}: noche");
+                }
+                Check(0.3f, 0f, 0f, "día");
+                Check(0.6f, 0.5f, 0f, "fundido a atardecer");
+                Check(0.68f, 1f, 0f, "atardecer");
+                Check(0.75f, 1f, 0.5f, "fundido a noche");
+                Check(0.85f, 0f, 1f, "noche");
+                Check(0.96f, 0f, 0.5f, "fundido a día");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                typeof(NestGrid).GetProperty("Instance").SetValue(null, null);
+            }
+        }
+
+        [Test]
+        public void NestPrefab_TieneLaSuperficieConSusTresMomentos()
+        {
+            var nest = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Nest.prefab");
+            var backdrop = nest.GetComponentInChildren<SurfaceBackdrop>(true);
+            Assert.IsNotNull(backdrop, "SurfaceBackdrop en Nest.prefab");
+            Assert.IsNotNull(backdrop.GetComponent<NestGrid>(), "en el objeto del NestGrid (NestRenderer lo busca ahí)");
+            foreach (var field in new[] { "day", "dusk", "night" })
+                Assert.IsNotNull(typeof(SurfaceBackdrop).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(backdrop), field);
         }
 
         // Primera fila (desde abajo, en px del lienzo) con algún píxel opaco. La copia con paleta (_pal) no es legible,

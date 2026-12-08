@@ -31,11 +31,11 @@ namespace Myrmutation.Building
 
         [Header("Medidas")]
         [Tooltip("Columnas del mapa")]
-        [SerializeField] private int width = 120;
+        [SerializeField] private int width = 91;
         [Tooltip("Filas de terreno excavable")]
         [SerializeField] private int terrainRows = 78;
         [Tooltip("Filas de superficie encima del terreno (hierba y cielo, no se excavan)")]
-        [SerializeField] private int surfaceRows = 12;
+        [SerializeField] private int surfaceRows = 20;
         [Tooltip("Lado de una casilla en unidades de mundo")]
         [SerializeField] private float cellSize = 0.25f;
 
@@ -47,11 +47,11 @@ namespace Myrmutation.Building
 
         [Header("Montículo de la entrada")]
         [Tooltip("Columna central del montículo y del cráter (encima del pozo de entrada)")]
-        [SerializeField] private int moundCenterX = 60;
+        [SerializeField] private int moundCenterX = 46;
         [Tooltip("Columnas a cada lado de la central: ancho total = 2 × esto + 1")]
         [SerializeField] private int moundHalfWidth = 8;
-        [Tooltip("Alto máximo del montículo sobre el terreno, en casillas. Las laderas suben 1 casilla por columna (45°)")]
-        [SerializeField] private int moundHeight = 5;
+        [Tooltip("Alto máximo del montículo sobre el terreno, en casillas. Las laderas suben 1 casilla por columna (45°). 0 = sin montículo (el arte de la superficie ya dibuja la boca)")]
+        [SerializeField] private int moundHeight = 0;
         [Tooltip("Ancho del cráter, igual que el pozo: estas columnas del montículo vienen excavadas")]
         [SerializeField] private int craterWidth = 3;
 
@@ -59,18 +59,18 @@ namespace Myrmutation.Building
         [Tooltip("Rectángulos excavados al empezar, en casillas: pozo y túneles entre salas")]
         [SerializeField] private RectInt[] startingDug =
         {
-            new RectInt(59, 39, 3, 39),   // pozo de entrada
-            new RectInt(56, 39, 3, 3),    // túnel Guardería - pozo
-            new RectInt(62, 39, 2, 3),    // túnel pozo - Sala Real
-            new RectInt(91, 39, 4, 3),    // túnel Sala Real - Despensa
+            new RectInt(45, 33, 3, 45),   // pozo de entrada, de la Despensa a la hierba
+            new RectInt(42, 50, 3, 3),    // túnel Guardería - pozo
+            new RectInt(48, 39, 2, 3),    // túnel pozo - Sala Real
+            new RectInt(42, 33, 3, 3),    // túnel Despensa - pozo
         };
         [Tooltip("Salas iniciales: sus datos y la esquina inferior izquierda de su huella; el tamaño es data.footprint. " +
                  "Pasan a Room aunque también estén en startingDug y RoomSpawner pone su prefab")]
         [SerializeField] private StartingRoom[] startingRooms =
         {
-            new StartingRoom { origin = new Vector2Int(35, 39) },   // Guardería (21 × 12)
-            new StartingRoom { origin = new Vector2Int(64, 39) },   // Sala Real (27 × 15, techo a 24 de profundidad)
-            new StartingRoom { origin = new Vector2Int(95, 39) },   // Despensa (21 × 12)
+            new StartingRoom { origin = new Vector2Int(21, 50) },   // Guardería (21 × 12)
+            new StartingRoom { origin = new Vector2Int(50, 39) },   // Sala Real (27 × 15, techo a 24 de profundidad)
+            new StartingRoom { origin = new Vector2Int(21, 33) },   // Despensa (21 × 12)
         };
 
         /// <summary>Sala del mapa inicial: sus datos y la esquina inferior izquierda de su huella, en casillas.</summary>

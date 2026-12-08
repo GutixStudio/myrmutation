@@ -36,14 +36,14 @@ namespace Myrmutation.Tests
         public void CeldaAMundoIdaYVuelta()
         {
             float half = grid.CellSize * 0.5f - 0.001f;
-            foreach (var c in new[] { new Vector2Int(0, 0), new Vector2Int(119, 89), new Vector2Int(60, 39), new Vector2Int(17, 55) })
+            foreach (var c in new[] { new Vector2Int(0, 0), new Vector2Int(90, 97), new Vector2Int(46, 39), new Vector2Int(17, 55) })
             {
                 Vector3 center = grid.CellToWorld(c);
                 Assert.AreEqual(c, grid.WorldToCell(center));
                 Assert.AreEqual(c, grid.WorldToCell(center - new Vector3(half, half)), "esquina inferior izquierda");
                 Assert.AreEqual(c, grid.WorldToCell(center + new Vector3(half, half)), "esquina superior derecha");
             }
-            Assert.AreEqual(new Vector2Int(20, 13), grid.CellToChunk(new Vector2Int(60, 39)));
+            Assert.AreEqual(new Vector2Int(15, 13), grid.CellToChunk(new Vector2Int(46, 39)));
         }
 
         [Test]
@@ -71,7 +71,7 @@ namespace Myrmutation.Tests
             Assert.IsFalse(grid.HasClearance(new Vector2Int(1, 21)), "pegada al borde del mapa");
 
             // La superficie cuenta como abierta: la boca del pozo conecta con la hierba.
-            Assert.IsTrue(grid.HasClearance(new Vector2Int(60, 77)));
+            Assert.IsTrue(grid.HasClearance(new Vector2Int(46, 77)));
         }
 
         [Test]
@@ -99,60 +99,67 @@ namespace Myrmutation.Tests
         [Test]
         public void MapaInicialConZonasDeAccesoExcavadas()
         {
-            // Zonas de acceso 3×3 fuera de las puertas que dan a la red de túneles (filas 39–41).
-            AssertDug(new RectInt(56, 39, 3, 3), "Guardería, puerta derecha");
-            AssertDug(new RectInt(61, 39, 3, 3), "Sala Real, puerta izquierda");
-            AssertDug(new RectInt(91, 39, 3, 3), "Sala Real, puerta derecha");
-            AssertDug(new RectInt(92, 39, 3, 3), "Despensa, puerta izquierda");
+            // Mapa de 91 × 98 (el arte de la superficie): 78 filas de terreno y 20 de superficie.
+            Assert.AreEqual(91, grid.Width);
+            Assert.AreEqual(98, grid.Height);
 
-            // El pozo no entra por el techo de la Sala Real, que queda a 24 de profundidad.
-            for (int x = 64; x <= 90; x++)
+            // Zonas de acceso 3×3 fuera de las puertas que dan al pozo.
+            AssertDug(new RectInt(42, 50, 3, 3), "Guardería, puerta derecha");
+            AssertDug(new RectInt(47, 39, 3, 3), "Sala Real, puerta izquierda");
+            AssertDug(new RectInt(42, 33, 3, 3), "Despensa, puerta derecha");
+            Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(21, 61)), "Guardería, esquina de arriba a la izquierda");
+            Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(76, 39)), "Sala Real, esquina de abajo a la derecha");
+            Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(41, 44)), "Despensa, esquina de arriba a la derecha");
+
+            // El techo de la Sala Real queda a 24 de profundidad.
+            for (int x = 50; x <= 76; x++)
                 Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(x, 54)), $"techo de la Sala Real en x={x}");
-            Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(64, 53)));
+            Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(50, 53)));
         }
 
         [Test]
-        public void MonticuloConCraterSobreElPozoQueNoSeExcava()
+        public void SinMonticulo_ElPozoLlegaALaHierbaEnLasColumnasDeLaBoca()
         {
-            // 17 columnas (52–68), laderas de 1 casilla por columna, 5 de alto en la cima (56–64), sobre la fila 78.
-            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(51, 78)), "fuera del montículo");
-            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(52, 78)));
-            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(52, 79)));
-            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(58, 82)));
-            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(58, 83)));
-            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(68, 78)));
-            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(69, 78)));
-            AssertDug(new RectInt(59, 39, 3, 44), "pozo hasta el cráter");
-            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(60, 83)), "boca del cráter");
+            for (int x = 0; x < grid.Width; x++) Assert.AreEqual(0, grid.MoundHeight(x), $"montículo en x={x}");
+            Assert.AreEqual(46, grid.MoundCenterX);
+            AssertDug(new RectInt(45, 33, 3, 45), "pozo de la Despensa a la hierba");
+            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(44, 77)));
+            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(48, 77)));
+            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(46, 78)), "boca del pozo");
 
-            grid.Set(new Vector2Int(55, 80), CellType.Dug);
-            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(55, 80)), "el montículo no se excava");
+            grid.Set(new Vector2Int(46, 80), CellType.Dug);
+            Assert.AreEqual(CellType.Surface, grid.Get(new Vector2Int(46, 80)), "la superficie no se excava");
 
-            // Suelo dibujado: la hierba en 78 y la ladera a 45° por las esquinas de arriba de los escalones.
-            Assert.AreEqual(78f, grid.GroundHeightAt(40.5f), 1e-4f);
-            Assert.AreEqual(79.5f, grid.GroundHeightAt(52.5f), 1e-4f);
-            Assert.AreEqual(83f, grid.GroundHeightAt(60.5f), 1e-4f);
+            // Las 2 filas pegadas a la hierba solo se abren por el pozo.
+            Assert.IsTrue(grid.IsSealed(new Vector2Int(44, 77)));
+            Assert.IsTrue(grid.IsSealed(new Vector2Int(48, 76)));
+            Assert.IsFalse(grid.IsSealed(new Vector2Int(45, 77)));
+            Assert.IsFalse(grid.IsSealed(new Vector2Int(47, 76)));
+            Assert.IsFalse(grid.IsSealed(new Vector2Int(44, 75)));
+
+            Assert.AreEqual(78f, grid.GroundHeightAt(20.5f), 1e-4f);
+            Assert.AreEqual(78f, grid.GroundHeightAt(46.5f), 1e-4f);
         }
 
         [Test]
         public void ParedDeLaSalaSalvoZonasDeAcceso()
         {
-            // Guardería del mapa inicial: x 35..55, y 39..50.
-            Assert.IsTrue(grid.IsRoomWall(new Vector2Int(45, 38)), "justo debajo de la sala");
-            Assert.IsTrue(grid.IsRoomWall(new Vector2Int(45, 37)), "a 2 casillas de la sala");
-            Assert.IsFalse(grid.IsRoomWall(new Vector2Int(45, 36)), "a 3 casillas de la sala");
+            // Guardería del mapa inicial: x 21..41, y 50..61. Debajo está la Despensa (y 33..44), a 5 filas.
+            Assert.IsTrue(grid.IsRoomWall(new Vector2Int(31, 49)), "justo debajo de la sala");
+            Assert.IsTrue(grid.IsRoomWall(new Vector2Int(31, 48)), "a 2 casillas de la sala");
+            Assert.IsFalse(grid.IsRoomWall(new Vector2Int(31, 47)), "a 3 casillas de las dos salas");
 
-            // Zona de acceso de la puerta izquierda: x 32..34, y 39..41. Justo encima ya es pared.
-            for (int y = 39; y <= 41; y++)
-                for (int x = 32; x <= 34; x++)
+            // Zona de acceso de la puerta izquierda: x 18..20, y 50..52. Justo encima ya es pared.
+            for (int y = 50; y <= 52; y++)
+                for (int x = 18; x <= 20; x++)
                     Assert.IsFalse(grid.IsRoomWall(new Vector2Int(x, y)), $"zona de acceso ({x},{y})");
-            Assert.IsTrue(grid.IsRoomWall(new Vector2Int(34, 42)), "encima de la zona de acceso");
+            Assert.IsTrue(grid.IsRoomWall(new Vector2Int(20, 53)), "encima de la zona de acceso");
         }
 
         [Test]
         public void SueloBajoUnPunto()
         {
-            Vector3 inRoom = grid.CellToWorld(new Vector2Int(77, 47));
+            Vector3 inRoom = grid.CellToWorld(new Vector2Int(60, 47));
             Assert.AreEqual(go.transform.position.y + 39 * grid.CellSize, grid.FloorPoint(inRoom).y, 1e-4f);
 
             Vector3 inSoil = grid.CellToWorld(new Vector2Int(20, 60));

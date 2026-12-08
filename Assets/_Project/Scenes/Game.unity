@@ -6836,6 +6836,7 @@ GameObject:
   - component: {fileID: 1229690664}
   - component: {fileID: 1717170010}
   - component: {fileID: 1717170011}
+  - component: {fileID: 1410766116}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -8041,6 +8042,35 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 4813130000000000002, guid: 2d20f29d8eba4660beb5cc8eb570d141, type: 3}
   m_PrefabInstance: {fileID: 2076062740}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1410766116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1229690651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ce14498287dc8a4bb8acbda23838336, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  invasionsPerGame: 2
+  firstDay: 4
+  lastDay: 15
+  minDaysBetween: 3
+  warningSeconds: 10
+  minSpiders: 2
+  maxSpiders: 3
+  spawnSpacing: 1.5
+  spiderPrefab: {fileID: 1942727096627864881, guid: 4e67edb8e29a67a46a095e95380c0201, type: 3}
+  combatGenes: []
+  preyName: "Ara\xF1a"
+  corpseSeconds: 2.5
+  warningSound: {fileID: 0}
+  spiderDeathSound: {fileID: 0}
+  invasionEndSound: {fileID: 0}
+  volume: 0.8
+  logSchedule: 1
 --- !u!1 &1447605939
 GameObject:
   m_ObjectHideFlags: 0

@@ -65,4 +65,11 @@ Assets/_Project/
 - Tablero, issues y sprints en GitHub Projects. Comunicación del equipo por Discord.
 
 ## Equipo
-Ayoze González · Naroa Jiménez · Alonso Cancela · Ignacio Perea · Nicolás Rosón · Iñigo García
+**Gutix Studio**
+
+- **Ayoze González** ([@lMayol](https://github.com/lMayol)) — Jefe de proyecto y construcción: rejilla del hormiguero, excavación, navegación, salas, modo Construcción, cámara e integración del pixel art.
+- **Naroa Jiménez** ([@lanaroua](https://github.com/lanaroua)) — Arte: pixel art de túneles, hormigas, superficie e iconos.
+- **Íñigo García** ([@Inigo-GG](https://github.com/Inigo-GG)) — IA de las hormigas: cerebro (FSM), necesidades, hormiga por capas, combate, selección y registro de eventos.
+- **Alonso Cancela** ([@Rojonso05](https://github.com/Rojonso05)) — Genética: genoma, herencia, Festín, mutaciones, genes visibles y Mirmecodex.
+- **Ignacio Perea** ([@Althax](https://github.com/Althax)) — Economía y colonia: producción, reina y cría, castas, Despensa, expediciones, estadísticas e invasión de arañas.
+- **Nicolás Rosón** ([@nrosm](https://github.com/nrosm)) — Interfaz y comportamiento: acción de excavar, iconos de estado de hormigas y salas, panel de sala y HUD.

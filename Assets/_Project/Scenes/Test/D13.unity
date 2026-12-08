@@ -3138,9 +3138,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7abae10575a2084fa0a2779e7f8b10e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  minZoom: 3
-  maxZoom: 12
-  wheelStep: 0.12
+  zoomLevel: 2
+  pinchStep: 0.25
+  wheelCooldown: 0.15
   dragThresholdPx: 12
   debugTaps: 1
 --- !u!1 &562557721
@@ -3784,8 +3784,6 @@ MonoBehaviour:
   upSpeed: {x: 4, y: 7}
   sideSpeed: 3
   gravity: 30
-  spinSpeed: {x: 90, y: 270}
-  sizeRange: {x: 0.25, y: 0.33333334}
   lifetime: 0.6
   poolSize: 64
   sortingOrder: 9
@@ -5083,117 +5081,6 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &943836383
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 943836385}
-  - component: {fileID: 943836384}
-  m_Layer: 0
-  m_Name: Decoration
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &943836384
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 943836383}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 180d60e18ae0b97428afc249617c1550, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  nest: {fileID: 0}
-  sortingOrder: -8
-  items:
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 19.5
-      y: 0
-      width: 1
-      height: 6
-    color: {r: 0.4, g: 0.26, b: 0.13, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 17
-      y: 5
-      width: 6
-      height: 5
-    color: {r: 0.25, g: 0.55, b: 0.2, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 37.5
-      y: 0
-      width: 1
-      height: 7
-    color: {r: 0.4, g: 0.26, b: 0.13, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 34.5
-      y: 6
-      width: 7
-      height: 6
-    color: {r: 0.22, g: 0.5, b: 0.18, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 95.5
-      y: 0
-      width: 1
-      height: 5
-    color: {r: 0.4, g: 0.26, b: 0.13, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 93.5
-      y: 4
-      width: 5
-      height: 4
-    color: {r: 0.28, g: 0.58, b: 0.22, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 43
-      y: 0
-      width: 4
-      height: 2
-    color: {r: 0.2, g: 0.45, b: 0.18, a: 1}
-  - sprite: {fileID: 0}
-    rect:
-      serializedVersion: 2
-      x: 78
-      y: 0
-      width: 5
-      height: 2
-    color: {r: 0.2, g: 0.45, b: 0.18, a: 1}
---- !u!4 &943836385
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 943836383}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6.44, y: -2.2758336, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6823,7 +6710,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   duration: 30
   returnPoint: {fileID: 0}
+  maxHungerToGo: 0.85
   leavesBase: 8
+  leavesExponent: 0.85
   leavesVariation: 0.15
   preyChancePerStrength: 0.2
   preyChanceCap: 0.8
@@ -6868,6 +6757,9 @@ MonoBehaviour:
   textSize: 1.5
   riseDistance: 0.3
   glowMaxScale: 1.1
+  glowStartScale: 0.15
+  iconOffset: 0.15
+  textOffset: 0.375
   sortingOrder: 100
   goodColor: {r: 0.49, g: 0.99, b: 0.54, a: 1}
   badColor: {r: 1, g: 0.48, b: 0.42, a: 1}
@@ -12003,6 +11895,5 @@ SceneRoots:
   - {fileID: 412327990}
   - {fileID: 899306165}
   - {fileID: 920129463}
-  - {fileID: 943836385}
   - {fileID: 1210761786}
   - {fileID: 669835548}

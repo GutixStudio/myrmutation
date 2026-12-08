@@ -120,14 +120,14 @@ namespace Myrmutation.Ants.Testing
             }
 
             var dug = new List<RectInt>((RectInt[])dugField.GetValue(grid));
-            AddOnce(dug, new RectInt(59, 20, 3, 19));    // el pozo baja hasta la fila 20
-            AddOnce(dug, new RectInt(56, 20, 3, 3));     // pozo - Jardín de hongos
-            AddOnce(dug, new RectInt(62, 20, 33, 3));    // pozo - Cámara del Festín (por debajo de la Sala Real)
+            AddOnce(dug, new RectInt(45, 16, 3, 17));    // el pozo baja hasta la fila 16
+            AddOnce(dug, new RectInt(42, 16, 3, 3));     // Jardín de hongos - pozo
+            AddOnce(dug, new RectInt(48, 16, 2, 3));     // pozo - Cámara del Festín
             dugField.SetValue(grid, dug.ToArray());
 
             var rooms = new List<NestGrid.StartingRoom>((NestGrid.StartingRoom[])roomsField.GetValue(grid));
-            AddRoomOnce(rooms, fungusRoom, new Vector2Int(35, 20));   // debajo de la Guardería
-            AddRoomOnce(rooms, feastRoom, new Vector2Int(95, 20));    // debajo de la Despensa
+            AddRoomOnce(rooms, fungusRoom, new Vector2Int(21, 16));   // debajo de la Despensa
+            AddRoomOnce(rooms, feastRoom, new Vector2Int(50, 16));    // debajo de la Sala Real
             roomsField.SetValue(grid, rooms.ToArray());
         }
 

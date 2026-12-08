@@ -12,7 +12,8 @@ namespace Myrmutation.Tests
 {
     /// <summary>
     /// EditMode (Window → General → Test Runner). Awake, OnEnable y Update se llaman por reflexión.
-    /// Mapa de prueba: un pozo excavado en x 27–29 (bloque x = 9) de y = 3 hasta la superficie, que conecta con la
+    /// Mapa de prueba (SetTestMap): pozo en x 59–61 desde la fila 39 hasta la hierba y la Guardería en x 35–55, y 39–50.
+    /// La mayoría de las pruebas excavan además un pozo en x 27–29 (bloque x = 9) de y = 3 hasta la superficie, que conecta con la
     /// colonia por la hierba. Los bloques x = 10 (x 30–32) quedan pegados a él; las salas van en x 3–23, con la zona de
     /// acceso derecha en x 24–26 (bloque x = 8). Estratos: tierra y ≥ 54, arcilla 27–53, roca ≤ 26.
     /// </summary>
@@ -33,8 +34,10 @@ namespace Myrmutation.Tests
             go = new GameObject("DigPlanner (test)");
             grid = go.AddComponent<NestGrid>();
             Call(grid, "Reset");   // RoomData de las salas iniciales
+            SetTestMap(grid);
             Call(grid, "Awake");
             nav = go.AddComponent<GridNavigator>();
+            SetTestRoot(nav);
             Call(nav, "Awake");
             Call(nav, "OnEnable");
             planner = go.AddComponent<DigPlanner>();
@@ -82,15 +85,21 @@ namespace Myrmutation.Tests
         }
 
         [Test]
-        public void UnaSolaEntrada_NiElMonticuloNiJustoDebajoDeLaHierbaSePlanifican()
+        public void UnaSolaEntrada_NiLaSuperficieNiJustoDebajoDeLaHierbaSePlanifican_SalvoBajoLaBoca()
         {
-            Assert.IsFalse(planner.CanPaint(new Vector2Int(55, 80)), "montículo");
-            Assert.IsFalse(planner.CanPaint(new Vector2Int(52, 78)), "base del montículo");
+            Assert.IsFalse(planner.CanPaint(new Vector2Int(46, 80)), "superficie");
+            Assert.IsFalse(planner.CanPaint(new Vector2Int(46, 78)), "boca, sobre la hierba");
 
-            planner.PaintStroke(At(5, 77), At(50, 77));
+            // La boca del arte está en las columnas 45–47: debajo de ella sí se planifica (por ahí baja el pozo).
+            planner.PaintStroke(At(5, 77), At(40, 77));
+            planner.PaintStroke(At(50, 77), At(85, 77));
             for (int x = 1; x < grid.Width - 1; x++)
                 for (int y = 76; y < 78; y++)
                     Assert.IsFalse(planner.IsPlanned(new Vector2Int(x, y)), $"({x}, {y}) justo debajo de la hierba");
+            for (int x = 45; x <= 47; x++)
+                for (int y = 76; y < 78; y++)
+                    Assert.IsTrue(planner.CanPaint(new Vector2Int(x, y)), $"({x}, {y}) bajo la boca");
+            Assert.IsFalse(planner.CanPaint(new Vector2Int(44, 77)) || planner.CanPaint(new Vector2Int(48, 76)), "junto a la boca, no");
             Assert.IsTrue(planner.CanPaint(new Vector2Int(20, 75)), "la tercera fila bajo la hierba sí");
 
             // Una sala cuya huella llega a las filas pegadas a la hierba está fuera del terreno.
@@ -309,7 +318,7 @@ namespace Myrmutation.Tests
         [Test]
         public void HaciaAbajoDesdeElFondoDelPozo_LlegaAlFinalDelPlano()
         {
-            // Pozo del mapa inicial en x 59–61, desalineado con los bloques (57–59 / 60–62); su fondo es la fila 39.
+            // Pozo del mapa de prueba en x 59–61, desalineado con los bloques (57–59 / 60–62); su fondo es la fila 39.
             planner.PaintStroke(At(60, 38), At(60, 18));
             DigAllWithTwoWorkers(NewAnt(60, 50), NewAnt(60, 60));
         }
@@ -570,7 +579,7 @@ namespace Myrmutation.Tests
         [Test]
         public void BloqueDeLaZonaDeAcceso_NoPoneASuObreraEnLaHuellaDeLaSalaEnPlano()
         {
-            // Sala entre el pozo de prueba (x 27–29) y el del mapa inicial (x 59–61): huella x 33–53, y 60–71.
+            // Sala entre el pozo de prueba (x 27–29) y el del mapa de prueba (x 59–61): huella x 33–53, y 60–71.
             Shaft();
             Assert.AreEqual(RoomPlanResult.Ok, planner.PlanRoom(room, new Vector2Int(33, 60)));
             PaintChunk(18, 20);                   // zona de acceso derecha, x 54–56, y 60–62
@@ -795,6 +804,24 @@ namespace Myrmutation.Tests
             stand = (Vector2Int)args[1];
             return ok;
         }
+
+        /// <summary>
+        /// Mapa de prueba propio, no el inicial (que cambia con el arte): pozo en x 59–61 desde la fila 39, desalineado con
+        /// los bloques, y la Guardería en x 35–55, y 39–50, unida a él. A la izquierda queda tierra libre para las pruebas.
+        /// Llamar entre Reset y Awake del NestGrid, y SetTestRoot con el navegador (también en BuildModeTests y DigCracksTests).
+        /// </summary>
+        internal static void SetTestMap(NestGrid grid)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var rooms = (NestGrid.StartingRoom[])typeof(NestGrid).GetField("startingRooms", flags).GetValue(grid);
+            typeof(NestGrid).GetField("startingDug", flags).SetValue(grid, new[] { new RectInt(59, 39, 3, 39), new RectInt(56, 39, 3, 3) });
+            typeof(NestGrid).GetField("startingRooms", flags).SetValue(grid,
+                new[] { new NestGrid.StartingRoom { data = rooms[0].data, origin = new Vector2Int(35, 39) } });
+        }
+
+        /// <summary>Raíz del alcance en el pozo del mapa de prueba (la del mapa inicial cae dentro de su Guardería).</summary>
+        internal static void SetTestRoot(GridNavigator nav) =>
+            typeof(GridNavigator).GetField("reachRootCell", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(nav, new Vector2Int(60, 40));
 
         private void Shaft() => Dig(new RectInt(27, 3, 3, 75));
 

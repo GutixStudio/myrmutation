@@ -86,12 +86,14 @@ namespace Myrmutation.Tests
 
         private const string AntArt = "Assets/_Project/Art/Pixel/Ant";
         private const string AntPrefab = "Assets/_Project/Prefabs/Ants/Ant.prefab";
+        private const string ObreraRig = "Assets/_Project/Data/Ants/ObreraRig.asset";
+
+        public enum Floor { Tunnel, Room, Surface }
 
         [Test]
         public void ArteDeLaHormiga_PixelArtConPivoteEnLosPiesYElCentro()
         {
-            Assert.AreEqual(new Vector2(0.5f, 0f), PixelArtImporter.AntPivot(32));
-            Assert.AreEqual(new Vector2(0.4f, 0f), PixelArtImporter.AntPivot(40), "margen a la derecha: la hormiga no se mueve");
+            Assert.AreEqual(new Vector2(0.5f, 0f), PixelArtImporter.AntPivot, "abajo al centro del lienzo");
 
             var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { AntArt });
             Assert.GreaterOrEqual(guids.Length, 7);
@@ -99,7 +101,6 @@ namespace Myrmutation.Tests
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-                imp.GetSourceTextureWidthAndHeight(out int w, out _);
                 var s = new TextureImporterSettings();
                 imp.ReadTextureSettings(s);
                 Assert.AreEqual(SpriteImportMode.Single, imp.spriteImportMode, path);
@@ -107,7 +108,8 @@ namespace Myrmutation.Tests
                 Assert.AreEqual(FilterMode.Point, imp.filterMode, path);
                 Assert.AreEqual(TextureImporterCompression.Uncompressed, imp.textureCompression, path);
                 Assert.AreEqual((int)SpriteAlignment.Custom, s.spriteAlignment, path);
-                Assert.AreEqual(PixelArtImporter.AntPivot(w), s.spritePivot, path);
+                Assert.AreEqual(PixelArtImporter.AntPivot, s.spritePivot, path);
+                Assert.IsTrue(imp.isReadable, $"{path}: Read/Write (paleta y pies)");
             }
         }
 
@@ -215,7 +217,8 @@ namespace Myrmutation.Tests
                 Vector3 spotB = b.GetComponent<AntSpread>().SpotIn(room);
                 Assert.IsTrue(b.GetComponent<AntActuator>().MoveTo(spotB));
 
-                Assert.GreaterOrEqual(Mathf.Abs(spotA.x - spotB.x), 0.5f - 1e-4f, "a 32 px o más (freeGap)");
+                float width = a.GetComponent<AntVisual>().Width;
+                Assert.GreaterOrEqual(Mathf.Abs(spotA.x - spotB.x), width - 1e-4f, "a su ancho o más (freeGap)");
                 float inner = AntSpread.HalfWidth(room) - 1f;   // doorMargin: lejos de las puertas
                 Assert.LessOrEqual(Mathf.Abs(spotA.x), inner + 1e-4f);
                 Assert.LessOrEqual(Mathf.Abs(spotB.x), inner + 1e-4f);
@@ -235,10 +238,13 @@ namespace Myrmutation.Tests
         // A 64 PPU (AntVisual.PixelsPerUnit = PixelArt.PPU), la fila de abajo de las patas (la primera con algún píxel
         // opaco, en todos los fotogramas) cae justo en el suelo de la ruta: ni flotando ni hundida. En la superficie, el
         // suelo es la fila 324 del arte de la superficie (base de setas y piedras), 4 px por debajo del borde del terreno.
-        [TestCase(false, false)]
-        [TestCase(true, false)]
-        [TestCase(false, true)]
-        public void AntVisual_PatasEnElSueloDeLaRuta(bool queen, bool surface)
+        // La obrera va con su rig (ObreraRig): los 4 fotogramas de patas de delante y los 4 de fondo.
+        [TestCase(false, Floor.Tunnel)]
+        [TestCase(false, Floor.Room)]
+        [TestCase(false, Floor.Surface)]
+        [TestCase(true, Floor.Tunnel)]
+        [TestCase(true, Floor.Room)]
+        public void AntVisual_PatasEnElSueloDeLaRuta(bool queen, Floor where)
         {
             Assert.AreEqual(PixelArt.PPU, AntVisual.PixelsPerUnit);
             var go = new GameObject("Nido (test)");
@@ -250,37 +256,43 @@ namespace Myrmutation.Tests
                 Call(grid, "Awake");
                 var nav = go.AddComponent<GridNavigator>();
                 Call(nav, "OnEnable");
-                // Sala en obras: suelo excavado en la fila 6, nodos en la 7.
+                // Túnel: sala en obras, suelo excavado en la fila 6 y nodos en la 7. Sala: la misma huella ya construida.
                 foreach (var c in new RectInt(3, 6, 27, 6).allPositionsWithin) grid.Set(c, CellType.Dug);
-                nav.SetRoomPlan(new RectInt(6, 6, 21, 12), true);
-                var node = surface ? nav.SurfaceNode(10) : new Vector2Int(10, 7);
-                Assert.IsTrue(nav.IsNode(node));
+                if (where == Floor.Room) foreach (var c in new RectInt(6, 6, 21, 12).allPositionsWithin) grid.Set(c, CellType.Room);
+                else nav.SetRoomPlan(new RectInt(6, 6, 21, 12), true);
+                var node = where == Floor.Surface ? nav.SurfaceNode(10) : new Vector2Int(where == Floor.Room ? 16 : 10, 7);
+                Assert.IsTrue(nav.IsNode(node), $"{node} es nodo");
                 const int surfaceFootRowPx = 324;   // fila del arte de la superficie, contada desde arriba del mapa
-                float floor = surface
+                float floor = where == Floor.Surface
                     ? go.transform.position.y + grid.Height * grid.CellSize - surfaceFootRowPx / (float)PixelArt.PPU
-                    : grid.CellToWorld(new Vector2Int(10, 6)).y - grid.CellSize / 2f;
+                    : grid.CellToWorld(new Vector2Int(node.x, 6)).y - grid.CellSize / 2f;
 
                 typeof(Ant).GetField("isQueen", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(ant.GetComponent<Ant>(), queen);
                 ant.transform.position = nav.GroundPoint(node);
                 var visual = ant.GetComponent<AntVisual>();
+                typeof(AntVisual).GetField("workerRig", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(visual, AssetDatabase.LoadAssetAtPath<AntRig>(ObreraRig));
                 Call(visual, "Awake");
                 Call(visual, "Start");
                 Call(visual, "LateUpdate");
+                if (!queen) Assert.IsNotNull(visual.Rig, "la obrera usa ObreraRig");
 
                 var legs = ant.transform.Find("Visual/Layers/Legs").GetComponent<SpriteRenderer>();
-                var frames = (Sprite[])typeof(AntVisual).GetField("legFrames", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(visual);
                 int checkedFrames = 0;
-                foreach (var frame in frames)
-                {
-                    if (frame == null) continue;
-                    Assert.AreEqual(PixelArt.PPU, frame.pixelsPerUnit, 1e-3f, $"{frame.name}: importado a 64 PPU");
-                    float canvasBottom = legs.transform.position.y - frame.pivot.y / PixelArt.PPU;
-                    float feet = canvasBottom + LowestOpaqueRow(frame) / (float)PixelArt.PPU;
-                    Assert.AreEqual(0f, (feet - floor) * PixelArt.PPU, 0.5f,
-                        $"{(queen ? "reina" : "obrera")}{(surface ? " en la superficie" : "")}, {frame.name}: patas a {(feet - floor) * PixelArt.PPU:0.##} px del suelo");
-                    checkedFrames++;
-                }
-                Assert.Greater(checkedFrames, 0, "tiene fotogramas de patas");
+                // Las de delante pisan el suelo; las de fondo (el otro lado, más arriba en el dibujo) nunca quedan por debajo.
+                foreach (var field in new[] { "legFrames", "legBackFrames" })
+                    foreach (var frame in (Sprite[])typeof(AntVisual).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(visual))
+                    {
+                        if (frame == null) continue;
+                        Assert.AreEqual(PixelArt.PPU, frame.pixelsPerUnit, 1e-3f, $"{frame.name}: importado a 64 PPU");
+                        float canvasBottom = legs.transform.position.y - frame.pivot.y / PixelArt.PPU;
+                        float px = (canvasBottom + LowestOpaqueRow(frame) / (float)PixelArt.PPU - floor) * PixelArt.PPU;
+                        string what = $"{(queen ? "reina" : "obrera")} ({where}), {frame.name}: patas a {px:0.##} px del suelo";
+                        if (field == "legFrames") Assert.AreEqual(0f, px, 0.5f, what);
+                        else Assert.GreaterOrEqual(px, -0.5f, what);
+                        checkedFrames++;
+                    }
+                Assert.GreaterOrEqual(checkedFrames, queen ? 1 : 8, "fotogramas de patas (la obrera: 4 + 4 de fondo)");
                 Call(nav, "OnDisable");
             }
             finally
@@ -369,7 +381,7 @@ namespace Myrmutation.Tests
             if (!tex.isReadable)
             {
                 string name = tex.name.EndsWith("_pal") ? tex.name.Substring(0, tex.name.Length - 4) : tex.name;
-                string[] guids = AssetDatabase.FindAssets($"{name} t:Texture2D", new[] { "Assets/_Project/Art/Ants" });
+                string[] guids = AssetDatabase.FindAssets($"{name} t:Texture2D", new[] { "Assets/_Project/Art" });
                 foreach (var g in guids)
                 {
                     string path = AssetDatabase.GUIDToAssetPath(g);

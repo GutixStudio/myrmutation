@@ -36,21 +36,24 @@ namespace Myrmutation.Ants
         [Header("Reparto en las salas (B8)")]
         [Tooltip("Distancia (u) entre los sitios de la sala y cada extremo de su huella: deja libres las puertas")]
         [SerializeField] private float doorMargin = 1f;
-        [Tooltip("Hueco (u) a cada lado del centro de la Sala Real, donde está la reina")]
-        [SerializeField] private float queenClearance = 0.4f;
-        [Tooltip("Separación mínima (u) entre hormigas paradas en el suelo de una sala: por defecto el ancho de la hormiga " +
-                 "(32 px = 0,5 u). SpotIn la cumple mientras quepan; los paseos solo van a sitios con al menos esto libre")]
-        [SerializeField] private float freeGap = 0.5f;
         [Tooltip("Diferencia de z (u) entre hormigas con el mismo orden de dibujo: desempata sin depender de la posición")]
         [SerializeField] private float depthStep = 0.0001f;
 
         private const float FallbackCellSize = 0.25f;
+        private const float FallbackWidth = 0.5f;    // sin AntVisual: ancho de la obrera antigua (32 px)
         private const float FloorTolerance = 0.4f;   // diferencia de altura con el suelo para contar como "en la sala"
         private const int AccessCells = 3;           // zona de acceso: 3 casillas fuera de cada puerta (NestGrid.DoorSize)
 
         private static int counter;
         private static readonly List<float> others = new List<float>();
         private static readonly List<float> freeSpots = new List<float>();
+
+        private AntVisual layered;
+        /// <summary>Ancho (u) de esta hormiga: su lienzo (AntVisual).</summary>
+        private float Width => (layered != null || TryGetComponent(out layered)) ? layered.Width : FallbackWidth;
+
+        /// <summary>Hueco (u) a cada lado del centro de la Sala Real, donde está la reina: medio ancho de cada una.</summary>
+        private float QueenClearance => (AntVisual.QueenWidth + Width) * 0.5f;
 
         private void Awake()
         {
@@ -128,6 +131,8 @@ namespace Myrmutation.Ants
             float cs = CellSize;
             int steps = Mathf.FloorToInt(half / cs);
             bool royal = room.Data.type == RoomType.Royal;
+            // freeGap: separación mínima entre paradas (SpotIn la cumple mientras quepan; los paseos solo van a sitios así).
+            float clearance = QueenClearance, freeGap = Width;
             float nearX = transform.position.x;
 
             CollectOthers(center, fullHalf);
@@ -139,7 +144,7 @@ namespace Myrmutation.Ants
             for (int i = -steps; i <= steps; i++)
             {
                 float dx = i * cs;
-                if (royal && Mathf.Abs(dx) < queenClearance) continue;
+                if (royal && Mathf.Abs(dx) < clearance) continue;
                 float dist = Mathf.Abs(center.x + dx - nearX);
                 if (dist > range) continue;
 

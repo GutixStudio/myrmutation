@@ -94,6 +94,12 @@ namespace Myrmutation.Building
         /// <summary>Filas de terreno excavable. La primera fila de superficie es esta (y = TerrainRows).</summary>
         public int TerrainRows => terrainRows;
 
+        /// <summary>Filas de tierra, contadas desde arriba del terreno.</summary>
+        public int SoilRows => soilRows;
+
+        /// <summary>Filas de arcilla debajo de la tierra; el resto hasta el fondo es roca.</summary>
+        public int ClayRows => clayRows;
+
         /// <summary>Columna central del montículo y del cráter.</summary>
         public int MoundCenterX => moundCenterX;
 

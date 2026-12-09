@@ -145,6 +145,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   grid: {fileID: 5440698579743857675}
   grassCenterOffset: 1
+  surfaceFootDropPx: 4
   chaikinPasses: 3
   maxCornerCut: 0.25
   lowerAmount: 0.2
@@ -174,6 +175,7 @@ MonoBehaviour:
   rockMultiplier: 2
   roomCostIncrease: 0.25
   assignInterval: 0.5
+  offerLifetime: 1
   lookAheadProgress: 0.75
   diggingWindow: 0.2
   startedDistance: 0.3
@@ -311,6 +313,7 @@ GameObject:
   - component: {fileID: 1510819678866132780}
   - component: {fileID: 5440698579743857675}
   - component: {fileID: 3956218470152934871}
+  - component: {fileID: 491685388285076567}
   m_Layer: 0
   m_Name: NestGrid
   m_TagString: Untagged
@@ -401,6 +404,30 @@ MonoBehaviour:
   nightStart: 0.7
   nightFull: 0.8
   dawnStart: 0.92
+--- !u!114 &491685388285076567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8160410246121798775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a75b9bf1b3b49824f9b93ad7c568255c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  soil: {fileID: 21300000, guid: 496ef79efe3dd3e40960e58ad04d9901, type: 3}
+  clay: {fileID: 21300000, guid: 3c251a784d5ab6b448614efa8e4e0efb, type: 3}
+  rock: {fileID: 21300000, guid: bde0f1df045e7c246bf6a46e2eabaaa9, type: 3}
+  rockBed: {fileID: 21300000, guid: 563ff8ceda910d14db3dcc618d63efcf, type: 3}
+  soilClaySeparator: {fileID: 21300000, guid: d1bcf0901285221469ae92489ae165c7, type: 3}
+  clayRockSeparator: {fileID: 21300000, guid: e1305475f09cd254eb4fa7b736c4513b, type: 3}
+  leftOverhangPx: 5
+  soilClayAnchorRow: 72
+  clayRockAnchorRow: 51
+  rockBedFirstRow: 450
+  rockFillFirstRow: 117
+  sortingOrder: -15
 --- !u!1 &8686508372601576465
 GameObject:
   m_ObjectHideFlags: 0
@@ -524,8 +551,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 9dea9dc9845edf94595e45fe9f2cbc45, type: 3}
   - {fileID: 21300000, guid: 3a2424783cf9864478a0aafac31d20bf, type: 3}
   skyColor: {r: 0.55, g: 0.75, b: 0.9, a: 1}
-  soilColor: {r: 0.45, g: 0.3, b: 0.18, a: 1}
-  clayColor: {r: 0.6, g: 0.38, b: 0.25, a: 1}
-  rockColor: {r: 0.35, g: 0.33, b: 0.32, a: 1}
+  soilColor: {r: 0.30980393, g: 0.15686275, b: 0.11372549, a: 1}
+  clayColor: {r: 0.5647059, g: 0.36078432, b: 0.21960784, a: 1}
+  rockColor: {r: 0.29803923, g: 0.21176471, b: 0.17254902, a: 1}
   backgroundSortingOrder: -14
   moundSprite: {fileID: 0}

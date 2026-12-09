@@ -156,5 +156,14 @@
     "patas_fondo": "PatasFondo1"
    }
   }
+ ],
+ "accesorios": [
+  {
+   "capa": "obrera_casco",
+   "sigue_a": "obrera_cabeza_media",
+   "dibujar": "encima de todo menos las patas delanteras",
+   "visible_cuando": "la obrera está excavando (AntAction.Digging); se quita al terminar",
+   "nota": "colocado en la pose del fotograma 1; en cada fotograma se mueve igual que la cabeza"
+  }
  ]
 }

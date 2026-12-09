@@ -23,7 +23,7 @@ MonoBehaviour:
   slot: 4
   bodyPart: {fileID: 21300000, guid: e9dd046c8d81cdd4a9fb146f1e73dcc7, type: 3}
   legFrames: []
-  tint: {r: 1, g: 1, b: 1, a: 1}
+  tint: {r: 1, g: 0.6901961, b: 0.101960786, a: 1}
   modifiers:
   - stat: 2
     additive: 0

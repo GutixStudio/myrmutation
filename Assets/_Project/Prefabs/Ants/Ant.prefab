@@ -118,6 +118,9 @@ MonoBehaviour:
   visual: {fileID: 257391098690894775}
   bobAmplitude: 0.04
   bobFrequency: 10
+  digBobAmplitude: 0.07
+  digFrequency: 7
+  digNodAngle: 14
   alignToPath: 1
   turnSpeed: 540
   levelWhenStopped: 1
@@ -150,6 +153,7 @@ MonoBehaviour:
   startEnergy: 1
   restRecoveryPerSecond: 0.1
   tiredThreshold: 0.25
+  tirelessThreshold: 0.1
   restedThreshold: 0.95
   workingEnergyFactor: 1
   walkingEnergyFactor: 0.3
@@ -172,6 +176,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   thinkInterval: 0.3
   retryDelay: 3
+  fallbackStrength: 1
+  idlePauseMin: 5
+  idlePauseMax: 10
+  strollRange: 1.5
+  strollSpeed: 0.5
+  alertRadius: 4
+  fleeThreshold: 0.3
+  fleeLogCooldown: 15
   logTransitions: 0
   showStateLabel: 1
 --- !u!114 &3018113998250975264
@@ -203,10 +215,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   visual: {fileID: 0}
-  maxOffsetX: 0.4
-  maxOffsetY: 0.08
   useSortingGroup: 1
   baseSortingOrder: 10
+  doorMargin: 1
+  depthStep: 0.0001
 --- !u!114 &5817264093115302847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -219,6 +231,63 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de820d73698c4cb5a7fe4f076f11ea32, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  criticalHunger: 0.85
+  closeZoomLevel: 3
+  pollInterval: 0.2
+  diameter: 0.225
+  referenceZoomLevel: 2
+  headHeight: 0.15
+  sortingOrder: 200
+  pulseAmount: 0.15
+  pulseSpeed: 1.2
+  visual: {fileID: 0}
+  letterColor: {r: 1, g: 1, b: 1, a: 1}
+  outlineColor: {r: 0, g: 0, b: 0, a: 0.6}
+  icons:
+  - status: 1
+    sprite: {fileID: 0}
+    letter: H
+    color: {r: 0.85, g: 0.15, b: 0.15, a: 1}
+  - status: 2
+    sprite: {fileID: 0}
+    letter: Z
+    color: {r: 0.95, g: 0.5, b: 0.1, a: 1}
+  - status: 3
+    sprite: {fileID: 0}
+    letter: '?'
+    color: {r: 0.8, g: 0.2, b: 0.7, a: 1}
+  - status: 4
+    sprite: {fileID: 0}
+    letter: E
+    color: {r: 0.55, g: 0.38, b: 0.22, a: 1}
+  - status: 5
+    sprite: {fileID: 0}
+    letter: T
+    color: {r: 0.25, g: 0.45, b: 0.75, a: 1}
+  - status: 6
+    sprite: {fileID: 0}
+    letter: C
+    color: {r: 0.3, g: 0.65, b: 0.3, a: 1}
+  - status: 7
+    sprite: {fileID: 0}
+    letter: z
+    color: {r: 0.5, g: 0.5, b: 0.7, a: 1}
+  - status: 8
+    sprite: {fileID: 0}
+    letter: L
+    color: {r: 0.7, g: 0.6, b: 0.2, a: 1}
+  - status: 9
+    sprite: {fileID: 0}
+    letter: X
+    color: {r: 0.75, g: 0.1, b: 0.1, a: 1}
+  - status: 10
+    sprite: {fileID: 0}
+    letter: '!'
+    color: {r: 0.95, g: 0.8, b: 0.1, a: 1}
+  - status: 11
+    sprite: {fileID: 0}
+    letter: +
+    color: {r: 0.85, g: 0.35, b: 0.45, a: 1}
 --- !u!114 &4518832245187312201
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -233,26 +302,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   visual: {fileID: 257391098690894775}
   spriteMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  workerRig: {fileID: 11400000, guid: 9cdfa5933807a044c88c9766ac6fb275, type: 2}
   worker:
-    legs:
-    - {fileID: 21300000, guid: 5718dcd0be8641e8804383eee8c96fbe, type: 3}
-    - {fileID: 21300000, guid: 7998761ca4324780b0a1539c1597fb86, type: 3}
-    - {fileID: 21300000, guid: 74aa25623a914473ab35699518a6b123, type: 3}
-    - {fileID: 21300000, guid: 05704bb35a61462aa6966408502b2ccb, type: 3}
-    - {fileID: 21300000, guid: c31130ece8c84743a9fb46c134398113, type: 3}
-    abdomen: {fileID: 21300000, guid: 55574ff148534f3a87b1ed43419191bb, type: 3}
-    thorax: {fileID: 21300000, guid: 96a59987e39947759343065bc6e7f5fa, type: 3}
-    antenna: {fileID: 21300000, guid: c2d4170481994f0abf1c7e634d4cb99e, type: 3}
+    legs: []
+    abdomen: {fileID: 0}
+    thorax: {fileID: 0}
+    antenna: {fileID: 0}
   castes:
   - caste: 0
-    head: {fileID: 21300000, guid: 8a123b6a3fb94225a5767f086999a967, type: 3}
-    mandible: {fileID: 21300000, guid: 21114411f4404cb0bc725bb74cb5f3fb, type: 3}
+    head: {fileID: 21300000, guid: 7ffafab6f72c3944fb531887ee09c1db, type: 3}
+    mandible: {fileID: 21300000, guid: c5b69f7b445da254eb07803055a6438a, type: 3}
   - caste: 1
-    head: {fileID: 21300000, guid: 47b575a2fad44266a5296d3cc692c293, type: 3}
-    mandible: {fileID: 21300000, guid: f805b6bf0a63400e890622162921c9fc, type: 3}
+    head: {fileID: 21300000, guid: 7ffafab6f72c3944fb531887ee09c1db, type: 3}
+    mandible: {fileID: 21300000, guid: c5b69f7b445da254eb07803055a6438a, type: 3}
   - caste: 2
-    head: {fileID: 21300000, guid: d56995c36af245a28ce4f7e055b95f35, type: 3}
-    mandible: {fileID: 21300000, guid: a765dd952c1e4079afbf32b9306f3075, type: 3}
+    head: {fileID: 21300000, guid: 7ffafab6f72c3944fb531887ee09c1db, type: 3}
+    mandible: {fileID: 21300000, guid: c5b69f7b445da254eb07803055a6438a, type: 3}
   workerPalette:
   - {r: 0.16470589, g: 0.08627451, b: 0.050980393, a: 1}
   - {r: 0.43137255, g: 0.22745098, b: 0.1254902, a: 1}
@@ -280,9 +345,11 @@ MonoBehaviour:
   groundOffset: -0.175
   keepPixelSize: 1
   strideLength: 0.045
+  shortStepFactor: 0.6
   workRate: 4
   eatRate: 3
   digRate: 7
+  fightRate: 9
 --- !u!114 &7311046620584011201
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -309,3 +376,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 135f8a44949046db9184eb135e645039, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  defenderGeneTags:
+  - Coraza
+  - Aguijon
+  - GlandulaAcida
+  - Radar

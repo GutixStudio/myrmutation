@@ -29,7 +29,7 @@ namespace Myrmutation.Ants
         /// <summary>Hormiga seleccionada (null si ninguna).</summary>
         public static Ant Current { get; private set; }
 
-        [Tooltip("Distancia máxima (en unidades del mundo) entre el toque y la hormiga para seleccionarla")]
+        [Tooltip("Distancia máxima (en unidades del mundo) entre el toque y la hormiga para seleccionarla, como mínimo: si la hormiga es más ancha, medio ancho (AntVisual.Width)")]
         [SerializeField] private float pickRadius = 0.4f;
 
         [Tooltip("Opcional: objeto que sigue a la hormiga seleccionada (p. ej. un círculo bajo ella)")]
@@ -109,15 +109,15 @@ namespace Myrmutation.Ants
             cancelled?.Invoke();
         }
 
-        /// <summary>Hormigas vivas dentro de pickRadius, de la más cercana a la más lejana.</summary>
+        /// <summary>Hormigas vivas dentro de pickRadius o medio ancho de cada una, de la más cercana a la más lejana.</summary>
         public List<Ant> AntsAt(Vector2 world)
         {
             candidates.Clear();
-            float r2 = pickRadius * pickRadius;
             foreach (var a in Ant.All)
             {
                 if (a == null || !a.IsAlive) continue;
-                if (((Vector2)PickPoint(a) - world).sqrMagnitude <= r2) candidates.Add(a);
+                float r = a.TryGetComponent<AntVisual>(out var v) ? Mathf.Max(pickRadius, v.Width * 0.5f) : pickRadius;
+                if (((Vector2)PickPoint(a) - world).sqrMagnitude <= r * r) candidates.Add(a);
             }
             candidates.Sort((x, y) =>
                 ((Vector2)PickPoint(x) - world).sqrMagnitude.CompareTo(((Vector2)PickPoint(y) - world).sqrMagnitude));

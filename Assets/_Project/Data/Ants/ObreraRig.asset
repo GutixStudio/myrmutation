@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 959d092bcae692141a74a36f5b1926e0, type: 3}
+  m_Name: ObreraRig
+  m_EditorClassIdentifier: 
+  canvas: {x: 50, y: 27}
+  facesLeft: 1
+  playBackwards: 1
+  drawOrder: 010000000200000004000000030000000500000006000000070000000800000000000000
+  abdomen: {fileID: 21300000, guid: c3861fed99f6a4c4bad5f00d2d0f65f0, type: 3}
+  thorax: {fileID: 21300000, guid: f04cfa19e011b754da78d5ec0e8e6207, type: 3}
+  thorax2: {fileID: 21300000, guid: 2f3818fef73a03841b4c3c8284453284, type: 3}
+  head: {fileID: 21300000, guid: 7ffafab6f72c3944fb531887ee09c1db, type: 3}
+  mandible: {fileID: 21300000, guid: c5b69f7b445da254eb07803055a6438a, type: 3}
+  antenna: {fileID: 21300000, guid: 85a3e8c458bf86d4d8e6e771af9069d4, type: 3}
+  helmet: {fileID: 21300000, guid: 8ca71ae871919894797dfc955b7cfed8, type: 3}
+  frames:
+  - legs: {fileID: 21300000, guid: af1fc082885c3e245ad61887ea1e928a, type: 3}
+    legsBack: {fileID: 21300000, guid: c02d082b2ad4015429bf001fc3a797da, type: 3}
+    offsets:
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+  - legs: {fileID: 21300000, guid: 0ab947a6779fe14468be036cdd38a9c8, type: 3}
+    legsBack: {fileID: 21300000, guid: 7c6c2f48285501149a13240b0e373caa, type: 3}
+    offsets:
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+  - legs: {fileID: 21300000, guid: 7c307fc7885c3014e802d53b648f01f6, type: 3}
+    legsBack: {fileID: 21300000, guid: 103a078dce4d2034a9c439fa849b42ac, type: 3}
+    offsets:
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+    - {x: 0, y: -1}
+  - legs: {fileID: 21300000, guid: 8273ca1e272578840b63d959b0033205, type: 3}
+    legsBack: {fileID: 21300000, guid: b985b216fcc985d40a3d168d94b8bf96, type: 3}
+    offsets:
+    - {x: 0, y: 0}
+    - {x: 0, y: 0}
+    - {x: 0, y: 1}
+    - {x: 0, y: 2}
+    - {x: 0, y: 0}
+    - {x: 0, y: 1}
+    - {x: 0, y: 1}
+    - {x: 0, y: 1}
+    - {x: 0, y: 1}

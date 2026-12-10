@@ -31,4 +31,4 @@ MonoBehaviour:
   - stat: 1
     additive: 0
     percent: -30
-  behaviorTag: 
+  behaviorTag: AbdomenDespensa

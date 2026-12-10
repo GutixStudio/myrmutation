@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2477d05c53ed242beb4cafe4dde34f, type: 3}
+  m_Name: Gene_Coraza
+  m_EditorClassIdentifier: 
+  id: coraza
+  displayName: "Coraza"
+  description: "Un t\xF3rax acorazado como el de una hormiga tortuga: recibe la mitad de da\xF1o, pero pesa y va m\xE1s lenta."
+  shortEffect: "\xD70,5 de da\xF1o recibido, -20 % velocidad"
+  origin: "Presa: hormiga tortuga (Cephalotes)"
+  icon: {fileID: 21300000, guid: a5cd8d771056427fbca342b8cd3cad20, type: 3}
+  isFlaw: 0
+  slot: 3
+  bodyPart: {fileID: 21300000, guid: 05433b4f7ffa411dbcc7bd84b0a0db1d, type: 3}
+  legFrames: []
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  modifiers:
+  - stat: 7
+    additive: 0
+    percent: -50
+  - stat: 1
+    additive: 0
+    percent: -20
+  behaviorTag: Coraza

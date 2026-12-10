@@ -31,4 +31,4 @@ MonoBehaviour:
   - stat: 4
     additive: 1
     percent: 0
-  behaviorTag: 
+  behaviorTag: MandibulaCortadora

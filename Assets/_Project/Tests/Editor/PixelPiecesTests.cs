@@ -10,8 +10,9 @@ using UnityEngine;
 namespace Myrmutation.Tests
 {
     /// <summary>
-    /// EditMode. Piezas del túnel en pixel art (A13): las de Nest.prefab (NestRenderer) y las del plano
-    /// (Art/Pixel/Tiles/Blueprint, generadas desde ellas y asignadas por el menú del modo Construcción) son 15 por juego, una por máscara,
+    /// EditMode. Piezas del túnel en pixel art (A13): las de Nest.prefab (NestRenderer, túneles oscuros de Art/Pixel/TunelSombra
+    /// con sus variantes de borde, que multiplican el fondo) y las del plano (Art/Pixel/Tiles/Blueprint, generadas desde el arte de
+    /// Art/Pixel/Tiles y asignadas por el menú del modo Construcción) son 15 por juego, una por máscara,
     /// de 16 × 16 px a PPU 64 con filtro Point, así que cada una ocupa exactamente una casilla (0,25 u).
     /// Medir solo 0,25 u no basta: las piezas antiguas (80 px a PPU 320) también miden eso.
     /// </summary>
@@ -20,7 +21,8 @@ namespace Myrmutation.Tests
         private const string NestPrefab = "Assets/_Project/Prefabs/Nest.prefab";
         private const string TilesFolder = "Assets/_Project/Art/Pixel/Tiles";
         private const string BlueprintFolder = "Assets/_Project/Art/Pixel/Tiles/Blueprint";
-        private const string InteriorFolder = "Assets/_Project/Art/Pixel/Tiles/Interior";
+        private const string ShadowFolder = "Assets/_Project/Art/Pixel/TunelSombra";   // piezas, variantes e interiores de Nest.prefab
+        private const string MultiplyShader = "Myrmutation/SpriteMultiply";
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
 
         // ================= INTERIOR OSCURO (A17b) =================
@@ -57,6 +59,7 @@ namespace Myrmutation.Tests
             typeof(NestRenderer).GetField("nest", Private).SetValue(nestRenderer, grid);
             typeof(NestRenderer).GetField("tilemap", Private).SetValue(nestRenderer, tilemap);
             typeof(NestRenderer).GetField("pieces", Private).SetValue(nestRenderer, Sprites(so.FindProperty("pieces")));
+            typeof(NestRenderer).GetField("pieceVariants", Private).SetValue(nestRenderer, Sprites(so.FindProperty("pieceVariants")));
             typeof(NestRenderer).GetField("interiorPieces", Private).SetValue(nestRenderer, Sprites(so.FindProperty("interiorPieces")));
             typeof(NestRenderer).GetMethod("Awake", Private).Invoke(nestRenderer, null);
         }
@@ -79,6 +82,19 @@ namespace Myrmutation.Tests
             ((UnityEngine.Tilemaps.Tile)typeof(NestRenderer).GetMethod("TileAt", Private).Invoke(nestRenderer, new object[] { x, y })).sprite.name;
 
         private static int Variant(int x, int y) => (((x * 73856093) ^ (y * 19349663)) & 0x7fffffff) % 3;
+
+        private static string BorderName(string mask, int variant) => variant == 0 ? $"ms_{mask}" : $"ms_{mask}_v{variant}";
+
+        private static string Bits(int m) => System.Convert.ToString(m, 2).PadLeft(4, '0');
+
+        private static Sprite[] FolderSprites(string prefix) =>
+            AssetDatabase.FindAssets("t:Sprite", new[] { ShadowFolder })
+                .Select(g => AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(g)))
+                .Where(s => s.name.StartsWith(prefix)).ToArray();
+
+        private static Sprite[] PrefabSprites(string field) =>
+            Sprites(new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(NestPrefab).GetComponentInChildren<NestRenderer>(true))
+                .FindProperty(field));
 
         [Test]
         public void Profunda_BloqueAislado3x3_SoloLaCentral()
@@ -116,7 +132,7 @@ namespace Myrmutation.Tests
             Dig(20, 10, 2, 2);   // túnel de 2: piezas 1111 sin ninguna casilla profunda
             Assert.AreEqual($"ms_1111_d{depth}_{Variant(x, y)}", PieceAt(x, y));
             Assert.AreEqual("ms_1111", PieceAt(21, 11), "pieza 1111 sin esquinas profundas");
-            Assert.AreEqual("ms_1100", PieceAt(12, 10), "el borde no cambia");
+            Assert.AreEqual(BorderName("1100", Variant(12, 10)), PieceAt(12, 10), "el borde no cambia");
         }
 
         [Test]
@@ -135,10 +151,8 @@ namespace Myrmutation.Tests
         [Test]
         public void Interior_Hay45VariantesDe16x16_YElPrefabLasTiene()
         {
-            var sprites = AssetDatabase.FindAssets("t:Sprite", new[] { InteriorFolder })
-                .Select(g => AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-            var expected = Enumerable.Range(1, 15).SelectMany(m =>
-                Enumerable.Range(0, 3).Select(v => $"ms_1111_d{System.Convert.ToString(m, 2).PadLeft(4, '0')}_{v}")).ToArray();
+            var sprites = FolderSprites("ms_1111_d");
+            var expected = Enumerable.Range(1, 15).SelectMany(m => Enumerable.Range(0, 3).Select(v => $"ms_1111_d{Bits(m)}_{v}")).ToArray();
             CollectionAssert.AreEquivalent(expected, sprites.Select(s => s.name));
             foreach (var s in sprites)
             {
@@ -147,10 +161,82 @@ namespace Myrmutation.Tests
                 Assert.AreEqual(FilterMode.Point, s.texture.filterMode, $"{s.name}: filtro");
             }
 
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(NestPrefab).GetComponentInChildren<NestRenderer>(true);
-            var assigned = Sprites(new SerializedObject(prefab).FindProperty("interiorPieces"));
+            var assigned = PrefabSprites("interiorPieces");
             CollectionAssert.AllItemsAreNotNull(assigned, "Nest.prefab: interiorPieces sin referencias rotas");
             CollectionAssert.AreEquivalent(expected, assigned.Select(s => s.name), "Nest.prefab: las 45");
+            foreach (var s in assigned) StringAssert.StartsWith(ShadowFolder + "/", AssetDatabase.GetAssetPath(s), $"{s.name} de TunelSombra");
+        }
+
+        // ================= TÚNELES OSCUROS: VARIANTES DE BORDE Y MULTIPLICAR =================
+
+        [Test]
+        public void Variantes_Hay28De16x16_YElPrefabLasTiene()
+        {
+            var expected = Enumerable.Range(1, 14).SelectMany(m => new[] { $"ms_{Bits(m)}_v1", $"ms_{Bits(m)}_v2" }).ToArray();
+            var sprites = FolderSprites("ms_").Where(s => s.name.Length == 10 && s.name[7] == '_').ToArray();
+            CollectionAssert.AreEquivalent(expected, sprites.Select(s => s.name), "sin variantes de ms_1111");
+            foreach (var s in sprites)
+            {
+                Assert.AreEqual(new Vector2(16f, 16f), s.rect.size, $"{s.name}: 16 × 16 px");
+                Assert.AreEqual(PixelArt.PPU, s.pixelsPerUnit, 1e-4f, $"{s.name}: PPU");
+                Assert.AreEqual(FilterMode.Point, s.texture.filterMode, $"{s.name}: filtro");
+                Assert.AreEqual(Vector3.zero, s.bounds.center, $"{s.name}: centrada");
+            }
+            var assigned = PrefabSprites("pieceVariants");
+            CollectionAssert.AllItemsAreNotNull(assigned, "Nest.prefab: pieceVariants sin referencias rotas");
+            CollectionAssert.AreEquivalent(expected, assigned.Select(s => s.name), "Nest.prefab: las 28");
+            foreach (var s in assigned) StringAssert.StartsWith(ShadowFolder + "/", AssetDatabase.GetAssetPath(s), $"{s.name} de TunelSombra");
+        }
+
+        [Test]
+        public void TunelSombra_Hay88Piezas()
+        {
+            Assert.AreEqual(15 + 28 + 45, FolderSprites("ms_").Length);
+        }
+
+        [Test]
+        public void Tilemap_UsaElMaterialDeMultiplicar()
+        {
+            var renderer = AssetDatabase.LoadAssetAtPath<GameObject>(NestPrefab)
+                .GetComponentInChildren<UnityEngine.Tilemaps.TilemapRenderer>(true);
+            Assert.IsNotNull(renderer, "TilemapRenderer en Nest.prefab");
+            Assert.IsNotNull(renderer.sharedMaterial, "material");
+            Assert.AreEqual(MultiplyShader, renderer.sharedMaterial.shader.name);
+            Assert.IsTrue(renderer.sharedMaterial.shader.isSupported, "el shader compila");
+        }
+
+        // Túnel de 3 filas (y 10–12): las piezas de la fila 10 son bordes 1100 (las dos de abajo, tierra).
+        [Test]
+        public void Variante_BordeFijoAlRepintar()
+        {
+            BuildWorld();
+            Dig(10, 10, 11, 3);
+            typeof(NestRenderer).GetMethod("OnEnable", Private).Invoke(nestRenderer, null);
+            typeof(NestRenderer).GetMethod("Start", Private).Invoke(nestRenderer, null);
+            try
+            {
+                var names = Enumerable.Range(11, 9).Select(x => tilemap.GetSprite(new Vector3Int(x, 10, 0)).name).ToArray();
+                CollectionAssert.AreEqual(Enumerable.Range(11, 9).Select(x => BorderName("1100", Variant(x, 10))), names, "variante por posición");
+                Assert.GreaterOrEqual(names.Distinct().Count(), 2, "en 9 piezas, al menos 2 variantes");
+                grid.Set(new Vector2Int(15, 13), CellType.Dug);   // repinta alrededor sin cambiar la fila 10
+                grid.Set(new Vector2Int(15, 13), CellType.Solid);
+                CollectionAssert.AreEqual(names, Enumerable.Range(11, 9).Select(x => tilemap.GetSprite(new Vector3Int(x, 10, 0)).name), "tras repintar");
+            }
+            finally { typeof(NestRenderer).GetMethod("OnDisable", Private).Invoke(nestRenderer, null); }
+        }
+
+        [Test]
+        public void Variante_QueFaltaCaeALa0()
+        {
+            BuildWorld();
+            var variants = (Sprite[])typeof(NestRenderer).GetField("pieceVariants", Private).GetValue(nestRenderer);
+            typeof(NestRenderer).GetField("pieceVariants", Private).SetValue(nestRenderer, variants.Where(s => s.name != "ms_1100_v2").ToArray());
+            typeof(NestRenderer).GetMethod("Awake", Private).Invoke(nestRenderer, null);
+            Dig(10, 10, 32, 3);
+            int x2 = Enumerable.Range(11, 30).First(x => Variant(x, 10) == 2);
+            int x1 = Enumerable.Range(11, 30).First(x => Variant(x, 10) == 1);
+            Assert.AreEqual("ms_1100", PieceAt(x2, 10), "sin _v2, la base");
+            Assert.AreEqual("ms_1100_v1", PieceAt(x1, 10), "la _v1 sigue");
         }
 
         // Al cavar (15, 12), (14, 11) pasa a profunda: la pieza (14, 11), con una esquina a 2 casillas de lo cavado
@@ -189,7 +275,7 @@ namespace Myrmutation.Tests
                 .Select(i => list.GetArrayElementAtIndex(i).objectReferenceValue as Sprite).ToArray();
             CheckSet(pieces, "", nest.CellSize);
             foreach (var s in pieces)
-                StringAssert.StartsWith(TilesFolder + "/", AssetDatabase.GetAssetPath(s), $"{s.name} sale del kit");
+                StringAssert.StartsWith(ShadowFolder + "/", AssetDatabase.GetAssetPath(s), $"{s.name} sale de TunelSombra");
         }
 
         [TestCase("_bp")]

@@ -5,6 +5,7 @@ using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Economy;
 using Myrmutation.Expedition;
+using Myrmutation.Genetics;
 using UnityEngine;
 
 namespace Myrmutation.Invaders
@@ -38,6 +39,8 @@ namespace Myrmutation.Invaders
         [SerializeField] private int minDaysBetween = 3;
         [Tooltip("Segundos de juego entre el aviso y la entrada de las arañas")]
         [SerializeField] private float warningSeconds = 10f;
+        [Tooltip("Segundos extra de aviso si la colonia tiene una hormiga con el gen Antenas-radar (C12)")]
+        [SerializeField] private float radarBonusSeconds = 10f;
 
         [Header("Cuántas")]
         [SerializeField] private int minSpiders = 2;
@@ -158,10 +161,12 @@ namespace Myrmutation.Invaders
             toSpawn = Random.Range(Mathf.Max(1, minSpiders), Mathf.Max(minSpiders, maxSpiders) + 1);
             focus.position = EntryPoint();
 
-            if (withWarning && warningSeconds > 0f)
+            // Antenas-radar (C12): si alguna hormiga de la colonia lo tiene, el aviso llega antes.
+            float warning = warningSeconds + (GeneQuery.ColonyHasTag(GeneQuery.RadarTag) ? radarBonusSeconds : 0f);
+            if (withWarning && warning > 0f)
             {
-                warningTimer = warningSeconds;
-                Log(LogCategory.Aviso, $"¡Arañas en la superficie! Entran en el nido en {warningSeconds:0} s", focus);
+                warningTimer = warning;
+                Log(LogCategory.Aviso, $"¡Arañas en la superficie! Entran en el nido en {warning:0} s", focus);
                 Play(warningSound);
             }
             else

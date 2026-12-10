@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2477d05c53ed242beb4cafe4dde34f, type: 3}
+  m_Name: Gene_AguijonVenenoso
+  m_EditorClassIdentifier: 
+  id: aguijon_venenoso
+  displayName: "Aguij\xF3n venenoso"
+  description: "Un aguij\xF3n de hormiga de fuego: tras cada forcejeo, el rival pierde 1 de vida por segundo durante 5 s, aunque ella huya."
+  shortEffect: "Veneno: 1 de vida por segundo durante 5 s"
+  origin: "Presa: hormiga de fuego (Solenopsis)"
+  icon: {fileID: 21300000, guid: 08e2f924920c46439bc4ce5c69ab45fc, type: 3}
+  isFlaw: 0
+  slot: 4
+  bodyPart: {fileID: 21300000, guid: 8b6008138cb34ce5a000e91411e41296, type: 3}
+  legFrames: []
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  modifiers: []
+  behaviorTag: Aguijon

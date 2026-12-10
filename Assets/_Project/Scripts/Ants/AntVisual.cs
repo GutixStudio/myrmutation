@@ -31,14 +31,14 @@ namespace Myrmutation.Ants
     /// API para genes (C10): SetPart(slot, sprite) cambia una pieza; SetPalette / ClearPalette fijan la paleta.
     /// Además escucha AntMutated y aplica sola las piezas (GeneData.bodyPart) y las taras de sus genes.
     ///
-    /// Escala: PixelsPerUnit = PixelArt.PPU (64 px = 1 u, 16 px por casilla): la obrera mide 0,5 × 0,3125 u.
+    /// Escala: PixelsPerUnit. Hasta que A13 fije el contrato de escala, 32 px = 1 unidad (la obrera mide ~1 u).
     /// Las piezas se importan a ese mismo valor; si cambia, hay que cambiar los dos.
     /// </summary>
     [DisallowMultipleComponent]
     public class AntVisual : MonoBehaviour
     {
-        /// <summary>Píxeles por unidad de las piezas: la escala única del pixel art (PixelArt.PPU).</summary>
-        public const float PixelsPerUnit = PixelArt.PPU;
+        /// <summary>Píxeles por unidad de las piezas (pendiente de A13: contrato de escala).</summary>
+        public const float PixelsPerUnit = 32f;
 
         /// <summary>Los 4 grises de referencia con los que se dibujan las piezas (oscuro → claro).</summary>
         public static readonly Color32[] KeyTones =
@@ -107,13 +107,13 @@ namespace Myrmutation.Ants
 
         [Header("Colocación")]
         [Tooltip("Altura (u) del borde inferior del lienzo respecto al punto de la hormiga: los pies quedan en el suelo del túnel")]
-        [SerializeField] private float groundOffset = -0.175f;
+        [SerializeField] private float groundOffset = -0.19f;
         [Tooltip("Mantiene el tamaño en píxeles aunque la raíz de la hormiga esté escalada (la reina de las escenas está a 1,5)")]
         [SerializeField] private bool keepPixelSize = true;
 
         [Header("Animación")]
         [Tooltip("Distancia (u) que recorre por cada fotograma de patas")]
-        [SerializeField] private float strideLength = 0.045f;
+        [SerializeField] private float strideLength = 0.09f;
         [Tooltip("Con el gen de behaviorTag PatasCortas, el paso mide esto por la longitud normal (se nota como saltitos)")]
         [Range(0.2f, 1f)][SerializeField] private float shortStepFactor = 0.6f;
         [Tooltip("Cambios por segundo del balanceo al trabajar")]
@@ -130,6 +130,7 @@ namespace Myrmutation.Ants
         private Transform layersRoot;
         private readonly SpriteRenderer[] renderers = new SpriteRenderer[LayerCount];
         private readonly Sprite[] partOverride = new Sprite[LayerCount];
+        private readonly Color[] layerTint = new Color[LayerCount];   // tinte de la capa de un gen sin pieza (alfa 0 = sin tinte)
         private Sprite[] legFrames = new Sprite[5];
         private Sprite[] geneLegFrames;   // fotogramas de patas de un gen (GeneData.legFrames), si lo hay
         private float stepFactor = 1f;
@@ -245,7 +246,7 @@ namespace Myrmutation.Ants
 
         private void ApplyGenes()
         {
-            for (int i = 0; i < LayerCount; i++) partOverride[i] = null;
+            for (int i = 0; i < LayerCount; i++) { partOverride[i] = null; layerTint[i] = default; }
             geneLegFrames = null;
             stepFactor = 1f;
             if (ant == null || ant.Genes == null) return;
@@ -253,6 +254,14 @@ namespace Myrmutation.Ants
             {
                 if (g == null) continue;
                 if (g.behaviorTag == ShortStepTag) stepFactor = shortStepFactor;
+
+                // Un gen que no es tara, con tinte y sin pieza (Glándula ácida, Antenas-radar), colorea la capa de su hueco.
+                if (!g.isFlaw && g.bodyPart == null && g.tint != Color.white
+                    && g.slot != BodySlot.None && g.slot != BodySlot.Legs)
+                {
+                    int tintLayer = SlotToLayer(g.slot);
+                    if (tintLayer >= 0) layerTint[tintLayer] = g.tint;
+                }
 
                 if (g.slot == BodySlot.Legs)
                 {
@@ -296,6 +305,9 @@ namespace Myrmutation.Ants
             Set(Layer.Antenna, set.antenna, palette);
             legFrame = -1;   // que Animate vuelva a poner las patas
             renderers[(int)Layer.Legs].sprite = legFrames[4] != null ? legFrames[4] : legFrames[0];
+
+            for (int i = 0; i < LayerCount; i++)
+                if (renderers[i] != null) renderers[i].color = layerTint[i].a > 0f ? layerTint[i] : Color.white;
         }
 
         private void Set(Layer layer, Sprite basePart, Color[] palette)

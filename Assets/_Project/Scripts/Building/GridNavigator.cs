@@ -40,6 +40,10 @@ namespace Myrmutation.Building
         [Tooltip("Distancia mínima entre puntos de la ruta, en unidades (como arriveDistance del actuador). Los tramos más cortos giran a la hormiga al azar")]
         [SerializeField] private float minPointSpacing = 0.05f;
 
+        [Header("Suelo de las salas")]
+        [Tooltip("Casillas desde la puerta en las que sube el suelo de una sala terminada hasta RoomData.floorOffsetPx (rampa lineal)")]
+        [SerializeField] private int rampCells = 2;
+
         [Header("Búsqueda")]
         [Tooltip("Rutas guardadas como máximo; al llegar al límite se vacía la caché")]
         [SerializeField] private int maxCachedPaths = 256;
@@ -57,6 +61,7 @@ namespace Myrmutation.Building
         [SerializeField] private Vector2Int reachRootCell = new Vector2Int(46, 40);
 
         private const float DiagonalCost = 1.41421356f;
+        private const int RoomFloorRowsUp = 3;   // filas que se mira hacia abajo, dentro de una sala, buscando su nodo de suelo subido
         private static readonly int[] DirX = { 1, -1, 0, 0, 1, 1, -1, -1 };
         private static readonly int[] DirY = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
@@ -64,6 +69,8 @@ namespace Myrmutation.Building
         private bool[] isNode;
         // Huellas de las salas en plano (las marca DigPlanner): por dentro se navega como en una sala terminada.
         private bool[] roomPlan;
+        // Altura (u) que sube el suelo en cada nodo de la fila de suelo de una sala terminada (SetRoomFloorLift); 0 en el resto.
+        private float[] floorLift;
 
         // A*: arrays del tamaño de la rejilla reservados una vez. 'generation' sube en cada búsqueda
         // y marca qué entradas son de la búsqueda actual, así que nunca hay que limpiarlos.
@@ -173,6 +180,9 @@ namespace Myrmutation.Building
             Vector2Int c = grid.WorldToCell(world + Vector3.up * lowerAmount);
             c.x = Mathf.Clamp(c.x, 0, width - 1);
             c.y = Mathf.Clamp(c.y, 0, height - 1);
+            // El suelo de una sala terminada puede estar subido hasta casi 3 filas por encima de su nodo: es el de debajo.
+            for (int k = 0; k <= RoomFloorRowsUp && grid.Get(new Vector2Int(c.x, c.y - k)) == CellType.Room; k++)
+                if (floorLift[(c.y - k) * width + c.x] > 0f && isNode[(c.y - k) * width + c.x]) { node = new Vector2Int(c.x, c.y - k); return true; }
 
             int bestD = int.MaxValue;
             for (int r = 0; r <= nearestMaxRadius; r++)
@@ -200,8 +210,12 @@ namespace Myrmutation.Building
         public bool IsNode(Vector2Int cell) =>
             EnsureBuilt() && InGrid(cell.x, cell.y) && isNode[cell.y * width + cell.x];
 
-        /// <summary>Punto donde acaba toda ruta que llega a este nodo: su centro (NodeCenter) bajado lowerAmount.</summary>
-        public Vector3 GroundPoint(Vector2Int node) => NodeCenter(node) + Vector3.down * lowerAmount;
+        /// <summary>
+        /// Punto donde acaba toda ruta que llega a este nodo: su centro (NodeCenter) bajado lowerAmount y, en una sala terminada,
+        /// subido hasta su suelo dibujado (SetRoomFloorLift).
+        /// </summary>
+        public Vector3 GroundPoint(Vector2Int node) =>
+            NodeCenter(node) + Vector3.down * lowerAmount + Vector3.up * (EnsureBuilt() && InGrid(node.x, node.y) ? floorLift[Index(node)] : 0f);
 
         /// <summary>Nodo de la línea de la superficie en la columna x (sobre la hierba o el montículo).</summary>
         public Vector2Int SurfaceNode(int x) => new Vector2Int(x, grid.TerrainRows + grid.MoundHeight(x) + grassCenterOffset);
@@ -258,6 +272,7 @@ namespace Myrmutation.Building
             int n = width * height;
             isNode = new bool[n];
             roomPlan = new bool[n];
+            floorLift = new float[n];
             g = new float[n];
             f = new float[n];
             parent = new int[n];
@@ -302,6 +317,35 @@ namespace Myrmutation.Building
             for (int y = rect.yMin - 1; y <= rect.yMax + 2; y++)
                 for (int x = rect.xMin - 1; x <= rect.xMax; x++)
                     if (InGrid(x, y)) isNode[y * width + x] = ComputeIsNode(x, y);
+        }
+
+        /// <summary>
+        /// Sube el suelo de una sala terminada (su fila de nodos, la 2.ª desde abajo) 'lift' unidades: hasta su suelo dibujado
+        /// (RoomData.floorOffsetPx). Las columnas de puerta (la primera y la última) se quedan a la altura de los túneles y la
+        /// subida se reparte en rampCells casillas desde cada puerta. Las rutas que ya estaban guardadas dejan de valer.
+        /// </summary>
+        public void SetRoomFloorLift(RectInt rect, float lift)
+        {
+            if (!EnsureBuilt()) return;
+            int y = rect.yMin + 1, ramp = Mathf.Max(1, rampCells);
+            if (y >= height) return;
+            for (int x = Mathf.Max(rect.xMin, 0); x < Mathf.Min(rect.xMax, width); x++)
+            {
+                int fromDoor = Mathf.Min(x - rect.xMin, rect.xMax - 1 - x);
+                floorLift[y * width + x] = lift * Mathf.Clamp01(fromDoor / (float)ramp);
+            }
+            cache.Clear();
+        }
+
+        // Altura del suelo en la x de un punto de la fila 'row': lineal entre los centros de las dos casillas que lo rodean.
+        private float LiftAt(float worldX, int row)
+        {
+            if (row < 0 || row >= height) return 0f;
+            float fx = (worldX - grid.CellToWorld(new Vector2Int(0, row)).x) / grid.CellSize;
+            int x0 = Mathf.FloorToInt(fx);
+            float a = x0 >= 0 && x0 < width ? floorLift[row * width + x0] : 0f;
+            float b = x0 + 1 >= 0 && x0 + 1 < width ? floorLift[row * width + x0 + 1] : 0f;
+            return Mathf.Lerp(a, b, fx - x0);
         }
 
         // Casilla de una sala, terminada (Room) o en plano.
@@ -492,6 +536,7 @@ namespace Myrmutation.Building
             for (int i = 0; i < chaikinPasses; i++) Chaikin(result);
             if (stage == PathStage.Smoothed) return true;
             LowerToFloor(result);
+            RaiseToRoomFloor(result);
             RemoveClosePoints(result);
             return true;
         }
@@ -504,7 +549,10 @@ namespace Myrmutation.Building
             while (anchor < last)
             {
                 int next = anchor + 1;
-                while (next < last && LineClear(cellPath[anchor], cellPath[next + 1])) next++;
+                // Sin pasar por encima de un cambio de altura del suelo (rampa de una sala): si no, la recta de la puerta al
+                // destino cruzaría la sala en diagonal en vez de subir la rampa y seguir por el suelo.
+                while (next < last && LineClear(cellPath[anchor], cellPath[next + 1])
+                       && floorLift[cellPath[next + 1]] == floorLift[cellPath[anchor]]) next++;
                 result.Add(CellCenter(cellPath[next]));
                 anchor = next;
             }
@@ -575,6 +623,20 @@ namespace Myrmutation.Building
             CopyTempTo(points);
         }
 
+        /// <summary>
+        /// Sube cada punto al suelo de la sala en su x (LiftAt de la fila de su nodo): rampa lineal desde la puerta y llano dentro.
+        /// Se hace después de bajar la ruta, así que el último punto queda en GroundPoint del nodo destino.
+        /// </summary>
+        private void RaiseToRoomFloor(List<Vector3> points)
+        {
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector3 p = points[i];
+                int row = grid.WorldToCell(p + Vector3.up * lowerAmount).y;
+                points[i] = p + Vector3.up * LiftAt(p.x, row);
+            }
+        }
+
         /// <summary>Quita los puntos a menos de minPointSpacing del anterior. Conserva el primero y el último.</summary>
         private void RemoveClosePoints(List<Vector3> points)
         {
@@ -605,20 +667,34 @@ namespace Myrmutation.Building
 
         /// <summary>
         /// La hormiga en 'world' está dentro de una sala, terminada o en plano (a la altura de la sonda), pero no en su
-        /// fila de nodos (la 2.ª desde abajo, donde acaban todas las rutas de la sala). 'floor' es el GroundPoint de ese
-        /// nodo en su columna (o del nodo más cercano, si en una sala en obras aún no está vaciado), con la z de 'world'.
+        /// fila de nodos (la 2.ª desde abajo, donde acaban todas las rutas de la sala) o, si su suelo está subido (SetRoomFloorLift),
+        /// a más de media casilla de su altura. 'floor' es el suelo en su x (GroundPoint de ese nodo, con la rampa de las puertas)
+        /// o el GroundPoint del nodo más cercano, si en una sala en obras aún no está vaciado, con la z de 'world'.
         /// </summary>
         public bool OffRoomFloor(Vector3 world, out Vector3 floor)
         {
             floor = world;
             if (!EnsureBuilt()) return false;
             Vector2Int c = grid.WorldToCell(world + Vector3.up * stuckProbeHeight);
-            if (!InRoom(c.x, c.y) || isNode[c.y * width + c.x]) return false;
+            if (!InRoom(c.x, c.y)) return false;
+            int probeRow = c.y;
 
             while (InRoom(c.x, c.y - 1)) c.y--;
             // En una sala terminada toda la fila de encima de la inferior es nodo: el más cercano en x es el de su columna.
             var node = new Vector2Int(c.x, c.y + 1);
-            if (!isNode[Index(node)] && !Nearest(world, out node)) return false;
+            if (isNode[Index(node)])
+            {
+                // El suelo en su x (con la rampa de las puertas), que puede estar subido por encima de la fila del nodo.
+                float lift = LiftAt(world.x, node.y);
+                floor = GroundPoint(node);
+                floor.y += lift - floorLift[Index(node)];
+                floor.z = world.z;
+                // Sin suelo subido, como siempre: fuera del suelo es fuera de su fila. Con él, lejos de su altura (p. ej. las
+                // que se quedaron a la altura de antes al terminar la sala).
+                if (lift <= 0f) return probeRow != node.y;
+                return Mathf.Abs(world.y - floor.y) > grid.CellSize * 0.5f;
+            }
+            if (probeRow == node.y || !Nearest(world, out node)) return false;
             floor = GroundPoint(node);
             floor.z = world.z;
             return true;

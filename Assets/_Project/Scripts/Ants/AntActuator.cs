@@ -50,8 +50,10 @@ namespace Myrmutation.Ants
         [SerializeField] private float digNodAngle = 14f;
 
         [Header("Orientación")]
-        [Tooltip("Gira el cuerpo para ir paralela al túnel (en cuestas y túneles verticales)")]
+        [Tooltip("Gira el cuerpo para ir paralela al túnel, solo en los pozos verticales (regla del pixel art: en cuestas, rampas y diagonales va recta)")]
         [SerializeField] private bool alignToPath = true;
+        [Tooltip("Grados que un tramo puede separarse de la vertical para contar como pozo y girar el cuerpo; más inclinado, recta")]
+        [SerializeField] private float verticalShaftDeg = 15f;
         [Tooltip("Grados por segundo al girar (más alto = giro más brusco)")]
         [SerializeField] private float turnSpeed = 540f;
         [Tooltip("Al pararse vuelve a ponerse horizontal (suelo de las salas)")]
@@ -308,9 +310,8 @@ namespace Myrmutation.Ants
         }
 
         /// <summary>
-        /// Orienta a la hormiga hacia donde va: la voltea a izquierda/derecha y fija el giro
-        /// para que el cuerpo vaya paralelo al tramo de túnel (las paredes son paralelas al tramo).
-        /// En tramos verticales mantiene el lado al que miraba.
+        /// Orienta a la hormiga hacia donde va: la voltea a izquierda/derecha y, solo en los pozos verticales, la gira para
+        /// que el cuerpo vaya paralelo al pozo (en tramos verticales mantiene el lado al que miraba). En el resto, recta.
         /// </summary>
         private void Face(Vector3 dir)
         {
@@ -320,6 +321,9 @@ namespace Myrmutation.Ants
 
             if (!alignToPath) { targetAngle = 0f; return; }
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;   // 0 = derecha, 90 = arriba
+            // Regla del pixel art: recta salvo en los pozos verticales, y en ellos a 90° justos.
+            if (Mathf.Abs(Mathf.DeltaAngle(Mathf.Abs(angle), 90f)) > verticalShaftDeg) { targetAngle = 0f; return; }
+            angle = Mathf.Sign(dir.y) * 90f;
             // Volteada (mirando a la izquierda) su "delante" es -X: se resta media vuelta.
             targetAngle = Mathf.DeltaAngle(0f, FacingRight ? angle : angle - 180f);
         }

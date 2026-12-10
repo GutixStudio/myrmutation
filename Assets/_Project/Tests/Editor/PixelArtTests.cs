@@ -256,7 +256,8 @@ namespace Myrmutation.Tests
                 Call(grid, "Awake");
                 var nav = go.AddComponent<GridNavigator>();
                 Call(nav, "OnEnable");
-                // Túnel: sala en obras, suelo excavado en la fila 6 y nodos en la 7. Sala: la misma huella ya construida.
+                // Túnel: sala en obras, suelo excavado en la fila 6 y nodos en la 7. Sala: la misma huella ya construida, sin suelo
+                // dibujado subido (como la Sala Real; la cueva, con floorOffsetPx, en RoomCaveTests).
                 foreach (var c in new RectInt(3, 6, 27, 6).allPositionsWithin) grid.Set(c, CellType.Dug);
                 if (where == Floor.Room) foreach (var c in new RectInt(6, 6, 21, 12).allPositionsWithin) grid.Set(c, CellType.Room);
                 else nav.SetRoomPlan(new RectInt(6, 6, 21, 12), true);

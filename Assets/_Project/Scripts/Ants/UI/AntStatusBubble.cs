@@ -81,7 +81,7 @@ namespace Myrmutation.Ants
         [SerializeField] private float diameter = 0.225f;
         [Tooltip("Nivel de zoom (1–4) en el que la burbuja mide 'diameter'. Con otro nivel se escala para verse igual en pantalla")]
         [Range(1, 4)] [SerializeField] private int referenceZoomLevel = 2;
-        [Tooltip("Altura sobre el centro de la hormiga donde empieza la burbuja (unidades del mundo, no se escala)")]
+        [Tooltip("Sin AntVisual: altura sobre el punto de la hormiga donde empieza la burbuja (u, no se escala). Con AntVisual, el borde de arriba de su dibujo (Top)")]
         [SerializeField] private float headHeight = 0.15f;
         [Tooltip("Orden de dibujado (las hormigas usan 10-60)")]
         [SerializeField] private int sortingOrder = 200;
@@ -127,6 +127,7 @@ namespace Myrmutation.Ants
         private IAntBrain brain;
         private IAntNeeds needs;
         private AntActuator actuator;
+        private AntVisual layered;
         private Camera cam;
 
         private GameObject root;
@@ -147,6 +148,7 @@ namespace Myrmutation.Ants
             brain = GetComponent<IAntBrain>();
             needs = GetComponent<IAntNeeds>();
             actuator = GetComponent<AntActuator>();
+            layered = GetComponent<AntVisual>();
             if (visual == null) visual = transform.Find("Visual");
             BuildActionMap();
             CreateBubble();
@@ -317,7 +319,7 @@ namespace Myrmutation.Ants
 
             // Sobre la cabeza: la base de la burbuja queda en headHeight, crezca lo que crezca.
             Vector3 anchor = visual != null ? visual.position : transform.position;
-            anchor.y = transform.position.y + headHeight + scale * 0.5f;
+            anchor.y = transform.position.y + (layered != null ? layered.Top : headHeight) + scale * 0.5f;
             anchor.z = transform.position.z;
 
             root.transform.position = anchor;

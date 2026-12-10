@@ -1,0 +1,169 @@
+{
+ "canvas": [
+  50,
+  27
+ ],
+ "pivot": "abajo al centro",
+ "mira": "izquierda",
+ "orden_de_dibujo_de_atras_adelante": [
+  "patas_fondo",
+  "obrera_abdomen",
+  "obrera_torax_2",
+  "obrera_torax_1",
+  "obrera_cabeza_media",
+  "obrera_mandibula_media",
+  "obrera_antenas",
+  "patas"
+ ],
+ "fotogramas": [
+  {
+   "fotograma": 1,
+   "patas": "obrera_patas_1",
+   "patas_fondo": "obrera_patas_fondo_1",
+   "desplazamiento_px (dx, dy hacia abajo)": {
+    "obrera_abdomen": [
+     0,
+     0
+    ],
+    "obrera_torax_2": [
+     0,
+     0
+    ],
+    "obrera_torax_1": [
+     0,
+     0
+    ],
+    "obrera_cabeza_media": [
+     0,
+     0
+    ],
+    "obrera_mandibula_media": [
+     0,
+     0
+    ],
+    "obrera_antenas": [
+     0,
+     0
+    ]
+   },
+   "origen_naroa": {
+    "patas": "Patas4",
+    "patas_fondo": "PatasFondo4"
+   }
+  },
+  {
+   "fotograma": 2,
+   "patas": "obrera_patas_2",
+   "patas_fondo": "obrera_patas_fondo_2",
+   "desplazamiento_px (dx, dy hacia abajo)": {
+    "obrera_abdomen": [
+     0,
+     0
+    ],
+    "obrera_torax_2": [
+     0,
+     1
+    ],
+    "obrera_torax_1": [
+     0,
+     1
+    ],
+    "obrera_cabeza_media": [
+     0,
+     1
+    ],
+    "obrera_mandibula_media": [
+     0,
+     1
+    ],
+    "obrera_antenas": [
+     0,
+     1
+    ]
+   },
+   "origen_naroa": {
+    "patas": "Patas3",
+    "patas_fondo": "PatasFondo3"
+   }
+  },
+  {
+   "fotograma": 3,
+   "patas": "obrera_patas_3",
+   "patas_fondo": "obrera_patas_fondo_3",
+   "desplazamiento_px (dx, dy hacia abajo)": {
+    "obrera_abdomen": [
+     0,
+     0
+    ],
+    "obrera_torax_2": [
+     0,
+     0
+    ],
+    "obrera_torax_1": [
+     0,
+     0
+    ],
+    "obrera_cabeza_media": [
+     0,
+     1
+    ],
+    "obrera_mandibula_media": [
+     0,
+     1
+    ],
+    "obrera_antenas": [
+     0,
+     1
+    ]
+   },
+   "origen_naroa": {
+    "patas": "Patas2",
+    "patas_fondo": "PatasFondo2"
+   }
+  },
+  {
+   "fotograma": 4,
+   "patas": "obrera_patas_4",
+   "patas_fondo": "obrera_patas_fondo_4",
+   "desplazamiento_px (dx, dy hacia abajo)": {
+    "obrera_abdomen": [
+     0,
+     -1
+    ],
+    "obrera_torax_2": [
+     0,
+     0
+    ],
+    "obrera_torax_1": [
+     0,
+     -2
+    ],
+    "obrera_cabeza_media": [
+     0,
+     -1
+    ],
+    "obrera_mandibula_media": [
+     0,
+     -1
+    ],
+    "obrera_antenas": [
+     0,
+     -1
+    ]
+   },
+   "origen_naroa": {
+    "patas": "Patas1",
+    "patas_fondo": "PatasFondo1"
+   }
+  }
+ ],
+ "accesorios": [
+  {
+   "capa": "obrera_casco",
+   "sigue_a": "obrera_cabeza_media",
+   "dibujar": "encima de todo menos las patas delanteras",
+   "visible_cuando": "la obrera está excavando (AntAction.Digging); se quita al terminar",
+   "nota": "colocado en la pose del fotograma 1; en cada fotograma se mueve igual que la cabeza"
+  }
+ ]
+}

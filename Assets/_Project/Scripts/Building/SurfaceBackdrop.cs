@@ -18,7 +18,7 @@ namespace Myrmutation.Building
         [SerializeField] private Sprite night;
         [Tooltip("Píxeles que el arte sobresale por la izquierda del mapa (la boca, px 725–772, cae en las columnas del cráter)")]
         [SerializeField] private int leftOverhangPx = 5;
-        [Tooltip("Orden de dibujo del día; el atardecer va en +1 y la noche en +2. Entre el fondo de NestRenderer (-14) y el Tilemap (-10)")]
+        [Tooltip("Orden de dibujo del día; el atardecer va en +1 y la noche en +2. Encima del fondo del subsuelo (UndergroundBackdrop, −15/−14, o el de NestRenderer, −14) y debajo del Tilemap (−10)")]
         [SerializeField] private int sortingOrder = -13;
 
         [Header("Ciclo (fracción del día, GameManager.DayProgress)")]

@@ -107,6 +107,9 @@ namespace Myrmutation.Ants
         public bool HasNoPath { get; private set; }
         public bool IsWounded => injury != null && injury.IsWounded;
 
+        /// <summary>Tiene un bloque de excavación reservado (desde TryClaim hasta soltarlo). Avisa con StateChanged.</summary>
+        public bool HasDigJob => digJob != null;
+
         public event Action<BrainGoal, BrainStep> StateChanged;
 
         // ================= CICLO =================
@@ -420,6 +423,7 @@ namespace Myrmutation.Ants
             var dig = Digging.Current;
             if (dig == null || !dig.TryClaim(ant, out var job)) return false;
             digJob = job;
+            StateChanged?.Invoke(Goal, Step);   // casco de AntVisual
             return true;
         }
 
@@ -429,6 +433,7 @@ namespace Myrmutation.Ants
             if (digJob == null) return;
             digJob.Release(ant);
             digJob = null;
+            StateChanged?.Invoke(Goal, Step);
         }
 
         private float Strength => ant.Stats.strength > 0f ? ant.Stats.strength : fallbackStrength;

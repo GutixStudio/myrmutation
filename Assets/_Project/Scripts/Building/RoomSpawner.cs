@@ -70,6 +70,8 @@ namespace Myrmutation.Building
         {
             float cs = grid.CellSize;
             Vector3 corner = grid.CellToWorld(origin) - new Vector3(cs, cs, 0f) * 0.5f;
+            // Primero el suelo dibujado (rampa desde las puertas): el WorkPoint y todo lo que sale de él ya van a esa altura.
+            navigator.SetRoomFloorLift(new RectInt(origin, data.footprint), data.floorOffsetPx / (float)PixelArt.PPU);
             // Las rutas acaban en la fila de nodos de la sala (la 2.ª desde abajo), un poco bajadas: ahí andan y trabajan.
             Vector3 floor = navigator.GroundPoint(new Vector2Int(origin.x + data.footprint.x / 2, origin.y + 1));
 

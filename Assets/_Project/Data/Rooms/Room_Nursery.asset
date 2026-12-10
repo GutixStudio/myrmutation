@@ -16,10 +16,11 @@ MonoBehaviour:
   displayName: "Guarder\xEDa"
   description: "Aqu\xED los huevos se convierten en larvas y pupas. Seg\xFAn c\xF3mo
     las alimentes, nacer\xE1n Menores, Medias o Mayores."
-  sprite: {fileID: -5961869380073128628, guid: eeecbf4415b64f843b1187b5c7c6965e, type: 3}
+  sprite: {fileID: 21300000, guid: 3137ad6c0f5f1b445bdfef4fa09cb274, type: 3}
   icon: {fileID: 0}
   buildable: 1
   workCost: 30
   footprint: {x: 21, y: 12}
+  floorOffsetPx: 0
   prefab: {fileID: 5111514737981938095, guid: 295e8dc26f4258f4eae7d044bed62a80, type: 3}
   workerCapacity: 4

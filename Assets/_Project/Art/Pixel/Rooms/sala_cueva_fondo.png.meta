@@ -147,7 +147,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      sala_cueva_fondo_0: -679260675129355013
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -32,6 +32,11 @@ namespace Myrmutation.Building
         [Tooltip("Orden de dibujo del fondo; tiene que quedar por debajo de SurfaceBackdrop y del Tilemap")]
         [SerializeField] private int backgroundSortingOrder = -14;
 
+        [Header("Puertas de las salas")]
+        [Tooltip("Casillas de la sala, hacia dentro desde cada puerta con túnel, que se dibujan como túnel (debajo del arte de la sala, " +
+                 "que lo tapa donde es opaco): sin franja de tierra entre el túnel y la boca de la cueva. Solo dibujo, no navegación")]
+        [SerializeField] private int doorTunnelCells = 1;
+
         [Header("Montículo")]
         [Tooltip("Arte del montículo con su cráter (nest_mound, F11): se estira al ancho de sus casillas, con la base sobre el terreno " +
                  "y centrado en el cráter. Vacío: placeholder generado con el color de la tierra")]
@@ -132,12 +137,14 @@ namespace Myrmutation.Building
             if (moundTexture != null) Destroy(moundTexture);
         }
 
-        // Se repintan las piezas con alguna esquina a 2 casillas o menos: la casilla cambia el hueco de las 4 piezas que la
-        // tocan, el de las puertas de sala vecinas (ver IsHollow) y la profundidad de sus 8 vecinas (ver IsDeep).
+        // Se repintan las piezas con alguna esquina a 2 casillas o menos (más doorTunnelCells en horizontal): la casilla cambia el
+        // hueco de las 4 piezas que la tocan, el de las puertas de sala vecinas y las casillas de dentro junto a ellas (ver
+        // IsHollow) y la profundidad de sus 8 vecinas (ver IsDeep).
         private void OnCellChanged(Vector2Int c)
         {
+            int rx = 2 + Mathf.Max(0, doorTunnelCells);
             for (int dy = -2; dy <= 3; dy++)
-                for (int dx = -2; dx <= 3; dx++)
+                for (int dx = -rx; dx <= rx + 1; dx++)
                     tilemap.SetTile(new Vector3Int(c.x + dx, c.y + dy, 0), TileAt(c.x + dx, c.y + dy));
         }
 
@@ -170,13 +177,27 @@ namespace Myrmutation.Building
             nest.Get(new Vector2Int(x, y)) == CellType.Surface && nest.Get(new Vector2Int(x, y - 1)) == CellType.Dug;
 
         // Para el dibujo la superficie cuenta como cerrada: si no, se pintaría túnel sobre el cielo. Las salas las dibuja su
-        // prefab (§3); de ellas solo es hueco la casilla de puerta con túnel al lado, para que el túnel llegue hasta la sala.
-        // Por el anillo de pared, una casilla Room con Dug en horizontal solo puede ser de puerta.
+        // prefab (§3); de ellas solo es hueca la casilla de puerta con túnel al lado y las doorTunnelCells de dentro junto a
+        // ella: el túnel sigue por debajo del arte de la sala hasta la boca de la cueva, sin franja de tierra en medio.
+        // Por el anillo de pared, una casilla Room con Dug en horizontal solo puede ser de puerta (las 3 filas de abajo).
+        // Solo es el dibujo: la casilla sigue siendo Room y la navegación no cambia.
         private bool IsHollow(int x, int y)
         {
             CellType t = nest.Get(new Vector2Int(x, y));
-            return t == CellType.Dug
-                || (t == CellType.Room && (nest.Get(new Vector2Int(x - 1, y)) == CellType.Dug || nest.Get(new Vector2Int(x + 1, y)) == CellType.Dug));
+            if (t == CellType.Dug) return true;
+            return t == CellType.Room && (DoorWithin(x, y, -1) || DoorWithin(x, y, 1));
+        }
+
+        // Hay túnel (Dug) a como mucho doorTunnelCells + 1 casillas en la dirección 'step', con solo casillas Room en medio.
+        private bool DoorWithin(int x, int y, int step)
+        {
+            for (int d = 1; d <= doorTunnelCells + 1; d++)
+            {
+                CellType t = nest.Get(new Vector2Int(x + d * step, y));
+                if (t == CellType.Dug) return true;
+                if (t != CellType.Room) return false;
+            }
+            return false;
         }
 
         // Una franja por cada tramo de filas seguidas con el mismo fondo (cielo, tierra, arcilla, roca).

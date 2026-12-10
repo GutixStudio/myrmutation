@@ -9,7 +9,9 @@ namespace Myrmutation.Building
     /// Rejilla dual: el Tilemap va desplazado media casilla y cada pieza tiene sus 4 esquinas
     /// en los centros de 4 casillas. La máscara sigue el nombre del sprite (ms_ + sup-izq, sup-der,
     /// inf-der, inf-izq; 1 = excavada). Las sillas (0101 y 1010) ya vienen dibujadas conectadas.
-    /// Las piezas 1111 con alguna esquina en una casilla profunda (IsDeep) usan el interior oscuro ms_1111_d<máscara>_<v> (A17b).
+    /// Las piezas 1111 con alguna esquina en una casilla profunda (IsDeep) usan el interior oscuro ms_1111_d<máscara>_<v> (A17b);
+    /// las demás, una variante de borde ms_XXXX, _v1 o _v2 elegida por posición. El Tilemap usa el material de multiplicar
+    /// (TunelSombra): las piezas en gris oscurecen el fondo que hay debajo.
     /// Debajo pone un fondo de color por estrato (placeholder si no hay UndergroundBackdrop) y, entre el fondo y el Tilemap,
     /// el montículo de la entrada (§6) y la superficie (SurfaceBackdrop).
     /// </summary>
@@ -21,6 +23,9 @@ namespace Myrmutation.Building
         [SerializeField] private Tilemap tilemap;
         [Tooltip("Las 15 piezas ms_XXXX en cualquier orden: la forma se lee del nombre")]
         [SerializeField] private Sprite[] pieces;
+        [Tooltip("Variantes de borde de las piezas: ms_XXXX_v1 y ms_XXXX_v2 en cualquier orden (la ms_1111 no tiene). Cada posición elige " +
+                 "ms_XXXX, _v1 o _v2 con el mismo hash que los interiores; si falta una, se usa ms_XXXX")]
+        [SerializeField] private Sprite[] pieceVariants;
         [Tooltip("Interior oscuro de los túneles: las 45 piezas ms_1111_d<máscara de profundidad>_<variante 0–2>, en cualquier orden")]
         [SerializeField] private Sprite[] interiorPieces;
 
@@ -45,6 +50,7 @@ namespace Myrmutation.Building
         private const int InteriorVariants = 3;
 
         private Tile[] tiles;   // índice = máscara; 0 = sin pieza
+        private Tile[,] variantTiles;   // [máscara, variante]; la 0 es tiles[máscara]
         private Tile[,] interiorTiles;   // [máscara de profundidad, variante]; [0, *] sin uso (es ms_1111)
         private Sprite whiteSprite, generatedMound;
         private Texture2D moundTexture;
@@ -52,6 +58,7 @@ namespace Myrmutation.Building
         private void Awake()
         {
             tiles = BuildTiles(pieces, this);
+            variantTiles = BuildVariantTiles();
             interiorTiles = BuildInteriorTiles();
         }
 
@@ -74,6 +81,26 @@ namespace Myrmutation.Building
             tile.sprite = sprite;
             tile.colliderType = Tile.ColliderType.None;
             return tile;
+        }
+
+        // ms_XXXX_vN en [XXXX, N]; la 0 y las que faltan, ms_XXXX.
+        private Tile[,] BuildVariantTiles()
+        {
+            var result = new Tile[16, InteriorVariants];
+            foreach (var sprite in pieceVariants ?? Array.Empty<Sprite>())
+            {
+                string n = sprite != null ? sprite.name : "";
+                if (n.Length != 10 || !n.StartsWith("ms_") || n[7] != '_' || n[8] != 'v' || n[9] < '1' || n[9] >= '0' + InteriorVariants)
+                {
+                    Debug.LogError($"[NestRenderer] Variante sin nombre ms_XXXX_vN: {n}", this);
+                    continue;
+                }
+                result[Convert.ToInt32(n.Substring(3, 4), 2), n[9] - '0'] = NewTile(sprite);
+            }
+            for (int m = 0; m < 16; m++)
+                for (int v = 0; v < InteriorVariants; v++)
+                    if (result[m, v] == null) result[m, v] = tiles[m];
+            return result;
         }
 
         // ms_1111_dXXXX_V en [XXXX, V]. Sin variante V, la _0; sin la máscara entera, ms_1111 (y un aviso por máscara).
@@ -129,6 +156,9 @@ namespace Myrmutation.Building
         private void OnDestroy()
         {
             foreach (var t in tiles) if (t != null) Destroy(t);
+            for (int m = 0; m < 16; m++)
+                for (int v = 1; v < InteriorVariants; v++)
+                    if (variantTiles[m, v] != tiles[m]) Destroy(variantTiles[m, v]);
             for (int m = 1; m < 16; m++)
                 for (int v = 0; v < InteriorVariants; v++)
                     if (interiorTiles[m, v] != null && (v == 0 || interiorTiles[m, v] != interiorTiles[m, 0])) Destroy(interiorTiles[m, v]);
@@ -153,13 +183,14 @@ namespace Myrmutation.Building
         {
             int mask = (IsHollow(x - 1, y) || IsMouth(x - 1, y) ? 8 : 0) | (IsHollow(x, y) || IsMouth(x, y) ? 4 : 0)
                      | (IsHollow(x, y - 1) ? 2 : 0) | (IsHollow(x - 1, y - 1) ? 1 : 0);
-            if (mask != 15) return tiles[mask];
+            int variant = InteriorVariant(x, y);
+            if (mask != 15) return variantTiles[mask, variant];
             int depth = (IsDeep(x - 1, y) ? 8 : 0) | (IsDeep(x, y) ? 4 : 0) | (IsDeep(x, y - 1) ? 2 : 0) | (IsDeep(x - 1, y - 1) ? 1 : 0);
-            Tile interior = depth == 0 ? null : interiorTiles[depth, InteriorVariant(x, y)];
+            Tile interior = depth == 0 ? null : interiorTiles[depth, variant];
             return interior != null ? interior : tiles[15];
         }
 
-        // Variante fija por posición: el mismo sitio siempre da la misma pieza, sin parpadeo al repintar.
+        // Variante fija por posición (bordes e interiores): el mismo sitio siempre da la misma pieza, sin parpadeo al repintar.
         private static int InteriorVariant(int x, int y) => (((x * 73856093) ^ (y * 19349663)) & 0x7fffffff) % InteriorVariants;
 
         // Profunda: hueca (IsHollow) y sus 8 vecinas también; fuera del mapa Get da Blocked, que no es hueca.

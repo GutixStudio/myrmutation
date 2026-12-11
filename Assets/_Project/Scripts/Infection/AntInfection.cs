@@ -1,0 +1,164 @@
+using System.Collections.Generic;
+using Myrmutation.Ants;
+using Myrmutation.Building;
+using Myrmutation.Core;
+using Myrmutation.Genetics;
+using UnityEngine;
+
+namespace Myrmutation.Infection
+{
+    /// <summary>
+    /// D14 · Estado Infectada (Ophiocordyceps, el parásito zombi: en el juego se llama siempre «parásito» o «infección», no «hongo», para no confundirlo con el Jardín de hongos). Se añade a la hormiga al infectarse (Infect).
+    ///  · Lleva el tallo del parásito en la cabeza (overlay; placeholder hasta el arte de F21) y la burbuja de estado "Infectada".
+    ///  · Cada 'contagionInterval' s puede contagiar a UNA hormiga de su misma sala (AssignedRoom) con 'contagionChance'.
+    ///    El gen Higienista (behaviorTag "Higienista") reduce esa probabilidad un 'hygienistReduction' (70 %).
+    ///  · A los 'lethalSeconds' s abandona el nido por la entrada y muere fuera (DeathCause.Infection).
+    ///  · El jugador puede expulsarla antes desde su panel (sale y no vuelve) o llevarla al Festín (InfectionEvent).
+    /// Los valores vienen de InfectionEvent (hoja de balance de D12).
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class AntInfection : MonoBehaviour
+    {
+        public const string HygienistTag = "Higienista";
+
+        /// <summary>Valores de la infección (los pone InfectionEvent; por defecto, los de la tarjeta).</summary>
+        [System.Serializable]
+        public class Settings
+        {
+            [Tooltip("Segundos entre intentos de contagio")]
+            public float contagionInterval = 10f;
+            [Tooltip("Probabilidad de contagiar en cada intento (0-1)")]
+            [Range(0f, 1f)] public float contagionChance = 0.2f;
+            [Tooltip("Cuánto reduce el gen Higienista la probabilidad de contagiarse (0,7 = −70 %)")]
+            [Range(0f, 1f)] public float hygienistReduction = 0.7f;
+            [Tooltip("Segundos hasta que abandona el nido y muere fuera")]
+            public float lethalSeconds = 60f;
+        }
+
+        private Settings settings = new Settings();
+        private Ant ant;
+        private float age;
+        private float leavingTime;
+        private const float LeaveTimeout = 45f;   // si no llega a la salida (atascada, otra orden…), muere igual
+        private float contagionTimer;
+        private GameObject overlay;
+
+        public bool IsLeaving { get; private set; }
+        public float SecondsLeft => Mathf.Max(0f, settings.lethalSeconds - age);
+
+        /// <summary>¿Está infectada? (Festín, burbuja, panel…)</summary>
+        public static bool IsInfected(Ant a) => a != null && a.TryGetComponent<AntInfection>(out _);
+
+        /// <summary>Probabilidad real de contagiar a 'target' (con el gen Higienista, menos).</summary>
+        public static float ChanceFor(Ant target, Settings s) => ChanceFor(GeneQuery.HasTag(target, HygienistTag), s);
+
+        public static float ChanceFor(bool hygienist, Settings s) =>
+            Mathf.Clamp01(s.contagionChance * (hygienist ? 1f - s.hygienistReduction : 1f));
+
+        /// <summary>Infecta a la hormiga (si no lo estaba). Devuelve el componente o null si no se puede.</summary>
+        public static AntInfection Infect(Ant target, Settings s, string reason)
+        {
+            if (target == null || !target.IsAlive || target.IsQueen || IsInfected(target)) return null;
+            var inf = target.gameObject.AddComponent<AntInfection>();
+            inf.settings = s ?? new Settings();
+            Log(LogCategory.Aviso, $"{target.Name} {reason}", target.transform);
+            return inf;
+        }
+
+        private void Awake() => ant = GetComponent<Ant>();
+
+        private void Start()
+        {
+            contagionTimer = settings.contagionInterval;
+            overlay = FungusOverlay.Attach(ant);
+        }
+
+        private void OnDestroy()
+        {
+            if (overlay != null) Destroy(overlay);
+        }
+
+        private void Update()
+        {
+            if (ant == null || !ant.IsAlive) return;
+            float dt = Time.deltaTime;
+            if (IsLeaving)
+            {
+                leavingTime += dt;
+                if (leavingTime >= LeaveTimeout) Die();
+                return;
+            }
+            age += dt;
+
+            if (age >= settings.lethalSeconds)
+            {
+                Leave("abandona el nido por la infección");
+                return;
+            }
+
+            contagionTimer -= dt;
+            if (contagionTimer <= 0f)
+            {
+                contagionTimer += settings.contagionInterval;
+                TrySpread();
+            }
+        }
+
+        // ================= CONTAGIO =================
+
+        private readonly List<Ant> roommates = new List<Ant>();
+
+        private void TrySpread()
+        {
+            var room = ant.AssignedRoom;
+            if (room == null || IsAway(ant)) return;
+
+            roommates.Clear();
+            foreach (var other in Ant.All)
+                if (other != null && other != ant && other.IsAlive && !other.IsQueen && other.AssignedRoom == room
+                    && !IsInfected(other) && !IsAway(other))
+                    roommates.Add(other);
+            if (roommates.Count == 0) return;
+
+            var target = roommates[Random.Range(0, roommates.Count)];
+            if (Random.value >= ChanceFor(target, settings)) return;
+            Infect(target, settings, $"se ha contagiado del parásito (Ophiocordyceps) en {RoomName(room)}");
+        }
+
+        private static bool IsAway(Ant a) => a.TryGetComponent<IAntBrain>(out var b) && b.IsSuspended;
+
+        // ================= SALIDA =================
+
+        /// <summary>Expulsarla desde el panel: sale por la entrada y no vuelve.</summary>
+        public void Expel() => Leave("ha sido expulsada del nido", expelled: true);
+
+        private void Leave(string leavingText, bool expelled = false)
+        {
+            if (IsLeaving) return;
+            IsLeaving = true;
+            Log(expelled ? LogCategory.Info : LogCategory.Aviso, $"{ant.Name} {leavingText}", ant.transform);
+
+            // Fuera de expedición: anda hasta la salida más cercana y muere al llegar. Si ya está fuera o no hay camino, muere ya.
+            var entrance = NestEntrance.Instance;
+            if (IsAway(ant) || entrance == null) { Die(); return; }
+
+            if (ant.TryGetComponent<IAntBrain>(out var brain)) brain.Suspend();
+            var side = ant.transform.position.x <= entrance.Position.x ? NestEntrance.Side.Left : NestEntrance.Side.Right;
+            if (!entrance.LeaveVia(ant, side, Die)) Die();
+        }
+
+        private void Die()
+        {
+            if (ant != null && ant.IsAlive) ant.Kill(DeathCause.Infection);
+        }
+
+        private static string RoomName(Room room)
+        {
+            var data = room.Data;
+            return data != null && !string.IsNullOrEmpty(data.displayName) ? $"la sala {data.displayName}" : "su sala";
+        }
+
+        private static void Log(LogCategory c, string text, Transform focus) =>
+            EventBus.Publish(new LogMessage(c, text, focus));
+    }
+}

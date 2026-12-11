@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2477d05c53ed242beb4cafe4dde34f, type: 3}
+  m_Name: Gene_Higienista
+  m_EditorClassIdentifier: 
+  id: higienista
+  displayName: Higienista
+  description: "Antenas que detectan esporas y una higiene obsesiva, como la hormiga cortadora que se limpia con antibi\xF3ticos: un 70 % menos de probabilidad de contagiarse del par\xE1sito Ophiocordyceps."
+  shortEffect: "\u221270 % de probabilidad de contagio"
+  origin: "Presa: hormiga cortadora higienista (Acromyrmex)"
+  icon: {fileID: 0}
+  isFlaw: 0
+  slot: 2
+  bodyPart: {fileID: 0}
+  legFrames: []
+  tint: {r: 0.62, g: 0.9, b: 0.62, a: 1}
+  modifiers: []
+  behaviorTag: Higienista

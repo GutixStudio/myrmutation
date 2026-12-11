@@ -8059,11 +8059,16 @@ MonoBehaviour:
   lastDay: 15
   minDaysBetween: 3
   warningSeconds: 10
+  radarBonusSeconds: 10
   minSpiders: 2
   maxSpiders: 3
   spawnSpacing: 1.5
   spiderPrefab: {fileID: 1942727096627864881, guid: 4e67edb8e29a67a46a095e95380c0201, type: 3}
-  combatGenes: []
+  combatGenes:
+  - {fileID: 11400000, guid: 8e0739d06ffd4f76875503b17fc61602, type: 2}
+  - {fileID: 11400000, guid: 2c368035c846455bac52ad8e7eca4469, type: 2}
+  - {fileID: 11400000, guid: c475a20650cc4373a35ad4d7b04d9c09, type: 2}
+  - {fileID: 11400000, guid: 490b593842014fb2972aa0e6ba0891a0, type: 2}
   preyName: "Ara\xF1a"
   corpseSeconds: 2.5
   warningSound: {fileID: 0}

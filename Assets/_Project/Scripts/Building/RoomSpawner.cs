@@ -95,7 +95,7 @@ namespace Myrmutation.Building
             }
             room.Data = data;
             room.CompleteBuild();
-            placed.Add((room, DigPlanner.RoomRect(data, origin)));
+            placed.Add((room, new RectInt(origin, data.footprint)));   // la huella real: el redondeo a bloques es solo de DigPlanner
             return room;
         }
 

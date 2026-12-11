@@ -74,6 +74,33 @@ namespace Myrmutation.Tests
         // Las salas de la cueva no suben el suelo; para probar la rampa de otras salas, se sube a mano el de la Guardería.
         private void LiftNurseryFloor() => nav.SetRoomFloorLift(new RectInt(21, 50, 21, 12), Lift);
 
+        private Room RoomAtCell(int x, int y) => RoomSpawner.RoomAt(grid.CellToWorld(new Vector2Int(x, y)));
+
+        [Test]
+        public void RoomAt_UsaLaHuellaReal_SinRedondearABloques()
+        {
+            // Guardería en y = 50 (no es múltiplo de 3): filas 50–61, no 48–59.
+            var nursery = RoomAtCell(31, 55);
+            Assert.IsNotNull(nursery, "hay Guardería");
+            Assert.AreSame(nursery, RoomAtCell(31, 60), "penúltima fila de arriba");
+            Assert.AreSame(nursery, RoomAtCell(31, 61), "última fila de arriba");
+            Assert.IsNull(RoomAtCell(31, 49), "la fila de debajo no es suya");
+            Assert.IsNull(RoomAtCell(31, 48), "dos filas debajo no es suya");
+            Assert.IsNull(RoomAtCell(31, 62), "la fila de encima no es suya");
+
+            // Despensa en y = 33 (filas 33–44) y Sala Real en y = 39 (27 × 15, filas 39–53): siguen igual.
+            var storage = RoomAtCell(31, 38);
+            Assert.IsNotNull(storage, "hay Despensa");
+            Assert.AreSame(storage, RoomAtCell(31, 33), "Despensa, primera fila");
+            Assert.AreSame(storage, RoomAtCell(31, 44), "Despensa, última fila");
+            Assert.IsNull(RoomAtCell(31, 45), "encima de la Despensa");
+            var royal = RoomAtCell(63, 45);
+            Assert.IsNotNull(royal, "hay Sala Real");
+            Assert.AreSame(royal, RoomAtCell(63, 39), "Sala Real, primera fila");
+            Assert.AreSame(royal, RoomAtCell(63, 53), "Sala Real, última fila");
+            Assert.IsNull(RoomAtCell(63, 54), "encima de la Sala Real");
+        }
+
         [Test]
         public void Prefabs_FondoDetras_FrenteDelanteTranslucidoYSinCollider_ConservanSusHijos()
         {

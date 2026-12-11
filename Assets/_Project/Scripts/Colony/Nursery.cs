@@ -70,18 +70,14 @@ namespace Myrmutation.Colony
         [SerializeField] private float spawnSpread = 0.5f;
         [Tooltip("Si el prefab no lleva AntGenome (C2), se le añade al nacer para que herede los genes de su casta")]
         [SerializeField] private bool addGenomeIfMissing = true;
-        [SerializeField] private List<string> names = new List<string>
-        {
-            "Mordisco", "Migaja", "Tragona", "Bocado", "Hebra", "Pizca", "Grano", "Zampa",
-            "Chispa", "Brizna", "Ramita", "Moteada", "Pelusa", "Rebaño", "Lenteja", "Almendra"
-        };
+        [Tooltip("Lista de nombres. Vacío: la de Resources/AntNames. Ningún nombre se repite en la partida.")]
+        [SerializeField] private AntNameList nameList;
 
         [Header("Debug")]
         [SerializeField] private bool logEvents = false;
 
         private readonly List<Brood> brood = new List<Brood>();
         private int nextId = 1;
-        private int nameIndex;
 
         public IReadOnlyList<Brood> AllBrood => brood;
         public IReadOnlyList<CasteData> Castes => castes;
@@ -229,13 +225,11 @@ namespace Myrmutation.Colony
             return room != null ? room.WorkPosition : transform.position;
         }
 
+        // Un nombre no usado en la partida (ni por vivas ni por muertas); agotados, con número romano (Milica II).
         private string NextName()
         {
-            if (names == null || names.Count == 0) return "Glotona";
-            string n = names[nameIndex % names.Count];
-            int round = nameIndex / names.Count;
-            nameIndex++;
-            return round == 0 ? n : $"{n} {round + 1}";
+            var list = nameList != null ? nameList : AntNameList.Default;
+            return AntNames.Next(list != null ? list.Names : null);
         }
 
         // Misma regla de obreras que el resto de salas (ColonyProduction.onlyCountWorkingAnts incluida).

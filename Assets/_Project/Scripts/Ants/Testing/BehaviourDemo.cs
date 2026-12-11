@@ -363,7 +363,9 @@ namespace Myrmutation.Ants.Testing
             var ant = Instantiate(antPrefab, pos, Quaternion.identity);
             ant.Caste = caste;
             ant.Stats = caste.baseStats;
-            ant.Name = Names[spawned++ % Names.Length] + (spawned > Names.Length ? $" {spawned / Names.Length + 1}" : "");
+            var nameList = AntNameList.Default;   // mismos nombres que la Guardería, sin repetir en la partida
+            ant.Name = AntNames.Next(nameList != null ? nameList.Names : Names);
+            spawned++;
             if (ant.GetComponent<AntGenome>() == null) ant.gameObject.AddComponent<AntGenome>();
             ant.gameObject.name = $"Ant_{ant.Name}";
             Nursery.ApplyCasteVisual(ant, caste);

@@ -15,6 +15,8 @@ namespace Myrmutation.Building
     /// - Arrastrar (ratón o 1 dedo) mueve la cámara.
     /// - Rueda o pellizco (2 dedos) salta al nivel de zoom siguiente (1–4, pixel art: una casilla = 16 × nivel px)
     ///   hacia el punto señalado. La posición se ajusta a los píxeles de pantalla.
+    /// - Por debajo del nivel más alejado, "ajustar al mapa" (FitZoomLevel): el mapa entero en pantalla, centrado, sin zoom
+    ///   entero ni ajuste a píxeles. Al acercar desde ahí, vuelve al nivel entero centrada en el punto señalado.
     /// - Un toque/clic sin arrastrar lanza el evento Tapped con la posición en el mundo
     ///   (lo usan la construcción y la selección de hormigas).
     /// - Ignora los toques que empiezan sobre la UI.
@@ -44,6 +46,8 @@ namespace Myrmutation.Building
 
         public const int MinZoomLevel = 1;
         public const int MaxZoomLevel = 4;
+        /// <summary>Nivel "ajustar al mapa": el mapa entero en pantalla, sin pixel perfect.</summary>
+        public const int FitZoomLevel = 0;
 
         [Header("Zoom (niveles enteros)")]
         [Tooltip("Nivel de zoom al empezar: cada casilla mide 16 × nivel px en pantalla")]
@@ -110,7 +114,7 @@ namespace Myrmutation.Building
             if (Mathf.Abs(scroll) > 0.01f && Time.unscaledTime - lastWheelTime >= wheelCooldown && !IsOverUI(pos))
             {
                 lastWheelTime = Time.unscaledTime;
-                ZoomAt(pos, zoomLevel + (scroll > 0f ? 1 : -1));
+                ZoomAt(pos, scroll > 0f ? 1 : -1);
             }
 
             if (ToolMode)
@@ -149,9 +153,17 @@ namespace Myrmutation.Building
                     grabWorld = ScreenToWorld(mid);
                     return;
                 }
-                // Salta de nivel solo al pasar el umbral; la distancia de referencia se reinicia en cada salto.
-                if (pinchStartDist > 1f && dist > pinchStartDist * (1f + pinchStep)) { ZoomAt(mid, zoomLevel + 1); pinchStartDist = dist; }
-                else if (pinchStartDist > 1f && dist * (1f + pinchStep) < pinchStartDist) { ZoomAt(mid, zoomLevel - 1); pinchStartDist = dist; }
+                // Salta de nivel solo al pasar el umbral; la distancia de referencia y el punto agarrado se reinician en cada
+                // salto (al salir de "ajustar al mapa" la cámara se centra en el pellizco y el arrastre no debe deshacerlo).
+                int step = 0;
+                if (pinchStartDist > 1f && dist > pinchStartDist * (1f + pinchStep)) step = 1;
+                else if (pinchStartDist > 1f && dist * (1f + pinchStep) < pinchStartDist) step = -1;
+                if (step != 0)
+                {
+                    ZoomAt(mid, step);
+                    pinchStartDist = dist;
+                    grabWorld = ScreenToWorld(mid);
+                }
                 transform.position += grabWorld - ScreenToWorld(mid);
                 return;
             }
@@ -207,18 +219,32 @@ namespace Myrmutation.Building
             dragging = false;
         }
 
-        private void ZoomAt(Vector2 screenPos, int newLevel)
-        {
-            Vector3 before = ScreenToWorld(screenPos);
-            zoomLevel = newLevel;
-            ApplyZoom();
-            transform.position += before - ScreenToWorld(screenPos);
-        }
-
-        // Nivel dentro de 1–4 y sin que la vista se salga del mapa; tamaño ortográfico exacto para ese nivel.
-        private void ApplyZoom()
+        // step: +1 acerca, −1 aleja.
+        private void ZoomAt(Vector2 screenPos, int step)
         {
             int min = TryGetBounds(out Bounds b) ? MinFittingZoom(b.size, Screen.width, Screen.height) : MinZoomLevel;
+            int next = StepZoom(zoomLevel, step, min);
+            if (next == zoomLevel) return;
+            bool fromFit = zoomLevel == FitZoomLevel;
+            Vector3 before = ScreenToWorld(screenPos);
+            zoomLevel = next;
+            ApplyZoom();
+            // Al entrar en "ajustar al mapa" la centra ClampToBounds; al salir, se centra en el punto señalado.
+            if (fromFit) transform.position = new Vector3(before.x, before.y, transform.position.z);
+            else transform.position += before - ScreenToWorld(screenPos);
+        }
+
+        // "Ajustar al mapa": tamaño para que quepa el mapa. Si no, nivel dentro de 1–4 y sin que la vista se salga del mapa,
+        // con el tamaño ortográfico exacto para ese nivel.
+        private void ApplyZoom()
+        {
+            bool hasBounds = TryGetBounds(out Bounds b);
+            if (zoomLevel == FitZoomLevel && hasBounds)
+            {
+                cam.orthographicSize = FitOrthoSize(b.size, Screen.width, Screen.height);
+                return;
+            }
+            int min = hasBounds ? MinFittingZoom(b.size, Screen.width, Screen.height) : MinZoomLevel;
             zoomLevel = ClampZoom(zoomLevel, min);
             cam.orthographicSize = OrthoSize(Screen.height, zoomLevel);
         }
@@ -235,7 +261,25 @@ namespace Myrmutation.Building
                 p.y = b.size.y <= h * 2f ? b.center.y : Mathf.Clamp(p.y, b.min.y + h, b.max.y - h);
                 transform.position = p;
             }
-            transform.position = SnapToScreenPixels(transform.position, zoomLevel);
+            if (zoomLevel != FitZoomLevel) transform.position = SnapToScreenPixels(transform.position, zoomLevel);
+        }
+
+        /// <summary>
+        /// Tamaño ortográfico con el que el mapa entero cabe en pantalla, justo por el lado que limita (nivel "ajustar al mapa").
+        /// </summary>
+        public static float FitOrthoSize(Vector2 mapSize, int screenWidth, int screenHeight) =>
+            Mathf.Max(mapSize.y, mapSize.x * Mathf.Max(1, screenHeight) / Mathf.Max(1, screenWidth)) * 0.5f;
+
+        /// <summary>
+        /// Nivel al acercar (step &gt; 0) o alejar (step &lt; 0) desde 'current'. minAllowed es el nivel entero más alejado que
+        /// cabe en el mapa (MinFittingZoom): al alejar desde él se pasa a "ajustar al mapa" y al acercar desde ahí se vuelve a él.
+        /// </summary>
+        public static int StepZoom(int current, int step, int minAllowed)
+        {
+            int min = ClampZoom(minAllowed, minAllowed);
+            if (current == FitZoomLevel) return step > 0 ? min : FitZoomLevel;
+            int next = current + Math.Sign(step);
+            return next < min ? FitZoomLevel : ClampZoom(next, min);
         }
 
         /// <summary>Tamaño ortográfico con el que cada píxel de arte mide exactamente 'zoom' píxeles de pantalla.</summary>

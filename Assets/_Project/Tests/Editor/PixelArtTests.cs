@@ -13,7 +13,7 @@ namespace Myrmutation.Tests
 {
     /// <summary>
     /// EditMode. Base técnica de pixel art (A13): tamaño ortográfico y ajuste a la rejilla de la cámara con zoom entero,
-    /// niveles de zoom 1–4, cercanía de las burbujas de estado, escala de la UI, importación del arte de la hormiga y
+    /// niveles de zoom 1–4 y "ajustar al mapa", cercanía de las burbujas de estado, escala de la UI, importación del arte de la hormiga y
     /// reparto de las hormigas en las salas.
     /// </summary>
     public class PixelArtTests
@@ -66,6 +66,95 @@ namespace Myrmutation.Tests
             Assert.AreEqual(1, CameraController.MinFittingZoom(new Vector2(500f, 500f), 1920, 1080), "mapa grande: se puede alejar del todo");
             Assert.AreEqual(2, CameraController.MinFittingZoom(new Vector2(20f, 20f), 1920, 1080), "a z = 1 se vería 30 u de ancho");
             Assert.AreEqual(4, CameraController.MinFittingZoom(new Vector2(1f, 1f), 1920, 1080), "no cabe ninguno: el más cercano");
+        }
+
+        // "Ajustar al mapa": todo el mapa en pantalla y justo por el lado que limita, en apaisado, vertical y ultrapanorámico.
+        [Test]
+        public void AjustarAlMapa_CabeElMapaEntero_JustoPorUnLado()
+        {
+            var screens = new[] { new Vector2Int(1920, 1080), new Vector2Int(1080, 1920), new Vector2Int(1280, 720), new Vector2Int(800, 600), new Vector2Int(2560, 1080) };
+            var maps = new[] { new Vector2(22.75f, 24.5f), new Vector2(40f, 24.5f), new Vector2(500f, 10f), new Vector2(5f, 300f) };
+            const float eps = 1e-4f;
+            foreach (var s in screens)
+                foreach (var map in maps)
+                {
+                    float h = CameraController.FitOrthoSize(map, s.x, s.y), w = h * s.x / s.y;
+                    string at = $"{s.x}×{s.y}, mapa {map}";
+                    Assert.GreaterOrEqual(2f * h, map.y - eps, $"{at}: cabe de alto");
+                    Assert.GreaterOrEqual(2f * w, map.x - eps, $"{at}: cabe de ancho");
+                    Assert.IsTrue(Mathf.Abs(2f * h - map.y) < eps || Mathf.Abs(2f * w - map.x) < eps, $"{at}: justo por un lado");
+                }
+            // Mapa por defecto (91 × 98 casillas de 0,25 u): en apaisado limita el alto; en vertical, el ancho.
+            Assert.AreEqual(12.25f, CameraController.FitOrthoSize(new Vector2(22.75f, 24.5f), 1920, 1080), eps);
+            Assert.AreEqual(22.75f * 1920f / 1080f / 2f, CameraController.FitOrthoSize(new Vector2(22.75f, 24.5f), 1080, 1920), eps);
+            Assert.IsFalse(float.IsInfinity(CameraController.FitOrthoSize(new Vector2(22.75f, 24.5f), 0, 0)), "pantalla sin tamaño");
+        }
+
+        [Test]
+        public void PasosDeZoom_PorDebajoDelMasAlejado_AjustarAlMapa()
+        {
+            const int fit = CameraController.FitZoomLevel;
+            Assert.AreEqual(fit, CameraController.StepZoom(1, -1, 1), "alejar desde ×1");
+            Assert.AreEqual(1, CameraController.StepZoom(fit, 1, 1), "acercar desde ajustar: ×1");
+            Assert.AreEqual(fit, CameraController.StepZoom(fit, -1, 1), "alejar más: se queda");
+            Assert.AreEqual(2, CameraController.StepZoom(1, 1, 1));
+            Assert.AreEqual(4, CameraController.StepZoom(4, 1, 1), "acercar desde ×4: se queda");
+            Assert.AreEqual(fit, CameraController.StepZoom(2, -1, 2), "mapa pequeño: alejar desde el mínimo (×2)");
+            Assert.AreEqual(2, CameraController.StepZoom(fit, 1, 2), "y acercar vuelve a ese mínimo");
+            Assert.AreEqual(2, CameraController.StepZoom(3, -1, 2));
+        }
+
+        // Con el componente: alejar desde ×1 pasa a ajustar (tamaño del mapa, centrada); acercar vuelve a ×1 con el tamaño exacto
+        // del pixel perfect, ajustada a píxeles de pantalla y centrada en el punto señalado.
+        [Test]
+        public void AjustarAlMapa_YVolverAx1_ReactivaElPixelPerfect()
+        {
+            if (Screen.width <= 0 || Screen.height <= 0) Assert.Ignore("Sin tamaño de pantalla en este modo");
+            var go = new GameObject("Nido (test)");
+            var camGo = new GameObject("Cámara (test)");
+            try
+            {
+                var grid = go.AddComponent<NestGrid>();
+                Call(grid, "Reset");
+                Call(grid, "Awake");
+                Bounds map = grid.WorldBounds;
+                camGo.AddComponent<Camera>();
+                var ctrl = camGo.AddComponent<CameraController>();
+                Call(ctrl, "Awake");
+                var cam = camGo.GetComponent<Camera>();
+                var level = typeof(CameraController).GetField("zoomLevel", BindingFlags.Instance | BindingFlags.NonPublic);
+                var zoomAt = typeof(CameraController).GetMethod("ZoomAt", BindingFlags.Instance | BindingFlags.NonPublic);
+                int min = CameraController.MinFittingZoom(map.size, Screen.width, Screen.height);
+                level.SetValue(ctrl, min);
+                camGo.transform.position = new Vector3(map.center.x, map.center.y, -10f);
+                Call(ctrl, "ClampToBounds");
+
+                var screenCenter = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                zoomAt.Invoke(ctrl, new object[] { screenCenter, -1 });
+                Call(ctrl, "ClampToBounds");
+                Assert.AreEqual(CameraController.FitZoomLevel, level.GetValue(ctrl), "alejar desde el mínimo: ajustar al mapa");
+                Assert.AreEqual(CameraController.FitOrthoSize(map.size, Screen.width, Screen.height), cam.orthographicSize, 1e-4f, "tamaño del mapa");
+                Assert.AreEqual(map.center.x, camGo.transform.position.x, 1e-4f, "centrada en x");
+                Assert.AreEqual(map.center.y, camGo.transform.position.y, 1e-4f, "centrada en y");
+
+                // Acercar señalando un punto cerca del centro (lejos de los límites, que no lo muevan).
+                Vector3 target = map.center + new Vector3(1.3f, -0.7f, 0f);
+                Vector2 targetScreen = cam.WorldToScreenPoint(target);
+                zoomAt.Invoke(ctrl, new object[] { targetScreen, 1 });
+                Call(ctrl, "ClampToBounds");
+                Assert.AreEqual(min, level.GetValue(ctrl), "acercar: vuelve al nivel entero");
+                Assert.AreEqual(CameraController.OrthoSize(Screen.height, min), cam.orthographicSize, 1e-5f, "tamaño exacto del pixel perfect");
+                Vector3 p = camGo.transform.position;
+                Assert.AreEqual(CameraController.SnapToScreenPixels(p, min), p, "ajustada a píxeles de pantalla");
+                Assert.AreEqual(target.x, p.x, 1f / (PixelArt.PPU * min) + 1e-4f, "centrada en el punto señalado (x)");
+                Assert.AreEqual(target.y, p.y, 1f / (PixelArt.PPU * min) + 1e-4f, "centrada en el punto señalado (y)");
+            }
+            finally
+            {
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(go);
+                typeof(NestGrid).GetProperty("Instance").SetValue(null, null);
+            }
         }
 
         [Test]

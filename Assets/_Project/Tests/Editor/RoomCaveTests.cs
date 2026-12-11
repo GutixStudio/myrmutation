@@ -12,10 +12,11 @@ using Object = UnityEngine.Object;
 namespace Myrmutation.Tests
 {
     /// <summary>
-    /// EditMode. Sala de la cueva de Naroa en dos capas (Guardería, Despensa, Jardín de hongos y Festín): fondo detrás de las
-    /// hormigas, frente translúcido delante, el dibujo bajado 24 px para que su suelo (fila 168) caiga en el de la huella (las
-    /// hormigas no suben: floorOffsetPx = 0), el túnel de la puerta bajo la boca de la cueva y los toques siguen llegando a
-    /// hormigas y salas. El suelo subido con rampa (floorOffsetPx, rampCells) se sigue probando para otras salas, subiéndolo a mano.
+    /// EditMode. Sala de la cueva de Naroa en dos capas (Guardería y Despensa): fondo detrás de las hormigas, frente translúcido
+    /// delante, el dibujo bajado 24 px para que su suelo (fila 168) caiga en el de la huella (las hormigas no suben:
+    /// floorOffsetPx = 0), el túnel de la puerta bajo la boca de la cueva y los toques siguen llegando a hormigas y salas.
+    /// Festín y Jardín de hongos: su propio dibujo de una capa, bajado 4 px (suelo en la fila 188).
+    /// El suelo subido con rampa (floorOffsetPx, rampCells) se sigue probando para otras salas, subiéndolo a mano.
     /// Mapa por defecto de NestGrid: Guardería en (21, 50), 21 × 12; fila de nodos y = 51; puertas en x = 21 y 41.
     /// </summary>
     public class RoomCaveTests
@@ -23,7 +24,11 @@ namespace Myrmutation.Tests
         private const string AntPrefab = "Assets/_Project/Prefabs/Ants/Ant.prefab";
         private const string ObreraRig = "Assets/_Project/Data/Ants/ObreraRig.asset";
         private const string CaveBack = "sala_cueva_fondo", CaveFront = "sala_cueva_frente";
-        private static readonly string[] CaveRooms = { "Room_Nursery", "Room_Storage", "Room_Fungus", "Room_Feast" };
+        private static readonly string[] CaveRooms = { "Room_Nursery", "Room_Storage" };
+        private static readonly string[] OwnArtRooms = { "Room_Feast", "Room_Fungus" };
+        private const int OwnArtOffsetPx = 4, OwnArtFloorRowPx = 188;
+        // Sitio libre del mapa por defecto para poner una sala de 21 × 12 de prueba (columnas 45–65, filas 15–26).
+        private static readonly Vector2Int TestOrigin = new Vector2Int(45, 15);
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
 
         private const int FloorRowPx = 168;   // fila del dibujo (desde arriba, de 192) en la que acaba el suelo visible
@@ -138,6 +143,62 @@ namespace Myrmutation.Tests
             Assert.AreEqual(0, AssetDatabase.LoadAssetAtPath<RoomData>("Assets/_Project/Data/Rooms/Room_Royal.asset").floorOffsetPx, "Sala Real: suelo a 0");
         }
 
+        [Test]
+        public void Prefabs_FestinYHongos_SuDibujoDeUnaCapa_Bajado4px()
+        {
+            foreach (var name in OwnArtRooms)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Rooms/{name}.prefab");
+                var data = AssetDatabase.LoadAssetAtPath<RoomData>($"Assets/_Project/Data/Rooms/{name}.asset");
+                string sprite = name == "Room_Feast" ? "room_feast" : "room_fungus";
+                Assert.AreEqual(0, data.floorOffsetPx, $"{name}: el suelo no sube (baja el dibujo)");
+                Assert.AreEqual(OwnArtOffsetPx, data.artOffsetPx, $"{name}: artOffsetPx");
+                Assert.AreEqual(sprite, data.sprite.name, $"{name}: RoomData.sprite");
+                var art = prefab.transform.Find("Art").GetComponent<SpriteRenderer>();
+                Assert.AreEqual(sprite, art.sprite.name, name);
+                Assert.IsNull(prefab.transform.Find("Front"), $"{name}: sin capa delantera");
+                Assert.AreEqual(1, prefab.GetComponentsInChildren<SpriteRenderer>(true).Length, $"{name}: una sola capa");
+                Assert.AreEqual(Vector3.one, art.transform.localScale, $"{name}: 1 px = 1 px");
+                Assert.AreEqual(new Vector2(0f, -OwnArtOffsetPx / (float)PixelArt.PPU), (Vector2)(art.bounds.min - prefab.transform.position),
+                    $"{name}: en la huella, bajado 4 px (la fila 188 en el borde de abajo)");
+                Assert.AreEqual(new Vector2(21 * 0.25f, 12 * 0.25f), (Vector2)art.bounds.size, $"{name}: 21 × 12");
+                Assert.Greater(art.sortingOrder, -10, "encima de los túneles");
+                Assert.Less(art.sortingOrder, 10, "debajo de las hormigas");
+                Assert.AreEqual(0, prefab.GetComponentsInChildren<Collider2D>(true).Length, $"{name}: nada que intercepte toques");
+                foreach (var child in new[] { "WorkPoint", "DoorLeft", "DoorRight" }) Assert.IsNotNull(prefab.transform.Find(child), $"{name}/{child}");
+                Assert.IsNotNull(prefab.GetComponent<Room>(), name);
+            }
+            foreach (var name in CaveRooms)
+                Assert.AreEqual(24, AssetDatabase.LoadAssetAtPath<RoomData>($"Assets/_Project/Data/Rooms/{name}.asset").artOffsetPx, $"{name}: artOffsetPx");
+        }
+
+        // Festín y Hongos excavados en TestOrigin con un túnel en cada zona de acceso: de un túnel al otro, cruzando la sala por
+        // sus dos puertas, la ruta va llana a la altura del túnel.
+        [TestCase("Room_Feast")]
+        [TestCase("Room_Fungus")]
+        public void Puertas_ConectanConElTunel_Llano(string name)
+        {
+            var room = SpawnAtTestOrigin(name);
+            int row = TestOrigin.y + 1, left = TestOrigin.x, right = TestOrigin.x + 20;
+            foreach (var c in new RectInt(left - 3, TestOrigin.y, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);
+            foreach (var c in new RectInt(right + 1, TestOrigin.y, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);
+
+            float tunnel = nav.GroundPoint(new Vector2Int(left - 2, row)).y;
+            Assert.AreEqual(tunnel, room.WorkPosition.y, 1e-4f, "WorkPosition a la altura del túnel");
+            var path = new List<Vector3>();
+            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(left - 2, row)), nav.GroundPoint(new Vector2Int(right + 2, row)), path),
+                "del túnel izquierdo al derecho, por las dos puertas");
+            foreach (var p in path) Assert.AreEqual(tunnel, p.y, 1e-4f, $"{p}: llano, sin rampa");
+            Assert.Greater(path[path.Count - 1].x, CenterX(right), "llega al túnel derecho");
+        }
+
+        private Room SpawnAtTestOrigin(string name)
+        {
+            var data = AssetDatabase.LoadAssetAtPath<RoomData>($"Assets/_Project/Data/Rooms/{name}.asset");
+            foreach (var c in new RectInt(TestOrigin, data.footprint).allPositionsWithin) grid.Set(c, CellType.Room);
+            return spawner.Spawn(data, TestOrigin, false);
+        }
+
         // AntSpread decide si una hormiga está en la puerta comparando su altura con la de WorkPosition (que sube con el suelo)
         // con una tolerancia fija: el túnel junto a la puerta se queda abajo, así que el suelo no puede subir más que eso.
         [Test]
@@ -184,11 +245,13 @@ namespace Myrmutation.Tests
         }
 
         // Los pies de la obrera (fila opaca más baja de las patas de delante, en los 4 fotogramas del rig) en el suelo de la huella,
-        // que con el dibujo bajado es la fila 168 del dibujo.
-        [Test]
-        public void Pies_EnElSueloDeLaHuella_YEnLaFila168DelDibujo_EnLosCuatroFotogramas()
+        // que con el dibujo bajado es la fila 168 del dibujo en la cueva y la 188 en el Festín y Hongos.
+        [TestCase("Room_Nursery", FloorRowPx)]
+        [TestCase("Room_Feast", OwnArtFloorRowPx)]
+        [TestCase("Room_Fungus", OwnArtFloorRowPx)]
+        public void Pies_EnElSueloDeLaHuella_YEnLaFilaDelSueloDibujado_EnLosCuatroFotogramas(string name, int floorRowPx)
         {
-            var room = Nursery;
+            var room = name == "Room_Nursery" ? Nursery : SpawnAtTestOrigin(name);
             var ant = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(AntPrefab));
             created.Add(ant);
             ant.transform.position = room.WorkPosition;
@@ -210,7 +273,7 @@ namespace Myrmutation.Tests
                 float canvasBottom = legs.transform.position.y - frame.pivot.y / PixelArt.PPU;
                 float feet = canvasBottom + (int)lowest.Invoke(null, new object[] { frame }) / (float)PixelArt.PPU;
                 Assert.AreEqual(0f, (feet - floor) * PixelArt.PPU, 0.5f, $"{frame.name}: px sobre el suelo de la huella");
-                Assert.AreEqual(FloorRowPx, (artTop - feet) * PixelArt.PPU, 0.5f, $"{frame.name}: fila del dibujo de la sala");
+                Assert.AreEqual(floorRowPx, (artTop - feet) * PixelArt.PPU, 0.5f, $"{frame.name}: fila del dibujo de la sala");
             }
         }
 

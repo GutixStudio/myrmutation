@@ -13,9 +13,9 @@ namespace Myrmutation.Building.EditorTools
     /// - Front: solo en las salas de la cueva: marco de la cueva delante de las hormigas, translúcido
     /// - WorkPoint: centro del suelo, a la altura de GroundPoint de la fila de nodos (RoomSpawner lo recoloca exacto)
     /// - DoorLeft / DoorRight: centro de las 3 filas inferiores de la primera y la última columna
-    /// Las salas de 21 × 12 usan arte de Naroa (Art/Pixel/Rooms): el Festín y el Jardín de hongos, su dibujo de una capa
-    /// (room_feast, room_fungus); las demás, la cueva (sala_cueva_fondo y _frente). El dibujo baja RoomData.artOffsetPx para que
-    /// su suelo dibujado caiga en el de la huella (floorOffsetPx a 0). Myrmutation → Salas → Poner el arte... lo pone en los
+    /// Las salas de 21 × 12 usan arte de Naroa (Art/Pixel/Rooms): el Festín, el Jardín de hongos y la Despensa, su dibujo de una
+    /// capa (room_feast, room_fungus, room_storage); las demás, la cueva (sala_cueva_fondo y _frente). El dibujo baja
+    /// RoomData.artOffsetPx para que su suelo dibujado caiga en el de la huella (floorOffsetPx a 0). Myrmutation → Salas → Poner el arte... lo pone en los
     /// prefabs que ya existen sin rehacerlos (conserva WorkPoint, puertas, Room y lo que se haya añadido a mano).
     /// También en batchmode: -executeMethod Myrmutation.Building.EditorTools.RoomPrefabsMenu.CreatePrefabs (o .ApplyArt)
     /// </summary>
@@ -36,11 +36,14 @@ namespace Myrmutation.Building.EditorTools
         private const string CaveFrontPath = "Assets/_Project/Art/Pixel/Rooms/sala_cueva_frente.png";
         private const string FeastArtPath = "Assets/_Project/Art/Pixel/Rooms/room_feast.png";
         private const string FungusArtPath = "Assets/_Project/Art/Pixel/Rooms/room_fungus.png";
+        private const string StorageArtPath = "Assets/_Project/Art/Pixel/Rooms/room_storage.png";
         private static readonly Vector2Int NaroaFootprint = new Vector2Int(21, 12);
-        // Suelo dibujado de la cueva en la fila 168 de 192, el del Festín y Hongos en la 188: el dibujo baja para que caiga en la 192,
-        // el suelo de la huella (el de los túneles), y las hormigas no suban. Lo que sobresale cae en el anillo de pared, que no se excava.
+        // Suelo dibujado de la cueva en la fila 168 de 192, el del Festín y Hongos en la 188 y el de la Despensa en la 164: el dibujo
+        // baja para que caiga en la 192, el suelo de la huella (el de los túneles), y las hormigas no suban. Lo que sobresale cae en
+        // el anillo de pared, que no se excava.
         private const int CaveArtOffsetPx = 24;
         private const int OwnArtOffsetPx = 4;
+        private const int StorageArtOffsetPx = 28;   // sin bajar en el PNG para no cortarle el suelo
         // Delante de hormigas (10–59) y arañas (60); detrás de MutationVisual (100), iconos de sala (150), burbuja (200) y modo Construcción (300).
         private const int FrontOrder = 70;
         private const float FrontOpacity = 0.65f;
@@ -98,21 +101,22 @@ namespace Myrmutation.Building.EditorTools
 
         private static bool UsesNaroaArt(RoomData data) => data.footprint == NaroaFootprint && data.type != RoomType.Royal;
 
-        // Dibujo propio de una sala en una sola capa, o null si usa la cueva.
-        private static string OwnArtPath(RoomData data) => data.type switch
+        // Dibujo propio de una sala en una sola capa y lo que baja, o path null si usa la cueva.
+        private static (string path, int offsetPx) OwnArt(RoomData data) => data.type switch
         {
-            RoomType.Feast => FeastArtPath,
-            RoomType.FungusGarden => FungusArtPath,
-            _ => null
+            RoomType.Feast => (FeastArtPath, OwnArtOffsetPx),
+            RoomType.FungusGarden => (FungusArtPath, OwnArtOffsetPx),
+            RoomType.Storage => (StorageArtPath, StorageArtOffsetPx),
+            _ => (null, CaveArtOffsetPx)
         };
 
-        private static bool IsCave(RoomData data) => UsesNaroaArt(data) && OwnArtPath(data) == null;
+        private static bool IsCave(RoomData data) => UsesNaroaArt(data) && OwnArt(data).path == null;
 
         private static void SetArtData(RoomData data)
         {
-            string own = OwnArtPath(data);
+            var (own, offsetPx) = OwnArt(data);
             data.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(own ?? CaveBackPath);
-            data.artOffsetPx = own != null ? OwnArtOffsetPx : CaveArtOffsetPx;
+            data.artOffsetPx = offsetPx;
             data.floorOffsetPx = 0;   // el suelo lo pone el dibujo, bajado artOffsetPx
             EditorUtility.SetDirty(data);
         }

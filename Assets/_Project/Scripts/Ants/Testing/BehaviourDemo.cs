@@ -119,15 +119,18 @@ namespace Myrmutation.Ants.Testing
                 return;
             }
 
+            // x contadas desde la columna del pozo; si el mapa de la escena va desde el borde izquierdo, se les suma.
+            var fromShaft = typeof(NestGrid).GetField("layoutFromShaft", flags);
+            int x0 = fromShaft != null && (bool)fromShaft.GetValue(grid) ? 0 : grid.MoundCenterX;
             var dug = new List<RectInt>((RectInt[])dugField.GetValue(grid));
-            AddOnce(dug, new RectInt(45, 16, 3, 17));    // el pozo baja hasta la fila 16
-            AddOnce(dug, new RectInt(42, 16, 3, 3));     // Jardín de hongos - pozo
-            AddOnce(dug, new RectInt(48, 16, 2, 3));     // pozo - Cámara del Festín
+            AddOnce(dug, new RectInt(x0 - 1, 16, 3, 17));    // el pozo baja hasta la fila 16
+            AddOnce(dug, new RectInt(x0 - 4, 16, 3, 3));     // Jardín de hongos - pozo
+            AddOnce(dug, new RectInt(x0 + 2, 16, 2, 3));     // pozo - Cámara del Festín
             dugField.SetValue(grid, dug.ToArray());
 
             var rooms = new List<NestGrid.StartingRoom>((NestGrid.StartingRoom[])roomsField.GetValue(grid));
-            AddRoomOnce(rooms, fungusRoom, new Vector2Int(21, 16));   // debajo de la Despensa
-            AddRoomOnce(rooms, feastRoom, new Vector2Int(50, 16));    // debajo de la Sala Real
+            AddRoomOnce(rooms, fungusRoom, new Vector2Int(x0 - 25, 16));   // debajo de la Despensa
+            AddRoomOnce(rooms, feastRoom, new Vector2Int(x0 + 4, 16));     // debajo de la Sala Real
             roomsField.SetValue(grid, rooms.ToArray());
         }
 

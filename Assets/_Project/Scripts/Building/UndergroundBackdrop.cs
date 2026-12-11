@@ -7,7 +7,8 @@ namespace Myrmutation.Building
     /// <summary>
     /// Arte del subsuelo (F, Naroa): tierra, arcilla y roca recortadas a la altura de cada estrato de NestGrid, con un separador
     /// encima de cada cambio de estrato. 1 px del arte = 1 px del juego, con el mismo desplazamiento que SurfaceBackdrop
-    /// (leftOverhangPx a la izquierda del mapa). Sustituye al fondo de estratos de NestRenderer y va debajo de la superficie
+    /// (leftOverhangPx a la izquierda del mapa) y repetido en horizontal hasta cubrir el ancho. Sustituye al fondo de estratos
+    /// de NestRenderer y va debajo de la superficie
     /// y del Tilemap. Los PNG no se tocan: los recortes se hacen con Sprite.Create sobre su textura. Va en el objeto del NestGrid.
     /// </summary>
     [RequireComponent(typeof(NestGrid))]
@@ -54,6 +55,7 @@ namespace Myrmutation.Building
         [SerializeField] private int sortingOrder = -15;
 
         private readonly List<Sprite> created = new List<Sprite>();
+        private int artWidthPx;
 
         private void Start()
         {
@@ -61,6 +63,7 @@ namespace Myrmutation.Building
             int cellPx = Mathf.RoundToInt(nest.CellSize * PixelArt.PPU);
             int soilPx = nest.SoilRows * cellPx, clayPx = nest.ClayRows * cellPx;
             int rockPx = nest.TerrainRows * cellPx - soilPx - clayPx;
+            artWidthPx = nest.Width * cellPx + leftOverhangPx;   // del borde izquierdo del arte al derecho del mapa
             Vector3 topLeft = nest.transform.position
                 + new Vector3(-leftOverhangPx / (float)PixelArt.PPU, nest.TerrainRows * nest.CellSize, 0f);
 
@@ -127,16 +130,20 @@ namespace Myrmutation.Building
             if (sprite != null) NewRenderer(sprite, topLeft, destTop, 1);
         }
 
-        // Colocado por los límites del sprite: da igual el pivote con el que se importe.
+        // Colocado por los límites del sprite (da igual el pivote con el que se importe) y repetido hasta cubrir el ancho del mapa.
         private void NewRenderer(Sprite sprite, Vector3 topLeft, int destTopPx, int orderOffset)
         {
-            var go = new GameObject(sprite.name);
-            go.transform.SetParent(transform, false);
+            int artPx = Mathf.RoundToInt(sprite.rect.width);
             Bounds b = sprite.bounds;
-            go.transform.position = topLeft + new Vector3(-b.min.x, -destTopPx / (float)PixelArt.PPU - b.max.y, 0f);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.sortingOrder = sortingOrder + orderOffset;
+            for (int i = 0, n = SurfaceBackdrop.CopiesFor(artWidthPx, artPx); i < n; i++)
+            {
+                var go = new GameObject(sprite.name);
+                go.transform.SetParent(transform, false);
+                go.transform.position = topLeft + new Vector3(i * artPx / (float)PixelArt.PPU - b.min.x, -destTopPx / (float)PixelArt.PPU - b.max.y, 0f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                sr.sortingOrder = sortingOrder + orderOffset;
+            }
         }
     }
 }

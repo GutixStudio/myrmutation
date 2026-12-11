@@ -47,8 +47,6 @@ namespace Myrmutation.Building
         [Header("Búsqueda")]
         [Tooltip("Rutas guardadas como máximo; al llegar al límite se vacía la caché")]
         [SerializeField] private int maxCachedPaths = 256;
-        [Tooltip("Radio máximo, en casillas, al buscar el nodo más cercano")]
-        [SerializeField] private int nearestMaxRadius = 40;
 
         [Header("Hormigas dentro de tierra")]
         [Tooltip("Segundos entre comprobaciones")]
@@ -57,8 +55,9 @@ namespace Myrmutation.Building
         [SerializeField] private float stuckProbeHeight = 0.1f;
 
         [Header("Alcance")]
-        [Tooltip("Casilla de la colonia desde la que se mide qué está conectado (el pozo). Si no es nodo, se usa el más cercano")]
-        [SerializeField] private Vector2Int reachRootCell = new Vector2Int(46, 40);
+        [Tooltip("Casilla de la colonia desde la que se mide qué está conectado. x < 0: la columna del pozo (NestGrid.MoundCenterX), " +
+                 "justo debajo de la hierba. Si no es nodo, se usa el más cercano")]
+        [SerializeField] private Vector2Int reachRootCell = new Vector2Int(-1, -1);
 
         private const float DiagonalCost = 1.41421356f;
         private const int RoomFloorRowsUp = 3;   // filas que se mira hacia abajo, dentro de una sala, buscando su nodo de suelo subido
@@ -170,7 +169,7 @@ namespace Myrmutation.Building
         /// <summary>
         /// Nodo cuyo GroundPoint está más cerca de un punto (si el punto está dentro de tierra, el del hueco más próximo).
         /// Así un GroundPoint (donde acaban las rutas y se paran las hormigas) da su propio nodo y no el de debajo,
-        /// que en pozos y huecos anchos también es nodo. False si no hay ninguno a menos de nearestMaxRadius casillas.
+        /// que en pozos y huecos anchos también es nodo. Busca en todo el mapa: false solo si no hay ningún nodo.
         /// </summary>
         public bool Nearest(Vector3 world, out Vector2Int node)
         {
@@ -185,7 +184,9 @@ namespace Myrmutation.Building
                 if (floorLift[(c.y - k) * width + c.x] > 0f && isNode[(c.y - k) * width + c.x]) { node = new Vector2Int(c.x, c.y - k); return true; }
 
             int bestD = int.MaxValue;
-            for (int r = 0; r <= nearestMaxRadius; r++)
+            // Anillos hasta cubrir todo el mapa: se corta en cuanto el siguiente ya no puede mejorar el mejor.
+            int maxRadius = Mathf.Max(width, height);
+            for (int r = 0; r <= maxRadius; r++)
             {
                 if (r * r > bestD) break;   // todo el anillo r está a r o más
                 for (int dy = -r; dy <= r; dy++)
@@ -379,7 +380,8 @@ namespace Myrmutation.Building
         {
             reachDirty = false;
             System.Array.Clear(reachable, 0, reachable.Length);
-            if (!Nearest(grid.CellToWorld(reachRootCell), out var root)) return;
+            Vector2Int rootCell = reachRootCell.x >= 0 ? reachRootCell : new Vector2Int(grid.MoundCenterX, grid.TerrainRows - 1);
+            if (!Nearest(grid.CellToWorld(rootCell), out var root)) return;
 
             int head = 0, tail = 0;
             reachQueue[tail++] = Index(root);

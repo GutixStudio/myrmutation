@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection;
 using Myrmutation.Ants;
 using Myrmutation.Building;
@@ -84,7 +85,7 @@ namespace Myrmutation.Tests
                     Assert.GreaterOrEqual(2f * w, map.x - eps, $"{at}: cabe de ancho");
                     Assert.IsTrue(Mathf.Abs(2f * h - map.y) < eps || Mathf.Abs(2f * w - map.x) < eps, $"{at}: justo por un lado");
                 }
-            // Mapa por defecto (91 × 98 casillas de 0,25 u): en apaisado limita el alto; en vertical, el ancho.
+            // Mapa de 91 × 98 casillas de 0,25 u (el de antes de ensanchar): en apaisado limita el alto; en vertical, el ancho.
             Assert.AreEqual(12.25f, CameraController.FitOrthoSize(new Vector2(22.75f, 24.5f), 1920, 1080), eps);
             Assert.AreEqual(22.75f * 1920f / 1080f / 2f, CameraController.FitOrthoSize(new Vector2(22.75f, 24.5f), 1080, 1920), eps);
             Assert.IsFalse(float.IsInfinity(CameraController.FitOrthoSize(new Vector2(22.75f, 24.5f), 0, 0)), "pantalla sin tamaño");
@@ -393,10 +394,12 @@ namespace Myrmutation.Tests
             }
         }
 
-        // El arte de la superficie (1464 × 394) va con su esquina de arriba a la izquierda en la del mapa menos 5 px: la boca
-        // (px 725–772) cae en las columnas del cráter (45–47). Y el ciclo funde atardecer y noche encima del día.
+        // El arte de la superficie de la izquierda (1464 × 394, con el árbol y la boca del pozo) sobresale 5 px por la izquierda del
+        // mapa; a su derecha va el de la derecha, repetido hasta cubrir el ancho (182 columnas + 5 = 2917 px: 1 copia). La boca
+        // propia está apagada por defecto (la trae el arte); encendida, es un negro provisional sobre las columnas del cráter.
+        // Y el ciclo funde atardecer y noche encima.
         [Test]
-        public void SurfaceBackdrop_BocaSobreElCrater_YCicloDelDia()
+        public void SurfaceBackdrop_IzquierdaYDerecha_BocaApagada_YCicloDelDia()
         {
             var go = new GameObject("Nido (test)");
             go.transform.position = new Vector3(3f, -2f, 0f);
@@ -405,31 +408,49 @@ namespace Myrmutation.Tests
                 var grid = go.AddComponent<NestGrid>();
                 Call(grid, "Reset");
                 Call(grid, "Awake");
-                var backdrop = go.AddComponent<SurfaceBackdrop>();
                 const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-                foreach (var (field, file) in new[] { ("day", "surface_dia"), ("dusk", "surface_atardecer"), ("night", "surface_noche") })
+                SurfaceBackdrop NewBackdrop()
                 {
-                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/_Project/Art/Pixel/Surface/{file}.png");
-                    Assert.IsNotNull(sprite, file);
-                    Assert.AreEqual(new Vector2(1464f, 394f), sprite.rect.size, file);
-                    Assert.AreEqual(PixelArt.PPU, sprite.pixelsPerUnit, 1e-3f, file);
-                    typeof(SurfaceBackdrop).GetField(field, flags).SetValue(backdrop, sprite);
+                    var b = go.AddComponent<SurfaceBackdrop>();
+                    foreach (var (field, file) in new[] { ("day", "surface_dia"), ("dusk", "surface_atardecer"), ("night", "surface_noche"),
+                                                          ("dayRight", "surface_dia_derecha"), ("duskRight", "surface_atardecer_derecha"), ("nightRight", "surface_noche_derecha") })
+                    {
+                        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/_Project/Art/Pixel/Surface/{file}.png");
+                        Assert.IsNotNull(sprite, file);
+                        Assert.AreEqual(new Vector2(1464f, 394f), sprite.rect.size, file);
+                        Assert.AreEqual(PixelArt.PPU, sprite.pixelsPerUnit, 1e-3f, file);
+                        typeof(SurfaceBackdrop).GetField(field, flags).SetValue(b, sprite);
+                    }
+                    return b;
                 }
+                var backdrop = NewBackdrop();
                 Call(backdrop, "Start");
 
-                var layers = go.GetComponentsInChildren<SpriteRenderer>(true);
-                Assert.AreEqual(3, layers.Length);
-                float left = go.transform.position.x - 5f / PixelArt.PPU, top = go.transform.position.y + grid.Height * grid.CellSize;
-                foreach (var sr in layers)
+                float ppu = PixelArt.PPU, cs = grid.CellSize, artW = 1464f / ppu;
+                float left = go.transform.position.x - 5f / ppu, top = go.transform.position.y + grid.Height * cs;
+                var layers = go.GetComponentsInChildren<SpriteRenderer>(true).OrderBy(r => r.sortingOrder).ThenBy(r => r.bounds.min.x).ToArray();
+                Assert.AreEqual(6, layers.Length, "día, atardecer y noche: el de la izquierda y 1 del de la derecha; sin boca propia");
+                for (int i = 0; i < layers.Length; i++)
                 {
-                    Assert.AreEqual(left, sr.bounds.min.x, 1e-4f, $"{sr.name}: borde izquierdo");
+                    var sr = layers[i];
+                    Assert.AreEqual(i % 2 == 1, sr.sprite.name.EndsWith("_derecha"), $"{sr.name}: la izquierda primero");
+                    Assert.AreEqual(left + (i % 2) * artW, sr.bounds.min.x, 1e-4f, $"{sr.name}: borde izquierdo");
                     Assert.AreEqual(top, sr.bounds.max.y, 1e-4f, $"{sr.name}: borde de arriba");
                     Assert.Less(sr.sortingOrder, -10, $"{sr.name}: debajo del Tilemap");
                 }
-                float y = top - 330f / PixelArt.PPU;   // una fila cualquiera bajo la hierba
-                Assert.AreEqual(45, grid.WorldToCell(new Vector3(left + 725.5f / PixelArt.PPU, y)).x, "primer px de la boca");
-                Assert.AreEqual(47, grid.WorldToCell(new Vector3(left + 772.5f / PixelArt.PPU, y)).x, "último px de la boca");
-                Assert.IsTrue(layers[0].enabled && !layers[1].enabled && !layers[2].enabled, "sin GameManager, de día");
+                Assert.GreaterOrEqual(layers[1].bounds.max.x, go.transform.position.x + grid.Width * cs - 1e-4f, "cubre hasta el borde derecho del mapa");
+                Assert.IsTrue(layers[0].enabled && layers[1].enabled && layers.Skip(2).All(r => !r.enabled), "sin GameManager, de día");
+
+                var withMouth = NewBackdrop();
+                typeof(SurfaceBackdrop).GetField("drawMouth", flags).SetValue(withMouth, true);
+                Call(withMouth, "Start");
+                var mouth = go.GetComponentsInChildren<SpriteRenderer>(true).Single(r => r.name == "Boca del pozo");
+                Assert.AreEqual(-9, mouth.sortingOrder, "boca: encima de la superficie (−13 a −11) y del Tilemap (−10)");
+                Assert.AreEqual(go.transform.position.x + grid.CraterFirstX * cs, mouth.bounds.min.x, 1e-4f, "boca: desde la primera columna del cráter");
+                Assert.AreEqual(grid.CraterWidth * cs, mouth.bounds.size.x, 1e-4f, "boca: del ancho del pozo");
+                Assert.AreEqual(46, grid.WorldToCell(mouth.bounds.center).x, "boca: centrada en la columna del pozo");
+                Assert.AreEqual(top - 394f / ppu, mouth.bounds.min.y, 1e-4f, "boca: hasta abajo del arte");
+                Assert.AreEqual(top - 318f / ppu, mouth.bounds.max.y, 1e-4f, "boca provisional: desde 2 filas sobre la línea de tierra (mouthTopRow)");
 
                 var alphas = typeof(SurfaceBackdrop).GetMethod("AlphasAt", flags);
                 void Check(float t, float dusk, float night, string what)

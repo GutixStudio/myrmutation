@@ -151,11 +151,11 @@ MonoBehaviour:
   lowerAmount: 0.2
   lowerExponent: 4
   minPointSpacing: 0.05
+  rampCells: 2
   maxCachedPaths: 256
-  nearestMaxRadius: 40
   stuckCheckInterval: 1
   stuckProbeHeight: 0.1
-  reachRootCell: {x: 46, y: 40}
+  reachRootCell: {x: -1, y: -1}
 --- !u!114 &5183301217685133993
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -348,7 +348,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04f9b9f26d8f4234cbf6abefdc2fd382, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  width: 91
+  width: 182
   terrainRows: 78
   surfaceRows: 20
   cellSize: 0.25
@@ -358,30 +358,31 @@ MonoBehaviour:
   moundHalfWidth: 8
   moundHeight: 0
   craterWidth: 3
+  layoutFromShaft: 1
   startingDug:
-  - x: 45
+  - x: -1
     y: 33
     width: 3
     height: 45
-  - x: 42
+  - x: -4
     y: 50
     width: 3
     height: 3
-  - x: 48
+  - x: 2
     y: 39
     width: 2
     height: 3
-  - x: 42
+  - x: -4
     y: 33
     width: 3
     height: 3
   startingRooms:
   - data: {fileID: 11400000, guid: 910f83a1c1cb81d4c956fe5ed1bfaeaa, type: 2}
-    origin: {x: 21, y: 50}
+    origin: {x: -25, y: 50}
   - data: {fileID: 11400000, guid: fcf9ef5d4412bca4b8708c01bff9db77, type: 2}
-    origin: {x: 50, y: 39}
+    origin: {x: 4, y: 39}
   - data: {fileID: 11400000, guid: bbd07c5e7f1bd8740a7a290c9dedcaea, type: 2}
-    origin: {x: 21, y: 33}
+    origin: {x: -25, y: 33}
 --- !u!114 &3956218470152934871
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -397,8 +398,15 @@ MonoBehaviour:
   day: {fileID: 21300000, guid: 6a5350e316faa6849a27053317ca3a74, type: 3}
   dusk: {fileID: 21300000, guid: a9f502f458d1d6f46a8f02b942214f5d, type: 3}
   night: {fileID: 21300000, guid: d1d20326965d30f4faa9761027394331, type: 3}
+  dayRight: {fileID: 21300000, guid: c753eb54b5f7c5147ac052d1217dd676, type: 3}
+  duskRight: {fileID: 21300000, guid: 86ccec4132d2e154fb918ec3427cdedc, type: 3}
+  nightRight: {fileID: 21300000, guid: 591c7f883b611134886e85318149c072, type: 3}
   leftOverhangPx: 5
   sortingOrder: -13
+  drawMouth: 0
+  mouth: {fileID: 0}
+  mouthTopRow: 318
+  mouthSortingOrder: -9
   duskStart: 0.55
   duskFull: 0.65
   nightStart: 0.7
@@ -584,4 +592,5 @@ MonoBehaviour:
   clayColor: {r: 0.5647059, g: 0.36078432, b: 0.21960784, a: 1}
   rockColor: {r: 0.29803923, g: 0.21176471, b: 0.17254902, a: 1}
   backgroundSortingOrder: -14
+  doorTunnelCells: 1
   moundSprite: {fileID: 0}

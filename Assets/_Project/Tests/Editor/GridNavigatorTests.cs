@@ -170,11 +170,11 @@ namespace Myrmutation.Tests
         public void MapaInicialLlegaALasTresSalasPorSuFilaCentral()
         {
             // Salas del mapa inicial (Guardería, Sala Real, Despensa): su fila de nodos es la de encima del suelo.
-            var rooms = new[] { new RectInt(21, 50, 21, 12), new RectInt(50, 39, 27, 15), new RectInt(21, 33, 21, 12) };
+            var rooms = new[] { new RectInt(X(-25), 50, 21, 12), new RectInt(X(4), 39, 27, 15), new RectInt(X(-25), 33, 21, 12) };
             foreach (var room in rooms)
             {
                 Vector3 inside = At((int)room.center.x, (int)room.center.y);
-                Assert.IsTrue(nav.TryGetPath(At(46, 77), inside, path, GridNavigator.PathStage.Pulled), $"sin ruta a la sala {room}");
+                Assert.IsTrue(nav.TryGetPath(At(X(0), 77), inside, path, GridNavigator.PathStage.Pulled), $"sin ruta a la sala {room}");
                 foreach (var p in path)
                 {
                     Vector2Int c = grid.WorldToCell(p);
@@ -210,7 +210,7 @@ namespace Myrmutation.Tests
         {
             Paint(new Vector2Int(6, 6), new Vector2Int(20, 20));
             Paint(new Vector2Int(20, 20), new Vector2Int(32, 12));
-            var ends = new[] { At(6, 6), At(20, 20), At(32, 12), At(46, 77), At(46, 45), At(63, 46), At(31, 38), At(31, 55) };
+            var ends = new[] { At(6, 6), At(20, 20), At(32, 12), At(X(0), 77), At(X(0), 45), At(X(17), 46), At(X(-15), 38), At(X(-15), 55) };
             foreach (var a in ends)
                 foreach (var b in ends)
                 {
@@ -223,9 +223,22 @@ namespace Myrmutation.Tests
         [Test]
         public void NearestDesdeDentroDeLaTierraDevuelveUnNodo()
         {
-            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(20, 20)));
-            Assert.IsTrue(nav.Nearest(At(20, 20), out var node));
+            Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(X(-26), 20)));
+            Assert.IsTrue(nav.Nearest(At(X(-26), 20), out var node));
             Assert.IsTrue(nav.IsNode(node));
+        }
+
+        [Test]
+        public void DesdeLosExtremosDelMapaAnchoSeLlegaAlPozo()
+        {
+            foreach (int x in new[] { 1, grid.Width - 2 })
+            {
+                // Desde la superficie del extremo hasta el pozo (fila 50, entre las salas de inicio).
+                Assert.IsTrue(nav.TryGetPath(nav.GroundPoint(nav.SurfaceNode(x)), At(X(0), 50), path), $"superficie, columna {x}");
+                // Desde el fondo de los extremos también hay nodo más cercano (el derecho está a más de 40 casillas de cualquier túnel).
+                Assert.IsTrue(nav.Nearest(At(x, 0), out var node), $"fondo, columna {x}");
+                Assert.IsTrue(nav.IsNode(node));
+            }
         }
 
         [Test]
@@ -238,7 +251,7 @@ namespace Myrmutation.Tests
 
             foreach (var exit in new[] { entrance.ExitLeft, entrance.ExitRight })
             {
-                Assert.IsTrue(nav.TryGetPath(At(63, 40), exit, path), $"sin ruta a {exit}");
+                Assert.IsTrue(nav.TryGetPath(At(X(17), 40), exit, path), $"sin ruta a {exit}");
                 Assert.Less(Vector3.Distance(path[path.Count - 1], exit), 1e-5f, "no acaba en la salida");
                 bool crater = false;
                 for (int i = 0; i < path.Count; i++)
@@ -268,8 +281,8 @@ namespace Myrmutation.Tests
             var entrance = go.AddComponent<NestEntrance>();
             Call(entrance, "Reset");
             Assert.IsTrue(nav.Nearest(entrance.Position, out var crater));
-            Assert.AreEqual(nav.SurfaceNode(46), crater);
-            Assert.AreEqual(new Vector2Int(46, 79), crater, "sin montículo: la fila 78 más 1");
+            Assert.AreEqual(nav.SurfaceNode(X(0)), crater);
+            Assert.AreEqual(new Vector2Int(X(0), 79), crater, "sin montículo: la fila 78 más 1");
             Assert.IsTrue(nav.IsReachable(crater));
             Assert.IsTrue(nav.IsReachable(nav.SurfaceNode(1)) && nav.IsReachable(nav.SurfaceNode(grid.Width - 2)));
             Assert.IsFalse(nav.IsNode(new Vector2Int(0, 79)), "el borde del mapa no es nodo");
@@ -327,6 +340,9 @@ namespace Myrmutation.Tests
         }
 
         private Vector3 At(int x, int y) => grid.CellToWorld(new Vector2Int(x, y));
+
+        // Columna del mapa inicial contada desde la del pozo: los tests siguen al pozo si cambia el ancho del mapa.
+        private int X(int dx) => grid.MoundCenterX + dx;
 
         private static void Call(object target, string method) =>
             target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);

@@ -142,7 +142,7 @@ La investigación de la doctora avanza partida a partida a través del Mirmecode
 
 El hormiguero se construye **excavando**. El jugador dibuja túneles y coloca salas sobre un plano azul, y las obreras libres los excavan bloque a bloque. Ya no hay zonas prediseñadas ni mínimos de obreras.
 
-- **El terreno:** una rejilla fina excavable (casillas de 0,25 unidades, agrupadas en bloques de 3×3) de 91×78 casillas más 20 filas de superficie (mapa de 91×98 casillas, 1456×1568 px; el ancho y las filas de superficie salen del arte de la superficie). Cada casilla es tierra sin excavar, excavada, sala, superficie o bloqueada.
+- **El terreno:** una rejilla fina excavable (casillas de 0,25 unidades, agrupadas en bloques de 3×3) de 182×78 casillas más 20 filas de superficie (mapa de 182×98 casillas, 2912×1568 px: a la izquierda el arte de la superficie con el árbol y la boca del pozo y a su derecha otro que se repite en horizontal; las filas de superficie salen de su alto). Cada casilla es tierra sin excavar, excavada, sala, superficie o bloqueada.
 - **Modo Construcción:** el botón *Construir* de la barra inferior muestra un plano azul sobre el terreno excavable. Al entrar se pausa el tiempo (con ▶ se reanuda dentro del modo; al salir vuelve a la velocidad anterior).
   - *Túneles:* se dibujan con un pincel; en táctil el trazo sale justo bajo el dedo y, mientras se pinta, una lupa encima del dedo amplía la zona para que el dedo no la tape. Borrar usa el mismo pincel.
   - *Salas:* se coloca un fantasma que se ve verde si cabe y rojo si no. En táctil se confirma con ✓ / ✕. Tocar una sala en plano la cancela.
@@ -155,7 +155,7 @@ El hormiguero se construye **excavando**. El jugador dibuja túneles y coloca sa
   - *Túneles:* (casillas en plano del bloque / 9) × 1,5.
   - *Salas:* el coste de la sala se reparte entre sus bloques (28 en una sala normal, 45 en la Sala Real) y **cada sala ya construida sube un 25 %** el coste de la siguiente. Coste base: Cámara del Festín 40, Sala de hongos 35, Guardería 30, Despensa 20.
 - **Estratos:** tierra (24 filas), arcilla (27) y roca (27), cada uno más duro de excavar que el anterior: el coste se multiplica por ×1 en tierra, ×1,33 en arcilla y ×2 en roca (la misma velocidad que en la alfa: ×1, ×0,75 y ×0,5). Abajo hace más calor en invierno, pero hay riesgo de inundación *(beta)*; arriba se excava más rápido, pero los invasores llegan antes *(beta)*.
-- **Mapa inicial:** el pozo de entrada (columnas 45–47, de la hierba hasta la Despensa), la Sala Real a su derecha a unas 24 casillas de profundidad, y a su izquierda la Guardería y, debajo, la Despensa, ya construidas y unidas al pozo por túneles cortos. Las tres salas iniciales no cuentan para la subida de coste.
+- **Mapa inicial:** el pozo de entrada (columnas 45–47, bajo la boca del arte de la superficie de la izquierda, de la hierba hasta la Despensa; las salas y los túneles iniciales se colocan contando desde él), la Sala Real a su derecha a unas 24 casillas de profundidad, y a su izquierda la Guardería y, debajo, la Despensa, ya construidas y unidas al pozo por túneles cortos. Las tres salas iniciales no cuentan para la subida de coste.
 - **Navegación:** las hormigas solo andan por casillas excavadas y entran en las salas por sus puertas laterales.
 
 | Sala                  | Función                                                                             | Tamaño (casillas) | Capacidad | Entrega |

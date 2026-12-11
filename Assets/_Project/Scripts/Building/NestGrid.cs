@@ -31,7 +31,7 @@ namespace Myrmutation.Building
 
         [Header("Medidas")]
         [Tooltip("Columnas del mapa")]
-        [SerializeField] private int width = 91;
+        [SerializeField] private int width = 182;
         [Tooltip("Filas de terreno excavable")]
         [SerializeField] private int terrainRows = 78;
         [Tooltip("Filas de superficie encima del terreno (hierba y cielo, no se excavan)")]
@@ -46,7 +46,7 @@ namespace Myrmutation.Building
         [SerializeField] private int clayRows = 27;
 
         [Header("Montículo de la entrada")]
-        [Tooltip("Columna central del montículo y del cráter (encima del pozo de entrada)")]
+        [Tooltip("Columna central del montículo, del cráter y del pozo de entrada (bajo la boca del arte de la superficie de la izquierda)")]
         [SerializeField] private int moundCenterX = 46;
         [Tooltip("Columnas a cada lado de la central: ancho total = 2 × esto + 1")]
         [SerializeField] private int moundHalfWidth = 8;
@@ -56,21 +56,24 @@ namespace Myrmutation.Building
         [SerializeField] private int craterWidth = 3;
 
         [Header("Mapa inicial")]
+        [Tooltip("Las x de startingDug y startingRooms se cuentan desde la columna del pozo (MoundCenterX): el mapa inicial sigue " +
+                 "al pozo si cambia el ancho. Desmarcado (escenas de prueba antiguas), desde el borde izquierdo")]
+        [SerializeField] private bool layoutFromShaft;
         [Tooltip("Rectángulos excavados al empezar, en casillas: pozo y túneles entre salas")]
         [SerializeField] private RectInt[] startingDug =
         {
-            new RectInt(45, 33, 3, 45),   // pozo de entrada, de la Despensa a la hierba
-            new RectInt(42, 50, 3, 3),    // túnel Guardería - pozo
-            new RectInt(48, 39, 2, 3),    // túnel pozo - Sala Real
-            new RectInt(42, 33, 3, 3),    // túnel Despensa - pozo
+            new RectInt(-1, 33, 3, 45),   // pozo de entrada, de la Despensa a la hierba
+            new RectInt(-4, 50, 3, 3),    // túnel Guardería - pozo
+            new RectInt(2, 39, 2, 3),     // túnel pozo - Sala Real
+            new RectInt(-4, 33, 3, 3),    // túnel Despensa - pozo
         };
         [Tooltip("Salas iniciales: sus datos y la esquina inferior izquierda de su huella; el tamaño es data.footprint. " +
                  "Pasan a Room aunque también estén en startingDug y RoomSpawner pone su prefab")]
         [SerializeField] private StartingRoom[] startingRooms =
         {
-            new StartingRoom { origin = new Vector2Int(21, 50) },   // Guardería (21 × 12)
-            new StartingRoom { origin = new Vector2Int(50, 39) },   // Sala Real (27 × 15, techo a 24 de profundidad)
-            new StartingRoom { origin = new Vector2Int(21, 33) },   // Despensa (21 × 12)
+            new StartingRoom { origin = new Vector2Int(-25, 50) },   // Guardería (21 × 12)
+            new StartingRoom { origin = new Vector2Int(4, 39) },     // Sala Real (27 × 15, techo a 24 de profundidad)
+            new StartingRoom { origin = new Vector2Int(-25, 33) },   // Despensa (21 × 12)
         };
 
         /// <summary>Sala del mapa inicial: sus datos y la esquina inferior izquierda de su huella, en casillas.</summary>
@@ -83,9 +86,10 @@ namespace Myrmutation.Building
 
         private CellType[] cells;
         private bool warnedNoData;
+        private readonly List<StartingRoom> placedRooms = new List<StartingRoom>();
 
-        /// <summary>Salas del mapa inicial; las que no tienen RoomData no se colocan.</summary>
-        public IReadOnlyList<StartingRoom> StartingRooms => startingRooms;
+        /// <summary>Salas del mapa inicial, con la esquina ya en casillas del mapa; las que no tienen RoomData no se colocan.</summary>
+        public IReadOnlyList<StartingRoom> StartingRooms => placedRooms;
 
         public int Width => width;
         public int Height => terrainRows + surfaceRows;
@@ -100,8 +104,14 @@ namespace Myrmutation.Building
         /// <summary>Filas de arcilla debajo de la tierra; el resto hasta el fondo es roca.</summary>
         public int ClayRows => clayRows;
 
-        /// <summary>Columna central del montículo y del cráter.</summary>
+        /// <summary>Columna central del montículo, del cráter y del pozo de entrada.</summary>
         public int MoundCenterX => moundCenterX;
+
+        /// <summary>Ancho del cráter y del pozo, en casillas.</summary>
+        public int CraterWidth => craterWidth;
+
+        /// <summary>Primera columna del cráter y del pozo.</summary>
+        public int CraterFirstX => MoundCenterX - craterWidth / 2;
 
         /// <summary>Rectángulo del mapa entero (terreno + superficie) en el mundo.</summary>
         public Bounds WorldBounds
@@ -146,11 +156,16 @@ namespace Myrmutation.Building
                 for (int y = terrainRows; y < terrainRows + MoundHeight(x); y++)
                     cells[y * width + x] = IsCraterColumn(x) ? CellType.Dug : CellType.Solid;
 
-            foreach (var r in startingDug)
+            int dx = layoutFromShaft ? MoundCenterX : 0;
+            foreach (var d in startingDug)
+            {
+                var r = new RectInt(d.x + dx, d.y, d.width, d.height);
                 for (int y = r.yMin; y < r.yMax; y++)
                     for (int x = r.xMin; x < r.xMax; x++)
                         if (Get(new Vector2Int(x, y)) == CellType.Solid) cells[y * width + x] = CellType.Dug;
+            }
 
+            placedRooms.Clear();
             foreach (var s in startingRooms)
             {
                 if (s.data == null)
@@ -159,7 +174,9 @@ namespace Myrmutation.Building
                     warnedNoData = true;
                     continue;
                 }
-                var r = new RectInt(s.origin, s.data.footprint);
+                var placed = new StartingRoom { data = s.data, origin = new Vector2Int(s.origin.x + dx, s.origin.y) };
+                placedRooms.Add(placed);
+                var r = new RectInt(placed.origin, s.data.footprint);
                 for (int y = r.yMin; y < r.yMax; y++)
                     for (int x = r.xMin; x < r.xMax; x++)
                     {
@@ -171,8 +188,11 @@ namespace Myrmutation.Building
 
 #if UNITY_EDITOR
         // Un inicializador de campo no puede apuntar a assets: el mapa por defecto toma sus RoomData de aquí al añadir el componente o al hacer Reset.
+        // El mapa por defecto va desde el pozo; el inicializador de layoutFromShaft es false para que las escenas que se guardaron
+        // antes de existir el campo sigan leyendo sus coordenadas desde el borde izquierdo.
         private void Reset()
         {
+            layoutFromShaft = true;
             string[] assets = { "Room_Nursery", "Room_Royal", "Room_Storage" };
             for (int i = 0; i < startingRooms.Length && i < assets.Length; i++)
                 startingRooms[i].data = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomData>($"Assets/_Project/Data/Rooms/{assets[i]}.asset");
@@ -213,12 +233,12 @@ namespace Myrmutation.Building
 
         /// <summary>Alto del montículo en esa columna, en casillas sobre el terreno (0 fuera de él). Las del cráter también cuentan.</summary>
         public int MoundHeight(int x) =>
-            Mathf.Clamp(moundHalfWidth + 1 - Mathf.Abs(x - moundCenterX), 0, moundHeight);
+            Mathf.Clamp(moundHalfWidth + 1 - Mathf.Abs(x - MoundCenterX), 0, moundHeight);
 
         /// <summary>Columna del cráter (y del pozo de entrada debajo).</summary>
         public bool IsCraterColumn(int x)
         {
-            int first = moundCenterX - craterWidth / 2;
+            int first = CraterFirstX;
             return x >= first && x < first + craterWidth;
         }
 

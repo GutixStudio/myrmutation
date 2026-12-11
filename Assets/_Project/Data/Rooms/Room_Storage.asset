@@ -22,5 +22,6 @@ MonoBehaviour:
   workCost: 20
   footprint: {x: 21, y: 12}
   floorOffsetPx: 0
+  artOffsetPx: 24
   prefab: {fileID: 7558204806038971389, guid: d9a4dee8ec472c548a3d88247e789f22, type: 3}
   workerCapacity: 4

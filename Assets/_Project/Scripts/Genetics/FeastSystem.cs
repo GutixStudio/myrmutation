@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Myrmutation.Ants;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
+using Myrmutation.Infection;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -167,6 +168,7 @@ namespace Myrmutation.Genetics
                 && eater != victim
                 && eater.IsAlive && victim.IsAlive
                 && !victim.IsQueen          
+                && !(eater.IsQueen && AntInfection.IsInfected(victim))   // D14: la reina no se come a una infectada
                 && FeastAvailable;
         }
 
@@ -195,7 +197,8 @@ namespace Myrmutation.Genetics
             {
                 
                 bool hasGenes = victim.Genes.Count > 0;
-                var roll = hasGenes
+                var roll = AntInfection.IsInfected(victim) ? Roll.Flaw   // D14: comerse a una infectada da tara segura
+                    : hasGenes
                     ? RollDice(ownWithGenes_Gene, 1f - ownWithGenes_Gene)
                     : RollDice(0f, ownWithoutGenes_Flaw);
                 outcome = Mutate(eater, roll, victim.Genes, out gained);

@@ -6837,6 +6837,7 @@ GameObject:
   - component: {fileID: 1717170010}
   - component: {fileID: 1717170011}
   - component: {fileID: 1410766116}
+  - component: {fileID: 1717170020}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -6951,6 +6952,10 @@ MonoBehaviour:
     weight: 1
   - displayName: Hormiga cortadora
     gene: {fileID: 11400000, guid: 6970bd43d180a0a4e8b19e483067237a, type: 2}
+    sprite: {fileID: 0}
+    weight: 1
+  - displayName: Hormiga higienista (Acromyrmex)
+    gene: {fileID: 11400000, guid: 89ada6b4791a48d28ad95bd26277b2a7, type: 2}
     sprite: {fileID: 0}
     weight: 1
   useEntrance: 1
@@ -12295,3 +12300,24 @@ SceneRoots:
   - {fileID: 920129463}
   - {fileID: 1210761786}
   - {fileID: 669835548}
+--- !u!114 &1717170020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1229690651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eabf7b06e1d482b9249a6abec26b2c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  firstDay: 6
+  chancePerReturn: 0.5
+  settings:
+    contagionInterval: 10
+    contagionChance: 0.2
+    hygienistReduction: 0.7
+    lethalSeconds: 60
+  overlaySprite: {fileID: 0}
+  logDebug: 0

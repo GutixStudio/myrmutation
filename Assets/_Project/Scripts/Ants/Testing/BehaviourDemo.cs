@@ -6,6 +6,7 @@ using Myrmutation.Colony;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Genetics;
+using Myrmutation.Infection;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -149,6 +150,8 @@ namespace Myrmutation.Ants.Testing
         private IEnumerator Start()
         {
             CreateBlocker();
+            // D14: los botones "Expulsar" y "Al Festín" del panel los pone InfectionEvent.
+            if (InfectionEvent.Instance == null) gameObject.AddComponent<InfectionEvent>();
             // Las salas iniciales las crea RoomSpawner en su Start: esperar a que existan.
             for (int i = 0; i < 60 && BuiltRooms().Count == 0; i++) yield return null;
             yield return null;
@@ -312,6 +315,34 @@ namespace Myrmutation.Ants.Testing
             lastMessage = $"{target.Name}: vida llena.";
         }
 
+        // ================= INFECCIÓN (D14) =================
+
+        private void InfectTarget()
+        {
+            if (!NeedTarget()) return;
+            var ev = InfectionEvent.Instance;
+            if (ev == null || !ev.InfectNow(target))
+            {
+                lastMessage = target.IsQueen ? "La reina no se infecta." : $"{target.Name} ya está infectada.";
+                return;
+            }
+            lastMessage = $"{target.Name} infectada: contagia a su sala y abandona el nido a los {ev.Settings.lethalSeconds:0} s. " +
+                          "Desde su panel: Expulsar o Al Festín.";
+        }
+
+        private void ToggleFastFungus()
+        {
+            var ev = InfectionEvent.Instance;
+            if (ev == null) return;
+            var st = ev.Settings;
+            bool fast = st.lethalSeconds > 20f;
+            st.lethalSeconds = fast ? 15f : 60f;
+            st.contagionInterval = fast ? 3f : 10f;
+            st.contagionChance = fast ? 0.8f : 0.2f;
+            lastMessage = fast ? "Infección rápida: contagio 80 % cada 3 s y muere a los 15 s."
+                               : "Infección normal: 20 % cada 10 s y muere a los 60 s.";
+        }
+
         // ================= ACCIONES SOBRE LA COLONIA =================
 
         private void ToggleFood()
@@ -431,6 +462,9 @@ namespace Myrmutation.Ants.Testing
                 Section("Combate (B11)");
                 Row(("Invasor en la entrada", SpawnInvader), ("Herir (vida 40 %)", () => WoundTo(0.4f)));
                 Row(("Vida 20 % (huye)", () => WoundTo(0.2f)), ("Curar del todo", HealFull));
+
+                Section("Infección (D14)");
+                Row(("Infectar elegida", InfectTarget), ("Infección rápida (15 s)", ToggleFastFungus));
 
                 Section("Colonia");
                 Row(("Hambre a todas", HungerForAll), ("Quitar sala a todas", UnassignAll));

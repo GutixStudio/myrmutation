@@ -16,11 +16,12 @@ MonoBehaviour:
   displayName: "C\xE1mara del Fest\xEDn"
   description: "Aqu\xED las Glotonas devoran para mutar. Puede salir un gen nuevo\u2026
     o una tara."
-  sprite: {fileID: 21300000, guid: 3137ad6c0f5f1b445bdfef4fa09cb274, type: 3}
+  sprite: {fileID: 21300000, guid: 7ec4ec76f2a6d5f48afd59c696474029, type: 3}
   icon: {fileID: 0}
   buildable: 1
   workCost: 40
   footprint: {x: 21, y: 12}
   floorOffsetPx: 0
+  artOffsetPx: 4
   prefab: {fileID: 8726080302463942546, guid: 32872c01340d0b042b99143418fb0120, type: 3}
   workerCapacity: 4

@@ -22,6 +22,9 @@ namespace Myrmutation.Core.Data
                  "hormigas dentro de la sala (GridNavigator sube su fila de nodos, con rampa desde las puertas). 0 = el borde de abajo. " +
                  "No más de 0,4 u (25 px): es la tolerancia de altura de las puertas en AntSpread")]
         public int floorOffsetPx;
+        [Tooltip("Píxeles que baja el dibujo de la sala (Art y Front) para que su suelo dibujado caiga en el borde de abajo de la " +
+                 "huella, donde pisan las hormigas. Lo aplica el menú Myrmutation → Salas al montar el prefab (cueva 24, Festín y Hongos 4)")]
+        public int artOffsetPx;
         [Tooltip("Prefab de la sala terminada (Room, WorkPoint, puertas y arte), con el pivote en la esquina inferior izquierda de la huella")]
         public GameObject prefab;
 

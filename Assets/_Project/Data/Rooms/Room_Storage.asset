@@ -16,12 +16,12 @@ MonoBehaviour:
   displayName: Despensa
   description: "Reserva de comida de la colonia. Las Glotonas vienen aqu\xED cuando
     el hambre aprieta."
-  sprite: {fileID: 21300000, guid: 3137ad6c0f5f1b445bdfef4fa09cb274, type: 3}
+  sprite: {fileID: 21300000, guid: d3c5a2a099e70e74d8b19b7e30da3d6f, type: 3}
   icon: {fileID: 0}
   buildable: 1
   workCost: 20
   footprint: {x: 21, y: 12}
   floorOffsetPx: 0
-  artOffsetPx: 24
+  artOffsetPx: 28
   prefab: {fileID: 7558204806038971389, guid: d9a4dee8ec472c548a3d88247e789f22, type: 3}
   workerCapacity: 4

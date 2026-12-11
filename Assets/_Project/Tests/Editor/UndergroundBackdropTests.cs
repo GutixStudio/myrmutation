@@ -125,38 +125,50 @@ namespace Myrmutation.Tests
                 typeof(UndergroundBackdrop).GetField(field, Flags).SetValue(backdrop, AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}{file}.png"));
             Call(backdrop, "Start");
 
-            float ppu = PixelArt.PPU;
+            // 182 columnas × 16 px + 5 = 2917 px: cada pieza va 2 veces seguidas (1464 px), sobresaliendo 5 px por la izquierda del mapa.
+            const int copies = 2;
+            float ppu = PixelArt.PPU, artW = 1464f / ppu;
             float left = go.transform.position.x - 5f / ppu, top = go.transform.position.y + grid.TerrainRows * grid.CellSize;
+            Assert.AreEqual(copies, SurfaceBackdrop.CopiesFor(grid.Width * 16 + 5, 1464), "copias para el ancho del mapa");
             var all = go.GetComponentsInChildren<SpriteRenderer>(true);
-            var strips = all.Where(r => r.sortingOrder == -15).OrderByDescending(r => r.bounds.max.y).ToArray();
+            var strips = all.Where(r => r.sortingOrder == -15).OrderByDescending(r => r.bounds.max.y).ThenBy(r => r.bounds.min.x).ToArray();
             var separators = all.Where(r => r.sortingOrder == -14).ToArray();
-            Assert.AreEqual(6, all.Length);
-            Assert.AreEqual(4, strips.Length, "tierra, arcilla, relleno de roca y lecho");
+            Assert.AreEqual(6 * copies, all.Length);
+            Assert.AreEqual(4 * copies, strips.Length, "tierra, arcilla, relleno de roca y lecho");
 
             float y = top;
             int[] heights = { 384, 432, 128, 304 };
-            for (int i = 0; i < strips.Length; i++)
+            for (int i = 0; i < heights.Length; i++)
             {
-                Bounds b = strips[i].bounds;
-                Assert.AreEqual(left, b.min.x, 1e-4f, $"{strips[i].name}: borde izquierdo (como la superficie)");
-                Assert.AreEqual(1464f / ppu, b.size.x, 1e-4f, $"{strips[i].name}: ancho");
-                Assert.AreEqual(y, b.max.y, 1e-4f, $"{strips[i].name}: pegado al de encima");
-                Assert.AreEqual(heights[i] / ppu, b.size.y, 1e-4f, $"{strips[i].name}: alto");
-                y = b.min.y;
+                for (int c = 0; c < copies; c++)
+                {
+                    var sr = strips[i * copies + c];
+                    Bounds b = sr.bounds;
+                    Assert.AreEqual(left + c * artW, b.min.x, 1e-4f, $"{sr.name} ({c + 1}.ª copia): borde izquierdo");
+                    Assert.AreEqual(artW, b.size.x, 1e-4f, $"{sr.name}: ancho");
+                    Assert.AreEqual(y, b.max.y, 1e-4f, $"{sr.name}: pegado al de encima");
+                    Assert.AreEqual(heights[i] / ppu, b.size.y, 1e-4f, $"{sr.name}: alto");
+                }
+                y = strips[i * copies].bounds.min.y;
             }
             Assert.AreEqual(go.transform.position.y, y, 1e-4f, "el lecho acaba en el borde de abajo del mapa");
+            Assert.GreaterOrEqual(strips[strips.Length - 1].bounds.max.x, go.transform.position.x + grid.Width * grid.CellSize - 1e-4f, "la última copia llega al borde derecho");
 
             foreach (var (sprite, boundaryPx, anchor) in new[] { ("separador_tierra_arcilla", 384, 72), ("separador_arcilla_roca", 816, 51) })
             {
-                var sr = separators.Single(r => r.sprite.name == sprite);
-                Assert.AreEqual(left, sr.bounds.min.x, 1e-4f, sprite);
-                Assert.AreEqual(top - (boundaryPx - anchor) / ppu, sr.bounds.max.y, 1e-4f, $"{sprite}: fila {anchor} en el límite {boundaryPx}");
+                var seps = separators.Where(r => r.sprite.name == sprite).OrderBy(r => r.bounds.min.x).ToArray();
+                Assert.AreEqual(copies, seps.Length, sprite);
+                for (int c = 0; c < copies; c++)
+                {
+                    Assert.AreEqual(left + c * artW, seps[c].bounds.min.x, 1e-4f, $"{sprite} ({c + 1}.ª copia)");
+                    Assert.AreEqual(top - (boundaryPx - anchor) / ppu, seps[c].bounds.max.y, 1e-4f, $"{sprite}: fila {anchor} en el límite {boundaryPx}");
+                }
             }
 
             var nestRenderer = go.AddComponent<NestRenderer>();
             typeof(NestRenderer).GetField("nest", Flags).SetValue(nestRenderer, grid);
             Call(nestRenderer, "BuildBackground");
-            Assert.AreEqual(6, go.GetComponentsInChildren<SpriteRenderer>(true).Length, "NestRenderer no pinta el fondo de estratos");
+            Assert.AreEqual(6 * copies, go.GetComponentsInChildren<SpriteRenderer>(true).Length, "NestRenderer no pinta el fondo de estratos");
         }
 
         [Test]

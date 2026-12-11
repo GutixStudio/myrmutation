@@ -87,19 +87,20 @@ namespace Myrmutation.Tests
         [Test]
         public void UnaSolaEntrada_NiLaSuperficieNiJustoDebajoDeLaHierbaSePlanifican_SalvoBajoLaBoca()
         {
-            Assert.IsFalse(planner.CanPaint(new Vector2Int(46, 80)), "superficie");
-            Assert.IsFalse(planner.CanPaint(new Vector2Int(46, 78)), "boca, sobre la hierba");
+            int c0 = grid.CraterFirstX, c1 = c0 + grid.CraterWidth - 1;   // columnas de la boca (las del pozo)
+            Assert.IsFalse(planner.CanPaint(new Vector2Int(grid.MoundCenterX, 80)), "superficie");
+            Assert.IsFalse(planner.CanPaint(new Vector2Int(grid.MoundCenterX, 78)), "boca, sobre la hierba");
 
-            // La boca del arte está en las columnas 45–47: debajo de ella sí se planifica (por ahí baja el pozo).
-            planner.PaintStroke(At(5, 77), At(40, 77));
-            planner.PaintStroke(At(50, 77), At(85, 77));
+            // Debajo de la boca sí se planifica (por ahí baja el pozo).
+            planner.PaintStroke(At(5, 77), At(c0 - 5, 77));
+            planner.PaintStroke(At(c1 + 3, 77), At(grid.Width - 6, 77));
             for (int x = 1; x < grid.Width - 1; x++)
                 for (int y = 76; y < 78; y++)
                     Assert.IsFalse(planner.IsPlanned(new Vector2Int(x, y)), $"({x}, {y}) justo debajo de la hierba");
-            for (int x = 45; x <= 47; x++)
+            for (int x = c0; x <= c1; x++)
                 for (int y = 76; y < 78; y++)
                     Assert.IsTrue(planner.CanPaint(new Vector2Int(x, y)), $"({x}, {y}) bajo la boca");
-            Assert.IsFalse(planner.CanPaint(new Vector2Int(44, 77)) || planner.CanPaint(new Vector2Int(48, 76)), "junto a la boca, no");
+            Assert.IsFalse(planner.CanPaint(new Vector2Int(c0 - 1, 77)) || planner.CanPaint(new Vector2Int(c1 + 1, 76)), "junto a la boca, no");
             Assert.IsTrue(planner.CanPaint(new Vector2Int(20, 75)), "la tercera fila bajo la hierba sí");
 
             // Una sala cuya huella llega a las filas pegadas a la hierba está fuera del terreno.
@@ -814,6 +815,7 @@ namespace Myrmutation.Tests
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             var rooms = (NestGrid.StartingRoom[])typeof(NestGrid).GetField("startingRooms", flags).GetValue(grid);
+            typeof(NestGrid).GetField("layoutFromShaft", flags).SetValue(grid, false);   // x desde el borde izquierdo, no desde el pozo
             typeof(NestGrid).GetField("startingDug", flags).SetValue(grid, new[] { new RectInt(59, 39, 3, 39), new RectInt(56, 39, 3, 3) });
             typeof(NestGrid).GetField("startingRooms", flags).SetValue(grid,
                 new[] { new NestGrid.StartingRoom { data = rooms[0].data, origin = new Vector2Int(35, 39) } });

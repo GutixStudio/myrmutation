@@ -17,7 +17,8 @@ namespace Myrmutation.Tests
     /// floorOffsetPx = 0), el túnel de la puerta bajo la boca de la cueva y los toques siguen llegando a hormigas y salas.
     /// Festín y Jardín de hongos: su propio dibujo de una capa, bajado 4 px (suelo en la fila 188).
     /// El suelo subido con rampa (floorOffsetPx, rampCells) se sigue probando para otras salas, subiéndolo a mano.
-    /// Mapa por defecto de NestGrid: Guardería en (21, 50), 21 × 12; fila de nodos y = 51; puertas en x = 21 y 41.
+    /// Mapa por defecto de NestGrid, con las x contadas desde la columna del pozo (X): Guardería en (X(−25), 50), 21 × 12; fila de
+    /// nodos y = 51; puertas en x = X(−25) y X(−5).
     /// </summary>
     public class RoomCaveTests
     {
@@ -32,7 +33,11 @@ namespace Myrmutation.Tests
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
 
         private const int FloorRowPx = 168;   // fila del dibujo (desde arriba, de 192) en la que acaba el suelo visible
-        private const int Row = 51, DoorLeft = 21;
+        private const int Row = 51;
+        private int DoorLeft => X(-25);
+
+        // Columna del mapa inicial contada desde la del pozo: los tests siguen al pozo si cambia el ancho del mapa.
+        private int X(int dx) => grid.MoundCenterX + dx;
 
         private GameObject go;
         private NestGrid grid;
@@ -74,10 +79,10 @@ namespace Myrmutation.Tests
         // Suelo de los túneles en la fila de nodos de la Guardería: el de su puerta, que no sube.
         private float BaseY => nav.GroundPoint(new Vector2Int(DoorLeft, Row)).y;
         private float CenterX(int x) => grid.CellToWorld(new Vector2Int(x, Row)).x;
-        private Room Nursery => RoomSpawner.RoomAt(grid.CellToWorld(new Vector2Int(31, 55)));
+        private Room Nursery => RoomSpawner.RoomAt(grid.CellToWorld(new Vector2Int(X(-15), 55)));
 
         // Las salas de la cueva no suben el suelo; para probar la rampa de otras salas, se sube a mano el de la Guardería.
-        private void LiftNurseryFloor() => nav.SetRoomFloorLift(new RectInt(21, 50, 21, 12), Lift);
+        private void LiftNurseryFloor() => nav.SetRoomFloorLift(new RectInt(X(-25), 50, 21, 12), Lift);
 
         private Room RoomAtCell(int x, int y) => RoomSpawner.RoomAt(grid.CellToWorld(new Vector2Int(x, y)));
 
@@ -85,25 +90,25 @@ namespace Myrmutation.Tests
         public void RoomAt_UsaLaHuellaReal_SinRedondearABloques()
         {
             // Guardería en y = 50 (no es múltiplo de 3): filas 50–61, no 48–59.
-            var nursery = RoomAtCell(31, 55);
+            var nursery = RoomAtCell(X(-15), 55);
             Assert.IsNotNull(nursery, "hay Guardería");
-            Assert.AreSame(nursery, RoomAtCell(31, 60), "penúltima fila de arriba");
-            Assert.AreSame(nursery, RoomAtCell(31, 61), "última fila de arriba");
-            Assert.IsNull(RoomAtCell(31, 49), "la fila de debajo no es suya");
-            Assert.IsNull(RoomAtCell(31, 48), "dos filas debajo no es suya");
-            Assert.IsNull(RoomAtCell(31, 62), "la fila de encima no es suya");
+            Assert.AreSame(nursery, RoomAtCell(X(-15), 60), "penúltima fila de arriba");
+            Assert.AreSame(nursery, RoomAtCell(X(-15), 61), "última fila de arriba");
+            Assert.IsNull(RoomAtCell(X(-15), 49), "la fila de debajo no es suya");
+            Assert.IsNull(RoomAtCell(X(-15), 48), "dos filas debajo no es suya");
+            Assert.IsNull(RoomAtCell(X(-15), 62), "la fila de encima no es suya");
 
             // Despensa en y = 33 (filas 33–44) y Sala Real en y = 39 (27 × 15, filas 39–53): siguen igual.
-            var storage = RoomAtCell(31, 38);
+            var storage = RoomAtCell(X(-15), 38);
             Assert.IsNotNull(storage, "hay Despensa");
-            Assert.AreSame(storage, RoomAtCell(31, 33), "Despensa, primera fila");
-            Assert.AreSame(storage, RoomAtCell(31, 44), "Despensa, última fila");
-            Assert.IsNull(RoomAtCell(31, 45), "encima de la Despensa");
-            var royal = RoomAtCell(63, 45);
+            Assert.AreSame(storage, RoomAtCell(X(-15), 33), "Despensa, primera fila");
+            Assert.AreSame(storage, RoomAtCell(X(-15), 44), "Despensa, última fila");
+            Assert.IsNull(RoomAtCell(X(-15), 45), "encima de la Despensa");
+            var royal = RoomAtCell(X(17), 45);
             Assert.IsNotNull(royal, "hay Sala Real");
-            Assert.AreSame(royal, RoomAtCell(63, 39), "Sala Real, primera fila");
-            Assert.AreSame(royal, RoomAtCell(63, 53), "Sala Real, última fila");
-            Assert.IsNull(RoomAtCell(63, 54), "encima de la Sala Real");
+            Assert.AreSame(royal, RoomAtCell(X(17), 39), "Sala Real, primera fila");
+            Assert.AreSame(royal, RoomAtCell(X(17), 53), "Sala Real, última fila");
+            Assert.IsNull(RoomAtCell(X(17), 54), "encima de la Sala Real");
         }
 
         [Test]
@@ -224,23 +229,23 @@ namespace Myrmutation.Tests
         {
             Assert.IsNotNull(Nursery, "Guardería del mapa inicial");
             Assert.AreEqual(BaseY, Nursery.WorkPosition.y, 1e-4f, "WorkPosition a la altura de los túneles");
-            for (int x = DoorLeft; x <= 41; x++)
+            for (int x = DoorLeft; x <= X(-5); x++)
                 Assert.AreEqual(BaseY, nav.GroundPoint(new Vector2Int(x, Row)).y, 1e-4f, $"x = {x}: sin subir");
 
-            foreach (var c in new RectInt(18, 50, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);   // zona de acceso
+            foreach (var c in new RectInt(X(-28), 50, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);   // zona de acceso
             var path = new List<Vector3>();
-            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(19, Row)), Nursery.WorkPosition, path));
+            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(X(-27), Row)), Nursery.WorkPosition, path));
             foreach (var p in path) Assert.AreEqual(BaseY, p.y, 1e-4f, $"{p}: llano, sin rampa");
 
             // Mapa inicial: bajo la Guardería (y 50) y la Despensa (y 33) las 2 filas del anillo están sin excavar.
             foreach (int y0 in new[] { 50, 33 })
                 for (int y = y0 - NestGrid.RoomWallThickness; y < y0; y++)
-                    for (int x = 21; x <= 41; x++)
+                    for (int x = X(-25); x <= X(-5); x++)
                         Assert.AreEqual(CellType.Solid, grid.Get(new Vector2Int(x, y)), $"anillo bajo la sala ({x}, {y})");
 
-            var royal = RoomSpawner.RoomAt(grid.CellToWorld(new Vector2Int(63, 45)));
+            var royal = RoomSpawner.RoomAt(grid.CellToWorld(new Vector2Int(X(17), 45)));
             Assert.AreEqual(RoomType.Royal, royal.Data.type);
-            var royalNode = new Vector2Int(63, 40);
+            var royalNode = new Vector2Int(X(17), 40);
             Assert.AreEqual((grid.CellToWorld(royalNode) + Vector3.down * 0.2f).y, nav.GroundPoint(royalNode).y, 1e-4f, "Sala Real sin subir");
         }
 
@@ -284,10 +289,10 @@ namespace Myrmutation.Tests
         public void SueloSubido_RutaEnRampaDe2CasillasDesdeLaPuerta_SinSaltos()
         {
             LiftNurseryFloor();
-            foreach (var c in new RectInt(18, 50, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);   // zona de acceso
-            var goal = new Vector2Int(31, Row);
+            foreach (var c in new RectInt(X(-28), 50, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);   // zona de acceso
+            var goal = new Vector2Int(X(-15), Row);
             var path = new List<Vector3>();
-            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(19, Row)), nav.GroundPoint(goal), path));
+            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(X(-27), Row)), nav.GroundPoint(goal), path));
             Assert.Less(Vector3.Distance(path[path.Count - 1], nav.GroundPoint(goal)), 1e-5f, "acaba en GroundPoint, subido");
 
             float slope = Lift / (2 * grid.CellSize), eps = 1e-4f;
@@ -319,9 +324,9 @@ namespace Myrmutation.Tests
         public void Rampa_LaHormigaVaRecta_SoloGiraEnLosPozos()
         {
             LiftNurseryFloor();
-            foreach (var c in new RectInt(18, 50, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);
+            foreach (var c in new RectInt(X(-28), 50, 3, 3).allPositionsWithin) grid.Set(c, CellType.Dug);
             var path = new List<Vector3>();
-            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(19, Row)), nav.GroundPoint(new Vector2Int(31, Row)), path));
+            Assert.IsTrue(nav.TryGetPath(grid.CellToWorld(new Vector2Int(X(-27), Row)), nav.GroundPoint(new Vector2Int(X(-15), Row)), path));
 
             var ant = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(AntPrefab));
             created.Add(ant);
@@ -350,14 +355,14 @@ namespace Myrmutation.Tests
             Assert.AreEqual(90f, Mathf.Abs((float)target.GetValue(actuator)), 1e-3f, "casi vertical (6°): pozo, a 90° justos");
         }
 
-        // Puerta derecha de la Guardería (x = 41) con el túnel al pozo (x 42–44, y 50–52): para el dibujo, la puerta y la casilla
+        // Puerta derecha de la Guardería (x = X(−5)) con el túnel al pozo (x X(−4)..X(−2), y 50–52): para el dibujo, la puerta y la casilla
         // de dentro junto a ella son túnel (sigue por debajo de la cueva hasta su boca), pero siguen siendo Room y la navegación no cambia.
         [Test]
         public void Puerta_ElTunelSigueBajoLaCueva_SoloEnElDibujo()
         {
             var nodesBefore = new List<bool>();
             for (int y = 50; y <= 53; y++)
-                for (int x = 37; x <= 41; x++) nodesBefore.Add(nav.IsNode(new Vector2Int(x, y)));
+                for (int x = X(-9); x <= X(-5); x++) nodesBefore.Add(nav.IsNode(new Vector2Int(x, y)));
 
             var renderer = go.AddComponent<NestRenderer>();
             typeof(NestRenderer).GetField("nest", Flags).SetValue(renderer, grid);
@@ -365,19 +370,19 @@ namespace Myrmutation.Tests
             bool Hollow(int x, int y) => (bool)isHollow.Invoke(renderer, new object[] { x, y });
             for (int y = 50; y <= 52; y++)
             {
-                Assert.IsTrue(Hollow(41, y), $"puerta ({41}, {y})");
-                Assert.IsTrue(Hollow(40, y), $"1 casilla dentro ({40}, {y})");
-                Assert.IsFalse(Hollow(39, y), $"2 casillas dentro ({39}, {y}): ya no");
+                Assert.IsTrue(Hollow(X(-5), y), $"puerta ({X(-5)}, {y})");
+                Assert.IsTrue(Hollow(X(-6), y), $"1 casilla dentro ({X(-6)}, {y})");
+                Assert.IsFalse(Hollow(X(-7), y), $"2 casillas dentro ({X(-7)}, {y}): ya no");
             }
-            Assert.IsFalse(Hollow(40, 53), "encima de las 3 filas de la puerta, no");
-            Assert.IsFalse(Hollow(22, 51), "puerta izquierda sin túnel, no");
+            Assert.IsFalse(Hollow(X(-6), 53), "encima de las 3 filas de la puerta, no");
+            Assert.IsFalse(Hollow(X(-24), 51), "puerta izquierda sin túnel, no");
 
-            for (int x = 39; x <= 41; x++) Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(x, 51)), "sigue siendo Room");
+            for (int x = X(-7); x <= X(-5); x++) Assert.AreEqual(CellType.Room, grid.Get(new Vector2Int(x, 51)), "sigue siendo Room");
             int i = 0;
             for (int y = 50; y <= 53; y++)
-                for (int x = 37; x <= 41; x++, i++)
+                for (int x = X(-9); x <= X(-5); x++, i++)
                     Assert.AreEqual(nodesBefore[i], nav.IsNode(new Vector2Int(x, y)), $"nodo ({x}, {y}) sin cambios");
-            Assert.IsTrue(nav.IsNode(new Vector2Int(40, Row)) && !nav.IsNode(new Vector2Int(40, 50)) && !nav.IsNode(new Vector2Int(40, 52)),
+            Assert.IsTrue(nav.IsNode(new Vector2Int(X(-6), Row)) && !nav.IsNode(new Vector2Int(X(-6), 50)) && !nav.IsNode(new Vector2Int(X(-6), 52)),
                 "en la sala solo se anda por su fila de suelo");
         }
 
@@ -385,15 +390,15 @@ namespace Myrmutation.Tests
         public void OffRoomFloor_YRoomDug_LlevanAlSueloSubido()
         {
             LiftNurseryFloor();
-            Vector3 lifted = nav.GroundPoint(new Vector2Int(30, Row));
+            Vector3 lifted = nav.GroundPoint(new Vector2Int(X(-16), Row));
             Assert.IsFalse(nav.OffRoomFloor(lifted, out _), "en el suelo dibujado");
             Assert.IsTrue(nav.OffRoomFloor(new Vector3(lifted.x, BaseY, 0f), out var floor), "a la altura de antes, fuera del suelo");
             Assert.AreEqual(lifted.y, floor.y, 1e-4f, "lo devuelve al suelo dibujado");
             Assert.IsFalse(nav.OffRoomFloor(new Vector3(CenterX(DoorLeft + 1), BaseY + Lift / 2f, 0f), out _), "en la rampa");
-            Assert.IsTrue(nav.Nearest(lifted, out var node) && node == new Vector2Int(30, Row), "Nearest del suelo subido es su nodo");
+            Assert.IsTrue(nav.Nearest(lifted, out var node) && node == new Vector2Int(X(-16), Row), "Nearest del suelo subido es su nodo");
 
             // Sala recién excavada con suelo dibujado: la hormiga que estaba dentro, a la altura del borde de abajo, sube a él.
-            var rect = new RectInt(60, 60, 21, 12);
+            var rect = new RectInt(X(14), 60, 21, 12);
             foreach (var c in rect.allPositionsWithin) grid.Set(c, CellType.Room);   // como TryFinishRoom
             var data = ScriptableObject.CreateInstance<RoomData>();
             created.Add(data);
@@ -402,7 +407,7 @@ namespace Myrmutation.Tests
             data.prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Rooms/Room_Nursery.prefab");
             var ant = new GameObject("Ant (test)").AddComponent<Ant>();
             created.Add(ant.gameObject);
-            Vector3 before = nav.GroundPoint(new Vector2Int(70, 61));
+            Vector3 before = nav.GroundPoint(new Vector2Int(X(24), 61));
             ant.transform.position = before;
             Ant.All.Add(ant);   // fuera del modo Play no se llama a su OnEnable
             Room room = null;
@@ -412,7 +417,7 @@ namespace Myrmutation.Tests
             finally { Ant.All.Remove(ant); EventBus.Unsubscribe(onBuilt); }
 
             Assert.AreEqual(before.y + Lift, ant.transform.position.y, 1e-4f, "subida al suelo dibujado");
-            Assert.AreEqual(nav.GroundPoint(new Vector2Int(70, 61)).y, room.WorkPosition.y, 1e-4f, "WorkPosition en el suelo dibujado");
+            Assert.AreEqual(nav.GroundPoint(new Vector2Int(X(24), 61)).y, room.WorkPosition.y, 1e-4f, "WorkPosition en el suelo dibujado");
             Assert.AreSame(room, RoomSpawner.RoomAt(ant.transform.position), "RoomAt sigue dando la sala");
         }
 
@@ -442,7 +447,7 @@ namespace Myrmutation.Tests
                 Assert.IsTrue(front.bounds.Contains(new Vector3(onAnt.x, onAnt.y, front.bounds.center.z)), "la hormiga está bajo el frente");
                 CollectionAssert.Contains(selection.AntsAt(onAnt), ant.GetComponent<Ant>(), "tocar la hormiga la selecciona");
 
-                Vector2 onRoom = grid.CellToWorld(new Vector2Int(36, 58));
+                Vector2 onRoom = grid.CellToWorld(new Vector2Int(X(-10), 58));
                 Assert.AreEqual(0, selection.AntsAt(onRoom).Count, "lejos de la hormiga");
                 Assert.AreSame(room, RoomSpawner.RoomAt(onRoom), "tocar la sala da la sala");
             }

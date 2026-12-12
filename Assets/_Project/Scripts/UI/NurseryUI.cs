@@ -121,6 +121,9 @@ namespace Myrmutation.UI
                 sb.Append($"Guardería {nursery.AllBrood.Count}/{nursery.Capacity}  ·  ");
                 sb.Append($"Huevos {eggs} · Larvas {larvae} · Pupas {pupae}");
                 if (waiting > 0) sb.Append($"\n<color=#FFD24A>¡{waiting} larva(s) esperan comida! Elige casta:</color>");
+                // D11 · Biomasa: si acelera la cría, se dice aquí (se activa en el panel de la Guardería)
+                if (nursery.IsBoosting)
+                    sb.Append($"\n<color=#7DC259>Cría ×{nursery.BiomassSpeedMultiplier:0.#} con biomasa (−{nursery.BiomassPerMinute:0}/min)</color>");
                 statusText.text = sb.ToString();
             }
 

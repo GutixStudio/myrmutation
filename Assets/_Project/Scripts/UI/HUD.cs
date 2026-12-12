@@ -263,6 +263,16 @@ namespace Myrmutation.UI
                             + $"\nProducido: {Colored("+" + Num(produced) + "/min", produced > 0f ? positiveColor : neutralColor)}"
                             + $"\nConsumido: {Colored("-" + Num(consumed) + "/min", consumed > 0f ? negativeColor : neutralColor)}"
                             + $"\nNeto: {RateText(produced - consumed)}";
+
+            // D11 · Para qué sirve la biomasa
+            if (type == ResourceType.Biomass)
+            {
+                var nursery = Colony.Nursery.Instance;
+                detailBody.text += "\n\nSale del Festín. Acelera la Guardería"
+                                 + (nursery == null ? "" : nursery.IsBoosting
+                                     ? $": {Colored($"cría ×{nursery.BiomassSpeedMultiplier:0.#} activada", positiveColor)}"
+                                     : $" (×{nursery.BiomassSpeedMultiplier:0.#}): tócala para activarlo");
+            }
         }
 
         /// <summary>Coloca el desglose justo debajo de lo que se ha tocado (alineado a la derecha si está en la mitad derecha).</summary>

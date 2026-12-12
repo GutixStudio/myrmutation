@@ -34,6 +34,9 @@ namespace Myrmutation.Colony
     ///   en su Start los genes que la reina tenga para esa casta, así que nace con el genoma de su casta.
     /// - Aplica el visual de la casta: escala (bodyScale/headScale) y tinte.
     /// - Las obreras asignadas a la Guardería aceleran la cría (workRate × afinidad).
+    /// - D11 · Biomasa: con BiomassBoost activado la cría crece biomassSpeedMultiplier veces más rápido y gasta
+    ///   1 de biomasa por cada biomassSecondsPerUnit segundos de crecimiento de cada cría que crece (las larvas que
+    ///   esperan comida no gastan). Sin biomasa se desactiva sola.
     ///
     /// Va en un GameObject de la escena (uno solo). No modifica nada de Core.
     /// </summary>
@@ -59,6 +62,12 @@ namespace Myrmutation.Colony
         [Tooltip("Velocidad = 1 + este valor × suma de eficiencias de las obreras asignadas a la Guardería")]
         [SerializeField] private float speedBonusPerWorker = 0.25f;
 
+        [Header("Biomasa (D11)")]
+        [Tooltip("Con la aceleración activada, la cría crece este multiplicador más rápido")]
+        [SerializeField] private float biomassSpeedMultiplier = 2f;
+        [Tooltip("Segundos de crecimiento acelerado que paga 1 de biomasa, por cada cría que crece")]
+        [SerializeField] private float biomassSecondsPerUnit = 5f;
+
         [Header("Alimentación automática (opcional)")]
         [Tooltip("Si una larva lleva este tiempo sin alimentar, se alimenta sola con la casta por defecto. 0 = nunca")]
         [SerializeField] private float autoFeedAfterSeconds = 0f;
@@ -78,12 +87,47 @@ namespace Myrmutation.Colony
 
         private readonly List<Brood> brood = new List<Brood>();
         private int nextId = 1;
+        private float biomassOwed;   // fracción de biomasa gastada que aún no se ha cobrado
 
         public IReadOnlyList<Brood> AllBrood => brood;
         public IReadOnlyList<CasteData> Castes => castes;
         public int Capacity => capacity;
         public bool HasSpace => brood.Count < capacity;
         public float SpeedMultiplier { get; private set; } = 1f;
+
+        // ---------- Biomasa (D11) ----------
+        /// <summary>El jugador quiere acelerar la cría con biomasa (botón del panel de la Guardería).</summary>
+        public bool BiomassBoost { get; private set; }
+        /// <summary>Acelerando ahora: activado, con biomasa y con alguna cría creciendo.</summary>
+        public bool IsBoosting { get; private set; }
+        public float BiomassSpeedMultiplier => biomassSpeedMultiplier;
+        public float BiomassSecondsPerUnit => biomassSecondsPerUnit;
+        /// <summary>Crías que crecen ahora (no cuentan las larvas que esperan comida).</summary>
+        public int GrowingCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var b in brood) if (!b.NeedsFood) n++;
+                return n;
+            }
+        }
+        /// <summary>Biomasa por minuto que gasta ahora mismo la aceleración.</summary>
+        public float BiomassPerMinute => IsBoosting ? GrowingCount * 60f / Mathf.Max(0.01f, biomassSecondsPerUnit) : 0f;
+        /// <summary>Hay biomasa para empezar a acelerar.</summary>
+        public static bool HasBiomass => ResourceManager.Instance != null && ResourceManager.Instance.Has(ResourceType.Biomass, 1);
+
+        /// <summary>Activa o desactiva la aceleración con biomasa. No se activa sin biomasa.</summary>
+        public void SetBiomassBoost(bool on)
+        {
+            if (on && !HasBiomass) on = false;
+            if (BiomassBoost == on) return;
+            BiomassBoost = on;
+            if (!on) IsBoosting = false;
+            EventBus.Publish(new LogMessage(LogCategory.Info,
+                on ? $"La Guardería acelera la cría con biomasa (×{biomassSpeedMultiplier:0.#})"
+                   : "La Guardería deja de usar biomasa", transform));
+        }
 
         // ---------- Ciclo de vida ----------
         private void Awake()
@@ -97,9 +141,11 @@ namespace Myrmutation.Colony
         private void Update()
         {
             float dt = Time.deltaTime;
+            if (brood.Count == 0) IsBoosting = false;
             if (dt <= 0f || brood.Count == 0) return;
 
             SpeedMultiplier = 1f + speedBonusPerWorker * WorkerPower();
+            if (TickBiomass(dt)) SpeedMultiplier *= biomassSpeedMultiplier;
             float step = dt * SpeedMultiplier;
 
             for (int i = brood.Count - 1; i >= 0; i--)
@@ -124,6 +170,32 @@ namespace Myrmutation.Colony
                     case BroodStage.Pupa:  brood.RemoveAt(i); Hatch(b); break;
                 }
             }
+        }
+
+        /// <summary>
+        /// D11: cobra la biomasa de la aceleración (1 cada biomassSecondsPerUnit segundos por cría que crece).
+        /// True si este frame la cría va acelerada. Sin biomasa, la aceleración se apaga y lo dice en el registro.
+        /// </summary>
+        private bool TickBiomass(float dt)
+        {
+            IsBoosting = false;
+            if (!BiomassBoost) return false;
+            int growing = GrowingCount;
+            if (growing == 0) return false;   // solo larvas esperando comida: no gasta
+
+            var rm = ResourceManager.Instance;
+            if (rm == null || !rm.Has(ResourceType.Biomass, 1))
+            {
+                BiomassBoost = false;
+                biomassOwed = 0f;
+                EventBus.Publish(new LogMessage(LogCategory.Aviso, "Sin biomasa: la Guardería vuelve a su ritmo", transform));
+                return false;
+            }
+
+            biomassOwed += dt * growing / Mathf.Max(0.01f, biomassSecondsPerUnit);
+            while (biomassOwed >= 1f && rm.TrySpend(ResourceType.Biomass, 1)) biomassOwed -= 1f;
+            IsBoosting = true;
+            return true;
         }
 
         // ---------- API ----------

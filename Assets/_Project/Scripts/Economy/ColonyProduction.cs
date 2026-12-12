@@ -11,6 +11,9 @@ namespace Myrmutation.Economy
     /// - Sala de hongos (FungusGarden): sus obreras consumen hojas y producen hongo con el tiempo.
     /// - Despensa (Storage): sus obreras convierten el hongo en comida (D8). Sin obreras sigue al
     ///   idleStoragePercent (25 %) del ritmo de una obrera, para no bloquear el inicio.
+    /// - D12: si aún no hay ninguna Sala de hongos construida, las hojas se convierten en hongo
+    ///   al idleGardenPercent (50 %) del ritmo de una obrera, para que la colonia no se quede sin comida
+    ///   antes de construirla.
     /// - La velocidad de cada sala = suma de (workRate × afinidad de la casta con la sala) de sus obreras.
     /// - GetStatus(sala) explica por qué una sala no produce; RatePerMinute(sala) dice cuánto produce.
     ///
@@ -41,6 +44,11 @@ namespace Myrmutation.Economy
         [SerializeField] private float fungusCycleSeconds = 10f;
         [SerializeField] private int leavesPerCycle = 2;
         [SerializeField] private int fungusPerCycle = 2;
+        [Tooltip("D12 · Si no hay ninguna Sala de hongos construida, las hojas se convierten igualmente en hongo a este ritmo")]
+        [SerializeField] private bool growWithoutGarden = true;
+        [Tooltip("D12 · Ritmo SIN Sala de hongos, en % del de una obrera con eficiencia 1")]
+        [Range(0f, 100f)]
+        [SerializeField] private float idleGardenPercent = 50f;
 
         [Header("Despensa: hongo → comida")]
         [Tooltip("Hongo consumido en cada conversión")]
@@ -77,6 +85,7 @@ namespace Myrmutation.Economy
         private readonly List<Ant> workerBuffer = new List<Ant>();
         private readonly List<Room> deadRooms = new List<Room>();
         private readonly RoomState noStorageState = new RoomState();   // conversión sin Despensa construida
+        private readonly RoomState noGardenState = new RoomState();    // D12: hongo sin Sala de hongos construida
 
         // ---------- Ciclo de vida ----------
         private void Awake()
@@ -96,6 +105,7 @@ namespace Myrmutation.Economy
             CleanupStates();
 
             bool storageBuilt = false;
+            bool gardenBuilt = false;
             foreach (var room in Room.All)
             {
                 if (room == null || !room.IsBuilt || room.Data == null) continue;
@@ -104,6 +114,7 @@ namespace Myrmutation.Economy
                 {
                     case RoomType.FungusGarden:
                     {
+                        gardenBuilt = true;
                         var s = GetOrCreate(room);
                         s.WorkPower = ComputeWorkPower(room, out s.WorkerCount);
                         s.EffectivePower = s.WorkPower;
@@ -123,6 +134,15 @@ namespace Myrmutation.Economy
                         break;
                     }
                 }
+            }
+
+            // D12 · Sin ninguna Sala de hongos construida: hojas → hongo al idleGardenPercent.
+            if (!gardenBuilt && growWithoutGarden)
+            {
+                noGardenState.WorkPower = 0f;
+                noGardenState.EffectivePower = idleGardenPercent / 100f;
+                TickCycle(noGardenState, null, dt, fungusCycleSeconds,
+                    ResourceType.Leaves, leavesPerCycle, ResourceType.Fungus, fungusPerCycle);
             }
 
             // Sin ninguna Despensa construida: conversión al ritmo sin obreras (no bloquea el inicio).
@@ -162,7 +182,8 @@ namespace Myrmutation.Economy
                 s.Stalled = false;
                 if (logProduction)
                 {
-                    string where = room != null && room.Data != null ? room.Data.displayName : "Sin Despensa";
+                    string where = room != null && room.Data != null ? room.Data.displayName
+                        : (output == ResourceType.Fungus ? "Sin Sala de hongos" : "Sin Despensa");
                     Debug.Log($"[ColonyProduction] {where}: -{inputAmount} {input} → +{outputAmount} {output}", room);
                 }
             }

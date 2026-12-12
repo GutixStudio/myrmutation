@@ -6667,7 +6667,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03982bb837747c74ba1e2a36a9a2aae2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  layIntervalSeconds: 15
+  layIntervalSeconds: 25
   eggFoodCost: 2
   requireBuiltNursery: 1
   stopInWinter: 0
@@ -6859,9 +6859,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   startingResources:
   - type: 0
-    amount: 50
+    amount: 80
   - type: 1
-    amount: 20
+    amount: 40
   - type: 2
     amount: 0
   - type: 3
@@ -6878,7 +6878,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 028cd5a65419c75408e817ddc5e0a17c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  secondsPerDay: 20
+  secondsPerDay: 60
   daysPerSeason: 5
   finalSeason: 3
 --- !u!4 &1229690654
@@ -6938,7 +6938,7 @@ MonoBehaviour:
   duration: 20
   returnPoint: {fileID: 0}
   maxHungerToGo: 0.85
-  leavesBase: 6
+  leavesBase: 9
   leavesExponent: 0.85
   leavesVariation: 0.15
   preyChancePerStrength: 0.2
@@ -7039,28 +7039,14 @@ MonoBehaviour:
   larvaSeconds: 10
   pupaSeconds: 10
   speedBonusPerWorker: 0.25
+  biomassSpeedMultiplier: 2
+  biomassSecondsPerUnit: 5
   autoFeedAfterSeconds: 0
   autoFeedCaste: {fileID: 0}
   spawnPoint: {fileID: 0}
   spawnSpread: 0.5
   addGenomeIfMissing: 1
-  names:
-  - Mordisco
-  - Migaja
-  - Tragona
-  - Bocado
-  - Hebra
-  - Pizca
-  - Grano
-  - Zampa
-  - Chispa
-  - Brizna
-  - Ramita
-  - Moteada
-  - Pelusa
-  - "Reba\xF1o"
-  - Lenteja
-  - Almendra
+  nameList: {fileID: 0}
   logEvents: 0
 --- !u!114 &1229690662
 MonoBehaviour:
@@ -7077,8 +7063,10 @@ MonoBehaviour:
   fungusCycleSeconds: 10
   leavesPerCycle: 2
   fungusPerCycle: 2
-  fungusPerConversion: 1
-  foodPerConversion: 2
+  growWithoutGarden: 1
+  idleGardenPercent: 50
+  fungusPerConversion: 3
+  foodPerConversion: 3
   storageCycleSeconds: 5
   idleStoragePercent: 25
   convertWithoutStorage: 1
@@ -8880,7 +8868,7 @@ MonoBehaviour:
   minSampleSeconds: 5
   warmupSeconds: 1
   includeMeals: 1
-  fallbackSecondsPerDay: 20
+  fallbackSecondsPerDay: 60
   fallbackDaysPerSeason: 5
   fallbackWinterUpkeepPerAnt: 2
 --- !u!114 &1717170011
@@ -9770,6 +9758,27 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 7673545295971895702, guid: ea6dfdcea3e5b53438398e0d2fe3b01c, type: 3}
   m_PrefabInstance: {fileID: 1717170014}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1717170020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1229690651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eabf7b06e1d482b9249a6abec26b2c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  firstDay: 6
+  chancePerReturn: 0.5
+  settings:
+    contagionInterval: 10
+    contagionChance: 0.2
+    hygienistReduction: 0.7
+    lethalSeconds: 60
+  overlaySprite: {fileID: 0}
+  logDebug: 0
 --- !u!1001 &1754576915
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12300,24 +12309,3 @@ SceneRoots:
   - {fileID: 920129463}
   - {fileID: 1210761786}
   - {fileID: 669835548}
---- !u!114 &1717170020
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1229690651}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eabf7b06e1d482b9249a6abec26b2c9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  firstDay: 6
-  chancePerReturn: 0.5
-  settings:
-    contagionInterval: 10
-    contagionChance: 0.2
-    hygienistReduction: 0.7
-    lethalSeconds: 60
-  overlaySprite: {fileID: 0}
-  logDebug: 0

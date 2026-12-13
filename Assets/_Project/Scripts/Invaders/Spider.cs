@@ -16,6 +16,10 @@ namespace Myrmutation.Invaders
     /// ataca, se para y le devuelve los golpes (Brawl) mientras la tenga al alcance; después sigue a lo suyo.
     /// Quién acude a pelear y quién huye lo decide el cerebro de las hormigas (AntBrain, objetivo Fight / Flee).
     ///
+    /// A17 · Tapones (Cabeza-tapón): pide sus rutas con GridNavigator.TryGetInvaderPath, que rodea los túneles
+    /// taponados, y la recalcula cada vez que se tapona o se suelta uno (InvaderBlockVersion). Si los tapones le cortan
+    /// todo camino, va por la ruta normal hasta el tapón y forcejea con la portadora; si muere, sigue.
+    ///
     /// La crea y la sigue InvaderEvent (log, cadáver para el Festín y sonidos). Sin sprite asignado se dibuja
     /// una araña provisional por código, hasta que llegue el arte.
     /// </summary>
@@ -72,6 +76,8 @@ namespace Myrmutation.Invaders
         private Vector3 storeSpot;
         private float stealTimer;
         private float noFoodTimer;
+        private int seenBlockVersion = -1;   // InvaderBlockVersion con la que se calculó la ruta (A17)
+        private bool routeThroughPlug;       // no hay camino sin pasar por un tapón: va hacia él a pelear (A17)
 
         public SpiderState State { get; private set; } = SpiderState.Entering;
         public int Stolen { get; private set; }
@@ -153,6 +159,18 @@ namespace Myrmutation.Invaders
             }
             else Brawl.Disengage(this);
 
+            // A17 · Sin camino por culpa de un tapón: al llegar a él, forcejea con la portadora hasta abrirse paso.
+            if (routeThroughPlug && State != SpiderState.Stealing)
+            {
+                var plug = TunnelPlugs.HolderInReach(transform.position);
+                if (plug != null)
+                {
+                    Brawl.Engage(this, plug);
+                    Face(plug.transform.position - transform.position);
+                    return;
+                }
+            }
+
             switch (State)
             {
                 case SpiderState.Entering:
@@ -231,14 +249,27 @@ namespace Myrmutation.Invaders
         /// <summary>Avanza por los túneles hacia 'goal'. True al llegar.</summary>
         private bool FollowPathTo(Vector3 goal)
         {
-            if (!hasPath || (goal - pathGoal).sqrMagnitude > 0.0001f)
+            var nav = Navigation.Current;
+            var grid = nav as GridNavigator;
+            // A17: se ha taponado o soltado un túnel: la ruta que llevaba puede no valer.
+            bool blocksChanged = grid != null && grid.InvaderBlockVersion != seenBlockVersion;
+            if (!hasPath || blocksChanged || (goal - pathGoal).sqrMagnitude > 0.0001f)
             {
                 path.Clear();
                 pathIndex = 0;
                 pathGoal = goal;
                 hasPath = true;
-                var nav = Navigation.Current;
-                if (nav == null || !nav.TryGetPath(transform.position, goal, path) || path.Count == 0)
+                routeThroughPlug = false;
+                bool found;
+                if (grid != null)
+                {
+                    seenBlockVersion = grid.InvaderBlockVersion;
+                    found = grid.TryGetInvaderPath(transform.position, goal, path);
+                    // Los tapones le cortan el paso: por la ruta normal, hasta el tapón (y allí, a pelear).
+                    if (!found) found = routeThroughPlug = grid.TryGetPath(transform.position, goal, path);
+                }
+                else found = nav != null && nav.TryGetPath(transform.position, goal, path);
+                if (!found || path.Count == 0)
                 {
                     path.Clear();
                     path.Add(goal);   // sin navegación (o sin camino): en línea recta

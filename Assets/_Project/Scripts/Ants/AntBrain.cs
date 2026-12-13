@@ -2,6 +2,7 @@ using System;
 using Myrmutation.Building;
 using Myrmutation.Combat;
 using Myrmutation.Core;
+using Myrmutation.Invaders;
 using UnityEngine;
 using Myrmutation.Localization;
 
@@ -11,7 +12,11 @@ namespace Myrmutation.Ants
     /// Cerebro de la hormiga (B2): máquina de estados jerárquica de dos niveles.
     /// Guía para el equipo (cómo integrarse con la IA): docs/IA_Hormigas.md
     ///
-    ///  NIVEL 1 · OBJETIVO (se elige por prioridad: Combate > Necesidad > Excavar > Rutina > Ociosa)
+    ///  NIVEL 1 · OBJETIVO (se elige por prioridad: Tapón > Combate > Necesidad > Excavar > Rutina > Ociosa)
+    ///   -1. Plug (A17) · gen Cabeza-tapón y hay una invasión en marcha (también durante el aviso) → ir a la casilla de
+    ///         túnel más estrecha entre la entrada y la Despensa (TunnelPlugs) y quedarse (Taponando): el túnel se cierra
+    ///         a los invasores. No huye ni persigue: si un enemigo llega a su alcance, forcejea sin moverse. Aguanta hasta
+    ///         que acaba la invasión o muere (entonces el túnel se abre).
     ///    0. Combate (B11) · hay amenaza: la atacan o ve un enemigo a menos de 'alertRadius'
     ///         Flee   · vida < 30 %, o no es defensora (solo acuden las Mayores y las de gen de combate)
     ///                  → a la sala más lejana de la entrada; sigue huyendo hasta llegar, y allí se esconde
@@ -100,6 +105,7 @@ namespace Myrmutation.Ants
         private DigJob digJob;          // bloque reservado (va hacia él o lo excava); null = ninguno
         private ICombatant foe;         // rival actual (Fight) o del que huye (Flee)
         private float lastFleeLog = -999f;
+        private float plugRetryAt;      // A17: no vuelve a buscar dónde taponar antes de este momento
 
         public BrainGoal Goal { get; private set; } = BrainGoal.Routine;
         public BrainStep Step { get; private set; } = BrainStep.None;
@@ -142,6 +148,7 @@ namespace Myrmutation.Ants
             actuator.Ate -= OnAte;
             if (health != null) health.Damaged -= OnDamaged;
             ReleaseDigJob();
+            TunnelPlugs.Release(ant);   // A17: muerta o desactivada, el túnel se abre
             if (combatant != null) Brawl.Disengage(combatant);
         }
 
@@ -177,6 +184,7 @@ namespace Myrmutation.Ants
                 case BrainGoal.Idle: TickIdle(); break;
                 case BrainGoal.Fight: TickFight(); break;
                 case BrainGoal.Flee: TickFlee(); break;
+                case BrainGoal.Plug: TickPlug(); break;
             }
 
             StepAsideFromDoor();
@@ -187,6 +195,7 @@ namespace Myrmutation.Ants
             if (IsSuspended) return;
             if (needs.IsResting) needs.StopRest();
             ReleaseDigJob();
+            TunnelPlugs.Release(ant);
             if (combatant != null) Brawl.Disengage(combatant);
             foe = null;
             if (actuator.Current == AntAction.Digging || actuator.Current == AntAction.Fighting) actuator.Stop();   // que no se quede cabeceando
@@ -208,7 +217,10 @@ namespace Myrmutation.Ants
 
         private BrainGoal ChooseGoal()
         {
-            // Combate (B11): por delante de todo, también de comer.
+            // Tapón (A17): por delante incluso del combate (no huye ni persigue).
+            if (WantsToPlug()) return BrainGoal.Plug;
+
+            // Combate (B11): por delante de todo lo demás, también de comer.
             var combat = ChooseCombatGoal();
             if (combat.HasValue) return combat.Value;
 
@@ -250,6 +262,20 @@ namespace Myrmutation.Ants
             return flee ? BrainGoal.Flee : BrainGoal.Fight;
         }
 
+        /// <summary>
+        /// A17 · Gen Cabeza-tapón, invasión en marcha y hay dónde taponar (o ya tiene su sitio).
+        /// Si no lo hay (sin Despensa, sin túneles), no lo vuelve a buscar hasta pasados retryDelay segundos.
+        /// </summary>
+        private bool WantsToPlug()
+        {
+            if (ant.IsQueen || !TunnelPlugs.InvasionActive || !TunnelPlugs.HasGene(ant)) return false;
+            if (Goal == BrainGoal.Plug) return true;
+            if (Time.time < plugRetryAt) return false;
+            if (TunnelPlugs.TryClaim(ant, out _)) return true;
+            plugRetryAt = Time.time + retryDelay;
+            return false;
+        }
+
         /// <summary>Obrera sin sala y hay planos que excavar (o ya tiene un bloque reservado).</summary>
         private bool WantsToDig()
         {
@@ -271,6 +297,7 @@ namespace Myrmutation.Ants
         {
             // Salir del objetivo actual
             if (Goal == BrainGoal.Rest && needs.IsResting) needs.StopRest();
+            if (Goal == BrainGoal.Plug) TunnelPlugs.Release(ant);   // A17: el túnel se abre
             ReleaseDigJob();
             if (combatant != null) Brawl.Disengage(combatant);   // B11: al dejar de pelear (o al huir) deja de atacar
             actuator.Stop();
@@ -528,6 +555,42 @@ namespace Myrmutation.Ants
             }
         }
 
+        // ---- Taponar (A17): ir al estrechamiento y quedarse; forcejear sin moverse con quien llegue ----
+        private void TickPlug()
+        {
+            // Un enemigo a su alcance: forcejea con él sin moverse del sitio (si iba de camino, luego sigue).
+            var threat = sensor.NearestAttacker() ?? sensor.NearestEnemy(Brawl.Reach);
+            if (combatant != null && Brawl.IsAlive(threat) && Brawl.InReach(combatant, threat))
+            {
+                foe = threat;
+                Brawl.Engage(combatant, threat);
+                bool right = threat.transform.position.x >= transform.position.x;
+                if (actuator.Current != AntAction.Fighting || actuator.FacingRight != right) actuator.Fight(right);
+                if (Step == BrainStep.Moving) SetStep(BrainStep.None);
+                HasNoPath = false;
+                return;
+            }
+            if (combatant != null) Brawl.Disengage(combatant);
+            foe = null;
+            if (actuator.Current == AntAction.Fighting) actuator.Stop();
+
+            switch (Step)
+            {
+                case BrainStep.None:
+                    if (!TunnelPlugs.TryClaim(ant, out var spot)) { Wait(); break; }
+                    GoTo(spot);
+                    break;
+                case BrainStep.Moving:
+                    if (actuator.Current != AntAction.Moving) SetStep(BrainStep.None);   // alguien la paró
+                    break;
+                case BrainStep.Acting:
+                    break;   // taponando: ChooseGoal la saca cuando acaba la invasión
+                case BrainStep.Waiting:
+                    if (Time.time >= waitUntil) SetStep(BrainStep.None);
+                    break;
+            }
+        }
+
         // ================= MOVIMIENTO Y LLEGADA =================
 
         /// <summary>Sitio repartido en el suelo de la sala (B8); sin AntSpread, su WorkPosition.</summary>
@@ -584,6 +647,10 @@ namespace Myrmutation.Ants
                 case BrainGoal.Flee:
                     actuator.Stop();                         // escondida en la sala más lejana
                     break;
+                case BrainGoal.Plug:
+                    actuator.Stop();
+                    TunnelPlugs.Hold(ant);                   // A17: el túnel se cierra a los invasores
+                    break;
             }
             SetStep(BrainStep.Acting);
         }
@@ -595,7 +662,7 @@ namespace Myrmutation.Ants
         /// </summary>
         private void StepAsideFromDoor()
         {
-            if (spread == null || ant.IsQueen || !actuator.IsIdle || needs.IsResting) return;
+            if (spread == null || ant.IsQueen || !actuator.IsIdle || needs.IsResting || Goal == BrainGoal.Plug) return;
             if (Time.time < stepAsideRetryAt) return;
             if (!spread.IsInDoorway(transform.position, out var room)) return;
             if (!actuator.MoveTo(spread.SpotIn(room))) stepAsideRetryAt = Time.time + retryDelay;

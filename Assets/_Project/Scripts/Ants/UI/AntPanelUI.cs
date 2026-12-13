@@ -274,6 +274,8 @@ namespace Myrmutation.Ants
                     return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.fighting") : Loc.T("ui.ant.goingToDefend");
                 case BrainGoal.Flee:
                     return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.hidden") : Loc.T("ui.ant.fleeing");
+                case BrainGoal.Plug:
+                    return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.plugging") : Loc.T("ui.ant.goingToPlug");
                 default:
                     if (ant.AssignedRoom == null) return Loc.T("ui.ant.noRoom");
                     if (brain.Step == BrainStep.Acting) return ant.AssignedRoom.IsBuilt ? Loc.T("ui.ant.workingIn", room) : Loc.T("ui.ant.building", room);

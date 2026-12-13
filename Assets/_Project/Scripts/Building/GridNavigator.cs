@@ -13,6 +13,11 @@ namespace Myrmutation.Building
     /// A* en 8 direcciones sin reservar memoria por búsqueda. Cada ruta se tensa, se redondea (Chaikin) y se baja al suelo
     /// una sola vez y se guarda en caché hasta que cambie una casilla.
     /// También recoloca en el nodo más cercano a las hormigas que se queden dentro de tierra.
+    ///
+    /// A17 · Tapones (gen Cabeza-tapón): casillas cerradas SOLO para los invasores (SetInvaderBlocked). Las hormigas
+    /// siguen usando TryGetPath como siempre; los invasores piden TryGetInvaderPath, con su propia caché, que se vacía
+    /// al taponar y al soltar (y sube InvaderBlockVersion para que recalculen la ruta que llevaban).
+    /// TryFindChoke elige dónde taponar: la casilla de túnel más estrecha de la ruta entre dos puntos.
     /// </summary>
     public class GridNavigator : MonoBehaviour, INavigator
     {
@@ -47,6 +52,12 @@ namespace Myrmutation.Building
         [Header("Búsqueda")]
         [Tooltip("Rutas guardadas como máximo; al llegar al límite se vacía la caché")]
         [SerializeField] private int maxCachedPaths = 256;
+
+        [Header("Tapones (A17)")]
+        [Tooltip("Casillas que se miran como mucho a cada lado al medir el ancho de un túnel (y al cerrar su corte)")]
+        [SerializeField] private int maxPlugHalfWidth = 4;
+        [Tooltip("Estrechamientos que se prueban (de más estrecho a más ancho) buscando uno que corte del todo el paso")]
+        [SerializeField] private int maxChokeTests = 12;
 
         [Header("Hormigas dentro de tierra")]
         [Tooltip("Segundos entre comprobaciones")]
@@ -87,6 +98,18 @@ namespace Myrmutation.Building
         private int stepGeneration;
 
         private readonly Dictionary<long, Vector3[]> cache = new Dictionary<long, Vector3[]>();
+
+        // A17 · Tapones: cuántos hay en cada casilla (pueden solaparse) y cuántas casillas tienen alguno.
+        private int[] invaderBlock;
+        private int invaderBlockedCells;
+        // Rutas de los invasores: aparte de las de las hormigas, porque dependen de los tapones.
+        private readonly Dictionary<long, Vector3[]> invaderCache = new Dictionary<long, Vector3[]>();
+        // La búsqueda en curso es de un invasor: CanStep y LineClear se saltan las casillas taponadas.
+        private bool invaderSearch;
+        private readonly List<int> chokePath = new List<int>();
+        private readonly List<Choke> chokes = new List<Choke>();
+
+        private struct Choke { public int Width, Order, Cell, Dx, Dy; }
         private readonly List<int> cellPath = new List<int>();
         private readonly List<Vector3> scratch = new List<Vector3>();
         private readonly List<Vector3> temp = new List<Vector3>();
@@ -144,8 +167,14 @@ namespace Myrmutation.Building
                 cache[key] = route;
             }
             if (route == null) return false;
-            lastRoute = route;
+            CopyRoute(route, from, path);
+            return true;
+        }
 
+        // Copia una ruta guardada a 'path'.
+        private void CopyRoute(Vector3[] route, Vector3 from, List<Vector3> path)
+        {
+            lastRoute = route;
             // El nodo de salida puede quedar un poco detrás de la hormiga: ir a él la haría dar media vuelta.
             int first = 0;
             if (route.Length >= 2)
@@ -155,7 +184,6 @@ namespace Myrmutation.Building
                 if (toFirst.sqrMagnitude < half * half && Vector2.Dot(toFirst, route[1] - route[0]) < 0f) first = 1;
             }
             for (int i = first; i < route.Length; i++) path.Add(route[i]);
-            return true;
         }
 
         /// <summary>Como TryGetPath, pero sin caché y parando en una etapa del post-proceso. Para depurar y para los tests.</summary>
@@ -261,6 +289,170 @@ namespace Myrmutation.Building
         public int StepsTo(Vector2Int node) =>
             stepGeneration > 0 && IsNode(node) && stepGen[Index(node)] == stepGeneration ? steps[Index(node)] : -1;
 
+        // ================= INVASORES Y TAPONES (A17) =================
+
+        /// <summary>Sube cada vez que se tapona o se suelta una casilla: quien lleve una ruta de invasor, que la recalcule.</summary>
+        public int InvaderBlockVersion { get; private set; }
+
+        /// <summary>Hay alguna casilla taponada.</summary>
+        public bool HasInvaderBlocks => invaderBlockedCells > 0;
+
+        /// <summary>
+        /// Como TryGetPath, pero para un invasor: no pasa por las casillas taponadas (SetInvaderBlocked). False si los
+        /// tapones cortan todo camino. Sin tapones es la misma ruta que la de una hormiga (y sale de la misma caché).
+        /// </summary>
+        public bool TryGetInvaderPath(Vector3 from, Vector3 to, List<Vector3> path)
+        {
+            if (!HasInvaderBlocks) return TryGetPath(from, to, path);
+            path.Clear();
+            if (!Nearest(from, out var startCell) || !Nearest(to, out var goalCell)) return false;
+
+            int start = Index(startCell), goal = Index(goalCell);
+            long key = ((long)start << 32) | (uint)goal;
+            if (!invaderCache.TryGetValue(key, out var route))
+            {
+                route = BuildPath(start, goal, PathStage.Lowered, scratch, true) ? scratch.ToArray() : null;
+                if (invaderCache.Count >= maxCachedPaths) invaderCache.Clear();
+                invaderCache[key] = route;
+            }
+            if (route == null) return false;
+            CopyRoute(route, from, path);
+            return true;
+        }
+
+        /// <summary>
+        /// Cierra (o vuelve a abrir) una casilla SOLO para los invasores. Se cuentan: dos tapones en la misma casilla
+        /// necesitan dos llamadas con false. Vacía la caché de rutas de los invasores y sube InvaderBlockVersion.
+        /// </summary>
+        public void SetInvaderBlocked(Vector2Int cell, bool blocked)
+        {
+            if (!EnsureBuilt() || !InGrid(cell.x, cell.y)) return;
+            int i = Index(cell);
+            if (blocked)
+            {
+                if (invaderBlock[i]++ == 0) invaderBlockedCells++;
+            }
+            else
+            {
+                if (invaderBlock[i] == 0) return;
+                if (--invaderBlock[i] == 0) invaderBlockedCells--;
+            }
+            invaderCache.Clear();
+            InvaderBlockVersion++;
+        }
+
+        /// <summary>La casilla está cerrada para los invasores.</summary>
+        public bool IsInvaderBlocked(Vector2Int cell) =>
+            EnsureBuilt() && InGrid(cell.x, cell.y) && invaderBlock[Index(cell)] > 0;
+
+        /// <summary>
+        /// Dónde taponar entre 'from' y 'to' (la entrada y la Despensa): la casilla de túnel más estrecha de la ruta,
+        /// sin contar los tapones que ya haya. Solo túneles excavados: ni la superficie ni las salas (terminadas o en plano)
+        /// ni sus zonas de acceso. Ancho = casillas abiertas del corte de través del túnel.
+        /// Prefiere una que corte del todo el paso a los invasores (prueba hasta maxChokeTests); a igualdad, la más
+        /// estrecha y luego la más cercana a 'from'. Se salta las que estén a menos de 'spacing' casillas de las de 'avoid'
+        /// (otros tapones). 'section' recibe los nodos del corte: los que hay que cerrar con SetInvaderBlocked.
+        /// False si no hay ruta o no pasa por ningún túnel.
+        /// </summary>
+        public bool TryFindChoke(Vector3 from, Vector3 to, IList<Vector2Int> avoid, int spacing, out Vector2Int choke, List<Vector2Int> section)
+        {
+            choke = default;
+            section.Clear();
+            if (!Nearest(from, out var a) || !Nearest(to, out var b)) return false;
+            int start = Index(a), goal = Index(b);
+            if (!FindCellPath(start, goal)) return false;
+
+            chokePath.Clear();
+            for (int k = 0; k < cellPath.Count; k++) chokePath.Add(cellPath[k]);
+            chokes.Clear();
+            for (int k = 1; k < chokePath.Count - 1; k++)
+            {
+                int i = chokePath[k];
+                if (!IsPluggable(i) || NearAny(i, avoid, spacing)) continue;
+                int dx = chokePath[k + 1] % width - chokePath[k - 1] % width;
+                int dy = chokePath[k + 1] / width - chokePath[k - 1] / width;
+                chokes.Add(new Choke { Width = Cross(i, dx, dy, null), Order = k, Cell = i, Dx = dx, Dy = dy });
+            }
+            if (chokes.Count == 0) return false;
+            chokes.Sort((p, q) => p.Width != q.Width ? p.Width.CompareTo(q.Width) : p.Order.CompareTo(q.Order));
+
+            int pick = 0, tries = Mathf.Min(chokes.Count, Mathf.Max(1, maxChokeTests));
+            for (int t = 0; t < tries; t++)
+            {
+                Cross(chokes[t].Cell, chokes[t].Dx, chokes[t].Dy, section);
+                if (Cuts(start, goal, section)) { pick = t; break; }
+            }
+            var c = chokes[pick];
+            Cross(c.Cell, c.Dx, c.Dy, section);
+            choke = new Vector2Int(c.Cell % width, c.Cell / width);
+            return true;
+        }
+
+        // Túnel excavado donde se puede poner un tapón: nodo, sin ser superficie, sala (ni en plano) ni zona de acceso.
+        private bool IsPluggable(int i)
+        {
+            var c = new Vector2Int(i % width, i / width);
+            return isNode[i] && !roomPlan[i] && grid.Get(c) == CellType.Dug && !grid.IsAccessZone(c);
+        }
+
+        private bool NearAny(int i, IList<Vector2Int> cells, int spacing)
+        {
+            if (cells == null) return false;
+            int x = i % width, y = i / width;
+            foreach (var c in cells)
+                if (Mathf.Max(Mathf.Abs(c.x - x), Mathf.Abs(c.y - y)) < spacing) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Corte de través del túnel por la casilla i, según la dirección de la ruta (dx, dy): en horizontal si va en
+        /// vertical, en vertical si va en horizontal y los dos si va en diagonal. Devuelve el ancho del más estrecho
+        /// (casillas abiertas, hasta maxPlugHalfWidth a cada lado); 'nodes' (si no es null) recibe sus nodos taponables.
+        /// </summary>
+        private int Cross(int i, int dx, int dy, List<Vector2Int> nodes)
+        {
+            nodes?.Clear();
+            var c = new Vector2Int(i % width, i / width);
+            nodes?.Add(c);
+            int ax = Mathf.Abs(dx), ay = Mathf.Abs(dy), w = int.MaxValue;
+            if (ay >= ax) w = Mathf.Min(w, Run(c, Vector2Int.right, nodes));
+            if (ax >= ay) w = Mathf.Min(w, Run(c, Vector2Int.up, nodes));
+            return w;
+        }
+
+        private int Run(Vector2Int c, Vector2Int axis, List<Vector2Int> nodes)
+        {
+            int n = 1, half = Mathf.Max(1, maxPlugHalfWidth);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var p = c;
+                for (int k = 0; k < half; k++)
+                {
+                    p += axis * s;
+                    if (!InGrid(p.x, p.y) || !NestGrid.IsOpen(grid.Get(p))) break;
+                    n++;
+                    if (nodes != null && IsPluggable(Index(p)) && !nodes.Contains(p)) nodes.Add(p);
+                }
+            }
+            return n;
+        }
+
+        // Con 'section' cerrada (además de los tapones que ya haya), ¿se queda un invasor sin camino de start a goal?
+        // Cierra y abre a mano, sin tocar la caché ni la versión.
+        private bool Cuts(int start, int goal, List<Vector2Int> section)
+        {
+            foreach (var c in section) invaderBlock[Index(c)]++;
+            invaderSearch = true;
+            bool found;
+            try { found = FindCellPath(start, goal); }
+            finally
+            {
+                invaderSearch = false;
+                foreach (var c in section) invaderBlock[Index(c)]--;
+            }
+            return !found;
+        }
+
         // ================= NODOS =================
 
         private bool EnsureBuilt()
@@ -285,6 +477,7 @@ namespace Myrmutation.Building
             reachQueue = new int[n];
             steps = new int[n];
             stepGen = new int[n];
+            invaderBlock = new int[n];
 
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
@@ -294,7 +487,7 @@ namespace Myrmutation.Building
 
         private void OnCellChanged(Vector2Int cell)
         {
-            cache.Clear();
+            ClearPathCaches();
             reachDirty = true;
             if (isNode == null) return;
             // La holgura mira las 4 vecinas y la regla de las salas mira 2 casillas hacia abajo.
@@ -312,7 +505,7 @@ namespace Myrmutation.Building
             if (!EnsureBuilt()) return;
             foreach (var c in rect.allPositionsWithin)
                 if (InGrid(c.x, c.y)) roomPlan[Index(c)] = planned;
-            cache.Clear();
+            ClearPathCaches();
             reachDirty = true;
             // La regla de las salas mira 2 casillas hacia abajo y la holgura, las 4 vecinas.
             for (int y = rect.yMin - 1; y <= rect.yMax + 2; y++)
@@ -335,7 +528,14 @@ namespace Myrmutation.Building
                 int fromDoor = Mathf.Min(x - rect.xMin, rect.xMax - 1 - x);
                 floorLift[y * width + x] = lift * Mathf.Clamp01(fromDoor / (float)ramp);
             }
+            ClearPathCaches();
+        }
+
+        // Las rutas guardadas (de hormigas y de invasores) dejan de valer.
+        private void ClearPathCaches()
+        {
             cache.Clear();
+            invaderCache.Clear();
         }
 
         // Altura del suelo en la x de un punto de la fila 'row': lineal entre los centros de las dos casillas que lo rodean.
@@ -410,15 +610,18 @@ namespace Myrmutation.Building
             int dx = DirX[d], dy = DirY[d];
             int nx = cx + dx, ny = cy + dy;
             nb = ny * width + nx;
-            if (!InGrid(nx, ny) || !isNode[nb]) return false;
+            if (!InGrid(nx, ny) || !Walkable(nb)) return false;
             // En las salas solo se anda en horizontal: así solo se entra por las puertas.
             if (dy != 0 && (InRoom(cx, cy) || InRoom(nx, ny))) return false;
             if (dx == 0 || dy == 0) return true;
             // Por las laderas se sube y se baja en diagonal: con un nodo por columna, el desnivel entre vecinas es 0 o 1.
             if (grid.Get(new Vector2Int(cx, cy)) == CellType.Surface && grid.Get(new Vector2Int(nx, ny)) == CellType.Surface) return true;
             // Sin cortar esquinas: en diagonal, las dos ortogonales tienen que ser nodo.
-            return isNode[cy * width + nx] && isNode[ny * width + cx];
+            return Walkable(cy * width + nx) && Walkable(ny * width + cx);
         }
+
+        // Nodo y, si la búsqueda es de un invasor, sin tapón.
+        private bool Walkable(int i) => isNode[i] && (!invaderSearch || invaderBlock[i] == 0);
 
         private bool FindCellPath(int start, int goal)
         {
@@ -528,7 +731,15 @@ namespace Myrmutation.Building
 
         // ================= POST-PROCESO =================
 
-        private bool BuildPath(int start, int goal, PathStage stage, List<Vector3> result)
+        private bool BuildPath(int start, int goal, PathStage stage, List<Vector3> result, bool asInvader = false)
+        {
+            // Para un invasor, el A* y el tensado (LineClear) se saltan las casillas taponadas.
+            invaderSearch = asInvader;
+            try { return BuildPathCore(start, goal, stage, result); }
+            finally { invaderSearch = false; }
+        }
+
+        private bool BuildPathCore(int start, int goal, PathStage stage, List<Vector3> result)
         {
             result.Clear();
             if (!FindCellPath(start, goal)) return false;
@@ -577,12 +788,12 @@ namespace Myrmutation.Building
                 int cmp = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx;
                 if (cmp == 0)
                 {
-                    if (!isNode[y * width + x + sx] || !isNode[(y + sy) * width + x]) return false;
+                    if (!Walkable(y * width + x + sx) || !Walkable((y + sy) * width + x)) return false;
                     x += sx; y += sy; ix++; iy++;
                 }
                 else if (cmp < 0) { x += sx; ix++; }
                 else { y += sy; iy++; }
-                if (!isNode[y * width + x]) return false;
+                if (!Walkable(y * width + x)) return false;
             }
             return true;
         }
@@ -746,6 +957,11 @@ namespace Myrmutation.Building
             Vector3 dot = Vector3.one * (grid.CellSize * 0.2f);
             for (int i = 0; i < isNode.Length; i++)
                 if (isNode[i]) Gizmos.DrawCube(CellCenter(i), dot);
+
+            // A17 · tapones
+            Gizmos.color = new Color(1f, 0.2f, 0.1f, 0.9f);
+            for (int i = 0; i < invaderBlock.Length; i++)
+                if (invaderBlock[i] > 0) Gizmos.DrawCube(CellCenter(i), dot * 2f);
 
             if (lastRoute == null) return;
             Gizmos.color = Color.magenta;

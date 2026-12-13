@@ -5,6 +5,7 @@ using Myrmutation.Core.Data;
 using Myrmutation.Infection;
 using UnityEngine;
 using Random = UnityEngine.Random;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Genetics
 {
@@ -31,7 +32,7 @@ namespace Myrmutation.Genetics
     {
         public static FeastSystem Instance { get; private set; }
 
-        public const string DevourLabel = "Devorar";
+        public const string DevourLabel = "action.devour";   // clave de Localization.csv (E23)
 
         [Header("Reglas")]
         [Tooltip("Si está activo, solo se puede devorar con una Cámara del Festín construida (RoomType.Feast)")]
@@ -302,20 +303,21 @@ namespace Myrmutation.Genetics
         //Cuenta el resultado del Festín en el log. La herencia de la reina la cuenta QueenGenome.
         private static void PostLog(FeastResult r)
         {
-            string eaterName = r.Eater.IsQueen ? "La reina" : r.Eater.Name;
-            string target = r.Victim != null ? $"a {r.Victim.Name}" : "una presa";
+            string eaterName = r.Eater.IsQueen ? Loc.T("log.theQueen") : r.Eater.Name;
+            bool ant = r.Victim != null;
+            string victim = ant ? r.Victim.Name : "";
             string text;
 
             switch (r.Outcome)
             {
                 case FeastOutcome.Gene:
-                    text = $"{eaterName} ha devorado {target} → {r.Gene.displayName}{EffectInParentheses(r.Gene)}";
+                    text = Loc.T(ant ? "log.feast.gene.ant" : "log.feast.gene.prey", eaterName, victim, r.Gene.LocName(), EffectInParentheses(r.Gene));
                     break;
                 case FeastOutcome.Flaw:
-                    text = $"<color={FlawColor}>{eaterName} ha salido {r.Gene.displayName}{EffectAfterColon(r.Gene)}</color>";
+                    text = $"<color={FlawColor}>{Loc.T("log.feast.flaw", eaterName, r.Gene.LocName(), EffectAfterColon(r.Gene))}</color>";
                     break;
                 case FeastOutcome.Nothing:
-                    text = $"{eaterName} ha devorado {target}… y no ha pasado nada";
+                    text = Loc.T(ant ? "log.feast.nothing.ant" : "log.feast.nothing.prey", eaterName, victim);
                     break;
                 default:
                     return;   // Inherited: una entrada por gen, desde QueenGenome
@@ -325,9 +327,9 @@ namespace Myrmutation.Genetics
         }
 
         private static string EffectInParentheses(GeneData g) =>
-            string.IsNullOrEmpty(g.shortEffect) ? "" : $" ({g.shortEffect})";
+            string.IsNullOrEmpty(g.LocEffect()) ? "" : $" ({g.LocEffect()})";
 
         private static string EffectAfterColon(GeneData g) =>
-            string.IsNullOrEmpty(g.shortEffect) ? "" : $": {g.shortEffect}";
+            string.IsNullOrEmpty(g.LocEffect()) ? "" : $": {g.LocEffect()}";
     }
 }

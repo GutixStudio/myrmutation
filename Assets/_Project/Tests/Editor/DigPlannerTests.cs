@@ -7,6 +7,7 @@ using Myrmutation.Core.Data;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Tests
 {
@@ -229,7 +230,9 @@ namespace Myrmutation.Tests
 
             grid.Set(new Vector2Int(10, 57), CellType.Dug);   // en el anillo de una sala en (3, 45)
             Assert.AreEqual(RoomPlanResult.TooCloseToTunnel, planner.PlanRoom(room, new Vector2Int(3, 45)));
+            Loc.SetLanguage(Language.Es, save: false);   // E23: el texto depende del idioma
             Assert.AreEqual("Muy cerca de un túnel", DigPlanner.Describe(RoomPlanResult.TooCloseToTunnel));
+            Loc.Reload();
         }
 
         [Test]

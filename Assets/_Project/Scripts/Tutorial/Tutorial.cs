@@ -7,6 +7,7 @@ using Myrmutation.Expedition;
 using Myrmutation.Genetics;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Onboarding
 {
@@ -458,7 +459,7 @@ namespace Myrmutation.Onboarding
             if (b == null || !b.IsOpen) return default;
             if (b.Tool != BuildTool.Room) return TutorialTargets.Of(TutorialTargets.Find<Button>("RoomButton"));
             if (b.SelectedRoom != null) return default;
-            return TutorialTargets.Of(TutorialTargets.FindCard("RoomCard", "Festín"));
+            return TutorialTargets.Of(TutorialTargets.FindCard("RoomCard", RoomType.Feast.LocName()));
         };
 
         private System.Func<TutorialTarget> GhostConfirmTarget() => () =>

@@ -3,6 +3,7 @@ using Myrmutation.Building;
 using Myrmutation.Combat;
 using Myrmutation.Core;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Ants
 {
@@ -283,7 +284,7 @@ namespace Myrmutation.Ants
             if (next == BrainGoal.Flee && Time.time - lastFleeLog >= fleeLogCooldown)
             {
                 lastFleeLog = Time.time;
-                EventBus.Publish(new LogMessage(LogCategory.Aviso, $"{ant.Name} huye", transform));
+                EventBus.Publish(new LogMessage(LogCategory.Aviso, Loc.T("log.ant.flees", ant.Name), transform));
             }
         }
 

@@ -1,5 +1,6 @@
 using Myrmutation.Core;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Ants
 {
@@ -72,7 +73,7 @@ namespace Myrmutation.Ants
             if (!NeedsRecovery && IsWounded && !inCombat)
             {
                 NeedsRecovery = true;
-                if (logWounds) EventBus.Publish(new LogMessage(LogCategory.Aviso, $"{A.Name} está herida", transform));
+                if (logWounds) EventBus.Publish(new LogMessage(LogCategory.Aviso, Loc.T("log.ant.wounded", A.Name), transform));
             }
 
             var n = Needs;

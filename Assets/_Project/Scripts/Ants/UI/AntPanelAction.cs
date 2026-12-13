@@ -14,6 +14,7 @@ namespace Myrmutation.Ants
     ///
     /// Y en OnDisable:  AntPanelAction.Unregister("Devorar");
     /// Registrar otra vez con el mismo texto sustituye a la anterior.
+    /// E23: la etiqueta puede ser una clave de Localization.csv (p. ej. "action.devour"): el panel la traduce al pintarla.
     /// </summary>
     public static class AntPanelAction
     {

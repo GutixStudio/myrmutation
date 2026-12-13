@@ -7,6 +7,7 @@ using Myrmutation.Economy;
 using Myrmutation.Expedition;
 using Myrmutation.Genetics;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Invaders
 {
@@ -166,7 +167,7 @@ namespace Myrmutation.Invaders
             if (withWarning && warning > 0f)
             {
                 warningTimer = warning;
-                Log(LogCategory.Aviso, $"¡Arañas en la superficie! Entran en el nido en {warning:0} s", focus);
+                Log(LogCategory.Aviso, Loc.T("log.inv.warning", Mathf.RoundToInt(warning)), focus);
                 Play(warningSound);
             }
             else
@@ -180,8 +181,7 @@ namespace Myrmutation.Invaders
         {
             warningTimer = -1f;
             spawnTimer = 0f;
-            string who = toSpawn == 1 ? "Entra 1 araña" : $"Entran {toSpawn} arañas";
-            Log(LogCategory.Aviso, $"{who} por la entrada: van a por la Despensa", focus);
+            Log(LogCategory.Aviso, toSpawn == 1 ? Loc.T("log.inv.enter.one") : Loc.T("log.inv.enter.many", toSpawn), focus);
         }
 
         private void SpawnOne()
@@ -203,10 +203,10 @@ namespace Myrmutation.Invaders
         private void EndInvasion()
         {
             InProgress = false;
-            string text = killed > 0 && escaped == 0 ? $"Invasión rechazada: {Dead(killed)}"
-                : escaped > 0 && killed == 0 ? $"Las arañas se han ido con {foodStolen} de comida"
-                : killed == 0 && escaped == 0 ? "Fin de la invasión"
-                : $"Fin de la invasión: {Dead(killed)} y {(escaped == 1 ? "1 huida" : $"{escaped} huidas")} con {foodStolen} de comida";
+            string text = killed > 0 && escaped == 0 ? Loc.T("log.inv.repelled", Dead(killed))
+                : escaped > 0 && killed == 0 ? Loc.T("log.inv.leftWith", foodStolen)
+                : killed == 0 && escaped == 0 ? Loc.T("log.inv.end")
+                : Loc.T("log.inv.endMixed", Dead(killed), escaped == 1 ? Loc.T("log.inv.fled.one") : Loc.T("log.inv.fled.many", escaped), foodStolen);
             Log(LogCategory.Aviso, text);
             Play(invasionEndSound);
         }
@@ -223,14 +223,14 @@ namespace Myrmutation.Invaders
         private void OnSpiderStole(Spider s, int amount)
         {
             foodStolen += amount;
-            if (s.Stolen == amount) Log(LogCategory.Aviso, "Una araña está robando comida de la Despensa", s.transform);
+            if (s.Stolen == amount) Log(LogCategory.Aviso, Loc.T("log.inv.stealing"), s.transform);
         }
 
         private void OnSpiderEscaped(Spider s)
         {
             escaped++;
             spiders.Remove(s);
-            Log(LogCategory.Aviso, s.Stolen > 0 ? $"Una araña se va con {s.Stolen} de comida" : "Una araña se va sin nada");
+            Log(LogCategory.Aviso, s.Stolen > 0 ? Loc.T("log.inv.spiderLeavesWith", s.Stolen) : Loc.T("log.inv.spiderLeavesEmpty"));
         }
 
         private void OnSpiderKilled(Spider s, GameObject killer)
@@ -238,7 +238,7 @@ namespace Myrmutation.Invaders
             killed++;
             spiders.Remove(s);
             var ant = killer != null ? killer.GetComponent<Ant>() : null;
-            string text = ant != null ? $"{ant.Name} ha matado a una araña" : "Ha muerto una araña";
+            string text = ant != null ? Loc.T("log.inv.killedBy", ant.Name) : Loc.T("log.inv.spiderDied");
             Play(spiderDeathSound);
 
             var corpse = MakeCorpse(s);
@@ -276,7 +276,7 @@ namespace Myrmutation.Invaders
             }
             var prey = new Prey { displayName = preyName, gene = RandomCombatGene(), sprite = sprite };
             exp.AddPrey(prey);
-            Log(LogCategory.Info, "Las obreras llevan el cadáver de la araña al Festín: nueva presa");
+            Log(LogCategory.Info, Loc.T("log.inv.corpse"));
         }
 
         private GeneData RandomCombatGene()
@@ -308,7 +308,7 @@ namespace Myrmutation.Invaders
             AudioSource.PlayClipAtPoint(clip, cam != null ? cam.transform.position : Vector3.zero, volume);
         }
 
-        private static string Dead(int n) => n == 1 ? "1 araña muerta" : $"{n} arañas muertas";
+        private static string Dead(int n) => n == 1 ? Loc.T("log.inv.dead.one") : Loc.T("log.inv.dead.many", n);
 
         private static void Log(LogCategory c, string text, Transform f = null) =>
             EventBus.Publish(new LogMessage(c, text, f));

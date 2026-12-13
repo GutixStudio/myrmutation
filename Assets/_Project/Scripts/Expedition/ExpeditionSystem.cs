@@ -7,6 +7,7 @@ using Myrmutation.Core.Data;
 using Myrmutation.Economy;
 using UnityEngine;
 using Random = UnityEngine.Random;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Expedition
 {
@@ -100,10 +101,10 @@ namespace Myrmutation.Expedition
         /// <summary>"~18–24 hojas · 45 % presa" (+ " · 2.ª presa 20 %" si puede traer más de una). El espacio antes de % es Nbsp.</summary>
         public override string ToString()
         {
-            if (Ants <= 0) return "Sin hormigas";
-            string leaves = LeavesMin == LeavesMax ? $"~{LeavesMin} hojas" : $"~{LeavesMin}–{LeavesMax} hojas";
-            string prey = $"{Mathf.RoundToInt(PreyChance * 100f)}{Nbsp}% presa";
-            string second = MaxPrey > 1 && SecondPreyChance > 0f ? $" · 2.ª presa {Mathf.RoundToInt(SecondPreyChance * 100f)}{Nbsp}%" : "";
+            if (Ants <= 0) return Loc.T("exp.estimate.noAnts");
+            string leaves = LeavesMin == LeavesMax ? Loc.T("exp.estimate.leaves", LeavesMin) : Loc.T("exp.estimate.leavesRange", LeavesMin, LeavesMax);
+            string prey = Loc.T("exp.estimate.prey", Mathf.RoundToInt(PreyChance * 100f), Nbsp);
+            string second = MaxPrey > 1 && SecondPreyChance > 0f ? Loc.T("exp.estimate.secondPrey", Mathf.RoundToInt(SecondPreyChance * 100f), Nbsp) : "";
             return $"{leaves} · {prey}{second}";
         }
     }
@@ -157,8 +158,8 @@ namespace Myrmutation.Expedition
     {
         public const int MinGroup = 1;
 
-        private const string ActionJoin = "Apuntar a expedición";
-        private const string ActionLeave = "Quitar de expedición";
+        private const string ActionJoin = "action.expedition.join";     // claves de Localization.csv (E23)
+        private const string ActionLeave = "action.expedition.leave";
 
         public static ExpeditionSystem Instance { get; private set; }
 
@@ -377,11 +378,11 @@ namespace Myrmutation.Expedition
         {
             reason = null;
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing
-                && GameManager.Instance.State != GameState.Paused) { reason = "La partida ha terminado"; return false; }
-            if (!SeasonRules.ExpeditionsAllowed) { reason = "No hay expediciones en invierno"; return false; }
-            if (IsAway) { reason = "Ya hay una expedición fuera"; return false; }
-            if (count < MinGroup) { reason = "Elige al menos 1 hormiga"; return false; }
-            if (CountAvailable() < count) { reason = "No hay suficientes obreras"; return false; }
+                && GameManager.Instance.State != GameState.Paused) { reason = Loc.T("exp.reason.gameOver"); return false; }
+            if (!SeasonRules.ExpeditionsAllowed) { reason = Loc.T("exp.reason.winter"); return false; }
+            if (IsAway) { reason = Loc.T("exp.reason.away"); return false; }
+            if (count < MinGroup) { reason = Loc.T("exp.reason.pickOne"); return false; }
+            if (CountAvailable() < count) { reason = Loc.T("exp.reason.notEnough"); return false; }
             return true;
         }
 
@@ -397,19 +398,19 @@ namespace Myrmutation.Expedition
             if (HasVolunteers)
             {
                 int ready = VolunteersReady;
-                if (ready == 0) { reason = "Las apuntadas no pueden ir (¿con hambre?)"; return false; }
+                if (ready == 0) { reason = Loc.T("exp.reason.volunteersCant"); return false; }
                 if (count != ready) { reason = VolunteersText(ready); return false; }
                 return true;
             }
             int free = CountUnassigned();
             // "Libres" = obreras sin sala, como en el menú.
-            if (free == 0) { reason = "No hay obreras libres: apunta alguna desde su panel"; return false; }
-            if (count > free) { reason = free == 1 ? "Solo hay 1 obrera libre" : $"Solo hay {free} obreras libres"; return false; }
+            if (free == 0) { reason = Loc.T("exp.reason.noFree"); return false; }
+            if (count > free) { reason = free == 1 ? Loc.T("exp.reason.onlyOneFree") : Loc.T("exp.reason.onlyFree", free); return false; }
             return true;
         }
 
         /// <summary>"Salen las 3 apuntadas" / "Sale la apuntada".</summary>
-        public static string VolunteersText(int n) => n == 1 ? "Sale la apuntada" : $"Salen las {n} apuntadas";
+        public static string VolunteersText(int n) => n == 1 ? Loc.T("exp.volunteers.one") : Loc.T("exp.volunteers.many", n);
 
         /// <summary>Envía el grupo automático de 'count' (CanSendAuto: las apuntadas o, si no hay, obreras sin sala). Lo llama el botón.</summary>
         public bool Send(int count)

@@ -6,6 +6,7 @@ using Myrmutation.Expedition;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -87,6 +88,9 @@ namespace Myrmutation.UI
         private CasteType? filter;                                     // null = todas
         private SortMode sort = SortMode.Caste;
         private bool isOpen, selectionMode, dirty = true;
+
+        // E23: textos fijos construidos por código; se rehacen al cambiar de idioma (y el botón se reajusta de ancho).
+        private readonly List<(TMP_Text text, string key, Button fit)> localized = new List<(TMP_Text, string, Button)>();
         private bool hiddenForBuild;
         private float refreshTimer;
         private int lastAntCount = -1, lastAwayCount = -1;
@@ -137,6 +141,7 @@ namespace Myrmutation.UI
             EventBus.Subscribe<AntDied>(OnAntDied);
             EventBus.Subscribe<ExpeditionSent>(OnExpeditionSent);
             EventBus.Subscribe<ExpeditionReturned>(OnExpeditionReturned);
+            EventBus.Subscribe<LanguageChanged>(OnLanguageChanged);
         }
 
         private void OnDisable()
@@ -145,7 +150,21 @@ namespace Myrmutation.UI
             EventBus.Unsubscribe<AntDied>(OnAntDied);
             EventBus.Unsubscribe<ExpeditionSent>(OnExpeditionSent);
             EventBus.Unsubscribe<ExpeditionReturned>(OnExpeditionReturned);
+            EventBus.Unsubscribe<LanguageChanged>(OnLanguageChanged);
         }
+
+        private void OnLanguageChanged(LanguageChanged e)
+        {
+            foreach (var (text, key, fit) in localized)
+            {
+                if (text == null) continue;
+                text.text = Loc.T(key);
+                if (fit != null) FitWidth(fit, text);
+            }
+            dirty = true;   // pestaña, título y filas
+        }
+
+        private void Localize(TMP_Text text, string key, Button fit = null) => localized.Add((text, key, fit));
 
         private void OnAntChanged(AntSpawned e) => dirty = true;
         private void OnAntDied(AntDied e) { picked.Remove(e.Ant); dirty = true; }
@@ -253,8 +272,8 @@ namespace Myrmutation.UI
 
             picked.RemoveWhere(a => a == null || !a.IsAlive || IsAway(a));
 
-            tabLabel.text = $"Hormigas\n{total}";
-            if (titleText != null) titleText.text = $"Hormigas · {total}";
+            tabLabel.text = Loc.T("ui.antlist.tab", total);
+            if (titleText != null) titleText.text = Loc.T("ui.antlist.title", total);
             if (content != null) content.sizeDelta = new Vector2(0f, items.Count * rowHeight);
         }
 
@@ -297,20 +316,20 @@ namespace Myrmutation.UI
 
         private static string CasteName(Ant a)
         {
-            if (a.IsQueen) return "Reina";
+            if (a.IsQueen) return Loc.T("caste.queen.name");
             if (a.Caste == null) return "";
-            return !string.IsNullOrEmpty(a.Caste.displayName) ? a.Caste.displayName : a.Caste.caste.ToString();
+            return a.Caste.LocName();
         }
 
         private static string AwayText()
         {
             var exp = ExpeditionSystem.Instance;
-            if (exp == null) return "En expedición";
+            if (exp == null) return Loc.T("ui.antlist.away");
             switch (exp.Phase)
             {
-                case ExpeditionPhase.Leaving: return "Saliendo de expedición";
-                case ExpeditionPhase.Returning: return "Volviendo de expedición";
-                default: return "En expedición";
+                case ExpeditionPhase.Leaving: return Loc.T("ui.antlist.leaving");
+                case ExpeditionPhase.Returning: return Loc.T("ui.antlist.returning");
+                default: return Loc.T("ui.antlist.away");
             }
         }
 
@@ -412,8 +431,8 @@ namespace Myrmutation.UI
             why = null;
             var exp = ExpeditionSystem.Instance;
             int max = ExpeditionSystem.MaxGroup;
-            if (picked.Count >= max) { why = $"Como mucho {max} hormigas por expedición"; return false; }
-            if (exp != null && !exp.CanVolunteer(a)) { why = $"{a.Name} no puede ir ahora"; return false; }
+            if (picked.Count >= max) { why = Loc.T("ui.antlist.max", max); return false; }
+            if (exp != null && !exp.CanVolunteer(a)) { why = Loc.T("ui.antlist.cantGo", a.Name); return false; }
             return true;
         }
 
@@ -434,18 +453,18 @@ namespace Myrmutation.UI
         {
             if (!selectionMode) return;
             int max = ExpeditionSystem.MaxGroup;
-            pickText.text = $"Elegidas: {picked.Count} de {max}";
+            pickText.text = Loc.T("ui.antlist.picked", picked.Count, max);
 
             string reason = null;
             var exp = ExpeditionSystem.Instance;
             bool ok;
-            if (exp == null) { ok = false; reason = "No hay expediciones en esta escena"; }
+            if (exp == null) { ok = false; reason = Loc.T("ui.antlist.noExpedition"); }
             else if (picked.Count == 0) { ok = false; }
             else ok = exp.CanSend(picked.Count, out reason);
 
             sendButton.interactable = ok;
             if (Time.unscaledTime >= messageUntil)
-                reasonText.text = reason ?? (picked.Count == 0 ? "Marca hasta " + max + " hormigas" : "");
+                reasonText.text = reason ?? (picked.Count == 0 ? Loc.T("ui.antlist.markUpTo", max) : "");
         }
 
         /// <summary>Aviso en el pie durante unos segundos (no lo pisa el refresco).</summary>
@@ -462,13 +481,13 @@ namespace Myrmutation.UI
             pickBuffer.Clear();
             foreach (var a in items) if (picked.Contains(a)) pickBuffer.Add(a);   // en el orden de la lista
             if (!exp.CanSend(pickBuffer.Count, out var reason)) { ShowMessage(reason); return; }
-            if (!exp.Send(pickBuffer)) { ShowMessage("No se ha podido enviar"); return; }
+            if (!exp.Send(pickBuffer)) { ShowMessage(Loc.T("ui.antlist.sendFailed")); return; }
 
             picked.Clear();
             dirty = true;
             RebuildData();
             BindRows();
-            ShowMessage("¡Expedición enviada!");
+            ShowMessage(Loc.T("ui.antlist.sent"));
             RefreshFooter();
         }
 
@@ -531,7 +550,7 @@ namespace Myrmutation.UI
             blocker = blockImg.gameObject;
 
             // Pestaña del borde izquierdo
-            tabButton = NewButton("AntListTab", root, "Hormigas", out tabLabel);
+            tabButton = NewButton("AntListTab", root, Loc.T("ui.antlist.ants"), out tabLabel);
             var trt = (RectTransform)tabButton.transform;
             trt.anchorMin = trt.anchorMax = new Vector2(0f, 0.5f);
             trt.pivot = new Vector2(0f, 0.5f);
@@ -554,11 +573,12 @@ namespace Myrmutation.UI
 
             // Cabecera: título + ✕
             var header = NewRow("Header", drawer, buttonHeight);
-            titleText = NewText("Title", header, "Hormigas", fontSize + 4f, textColor, TextAlignmentOptions.MidlineLeft);
+            titleText = NewText("Title", header, Loc.T("ui.antlist.ants"), fontSize + 4f, textColor, TextAlignmentOptions.MidlineLeft);
             titleText.fontStyle = FontStyles.Bold;
             AddLayout(titleText.gameObject, flexibleWidth: 1f);
-            selectButton = NewButton("SelectButton", header, "Expedición", out var selLabel);
+            selectButton = NewButton("SelectButton", header, Loc.T("ui.antlist.expedition"), out var selLabel);
             FitWidth(selectButton, selLabel);
+            Localize(selLabel, "ui.antlist.expedition", selectButton);
             selectButton.onClick.AddListener(ToggleSelectionMode);
             var close = NewButton("Close", header, "X", out _);
             AddLayout(close.gameObject, preferredWidth: buttonHeight);
@@ -566,20 +586,22 @@ namespace Myrmutation.UI
 
             // Filtro por casta
             var filterRow = NewRow("Filter", drawer, buttonHeight);
-            var casteLabel = NewText("FilterLabel", filterRow, "Casta:", fontSize, dimTextColor, TextAlignmentOptions.MidlineLeft);
+            var casteLabel = NewText("FilterLabel", filterRow, Loc.T("ui.antlist.casteLabel"), fontSize, dimTextColor, TextAlignmentOptions.MidlineLeft);
             AddLayout(casteLabel.gameObject, preferredWidth: 120f);
-            AddFilter(filterRow, "Todas", null);
-            AddFilter(filterRow, "Menor", CasteType.Minor);
-            AddFilter(filterRow, "Media", CasteType.Media);
-            AddFilter(filterRow, "Mayor", CasteType.Major);
+            Localize(casteLabel, "ui.antlist.casteLabel");
+            AddFilter(filterRow, "ui.antlist.all", null);
+            AddFilter(filterRow, "caste.minor.name", CasteType.Minor);
+            AddFilter(filterRow, "caste.media.name", CasteType.Media);
+            AddFilter(filterRow, "caste.major.name", CasteType.Major);
 
             // Orden
             var sortRow = NewRow("Sort", drawer, buttonHeight);
-            var sortLabel = NewText("SortLabel", sortRow, "Orden:", fontSize, dimTextColor, TextAlignmentOptions.MidlineLeft);
+            var sortLabel = NewText("SortLabel", sortRow, Loc.T("ui.antlist.sortLabel"), fontSize, dimTextColor, TextAlignmentOptions.MidlineLeft);
             AddLayout(sortLabel.gameObject, preferredWidth: 120f);
-            AddSort(sortRow, "Casta", SortMode.Caste);
-            AddSort(sortRow, "Nombre", SortMode.Name);
-            AddSort(sortRow, "Hambre", SortMode.Hunger);
+            Localize(sortLabel, "ui.antlist.sortLabel");
+            AddSort(sortRow, "ui.antlist.sortCaste", SortMode.Caste);
+            AddSort(sortRow, "ui.antlist.sortName", SortMode.Name);
+            AddSort(sortRow, "ui.antlist.sortHunger", SortMode.Hunger);
 
             // Lista con desplazamiento
             BuildScroll();
@@ -596,7 +618,8 @@ namespace Myrmutation.UI
             AddLayout(pickText.gameObject, flexibleWidth: 1f);
             reasonText = NewText("Reason", footer.transform, "", fontSize, warningColor, TextAlignmentOptions.MidlineLeft);
             AddLayout(reasonText.gameObject, preferredHeight: fontSize * 1.4f);
-            sendButton = NewButton("Send", footer.transform, "Enviar a expedición", out _);
+            sendButton = NewButton("Send", footer.transform, Loc.T("ui.antlist.send"), out var sendLabel);
+            Localize(sendLabel, "ui.antlist.send");
             AddLayout(sendButton.gameObject, preferredHeight: buttonHeight);
             sendButton.onClick.AddListener(SendExpedition);
             footer.SetActive(false);
@@ -700,18 +723,20 @@ namespace Myrmutation.UI
             return fill;
         }
 
-        private void AddFilter(RectTransform rowRt, string label, CasteType? caste)
+        private void AddFilter(RectTransform rowRt, string key, CasteType? caste)
         {
-            var b = NewButton("Filter_" + label, rowRt, label, out var t);
+            var b = NewButton("Filter_" + (caste.HasValue ? caste.Value.ToString() : "All"), rowRt, Loc.T(key), out var t);
             FitWidth(b, t);
+            Localize(t, key, b);
             b.onClick.AddListener(() => SetFilter(caste));
             filterButtons.Add((b, caste));
         }
 
-        private void AddSort(RectTransform rowRt, string label, SortMode mode)
+        private void AddSort(RectTransform rowRt, string key, SortMode mode)
         {
-            var b = NewButton("Sort_" + label, rowRt, label, out var t);
+            var b = NewButton("Sort_" + mode, rowRt, Loc.T(key), out var t);
             FitWidth(b, t);
+            Localize(t, key, b);
             b.onClick.AddListener(() => SetSort(mode));
             sortButtons.Add((b, mode));
         }

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Economy;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Building
 {
@@ -76,9 +78,7 @@ namespace Myrmutation.Building
                 if (data == null || !data.buildable) continue;
                 var b = Instantiate(roomTemplate, roomContainer);
                 b.gameObject.SetActive(true);
-                var label = b.GetComponentInChildren<TMP_Text>();
-                if (label != null)
-                    label.text = $"{data.displayName}\n<size=70%>{Mathf.RoundToInt(data.workCost)} de trabajo · {data.workerCapacity} obreras</size>";
+                SetCardLabel(b, data);
                 foreach (var img in b.GetComponentsInChildren<Image>(true))
                     if (img != b.targetGraphic) { img.sprite = data.icon; img.enabled = data.icon != null; }
                 var picked = data;
@@ -89,6 +89,21 @@ namespace Myrmutation.Building
             lockedShown = new bool[lockedWhileOpen.Length];
             hiddenShown = new bool[hiddenWhileOpen.Length];
             Show(false);
+            EventBus.Subscribe<LanguageChanged>(OnLanguageChanged);   // E23
+        }
+
+        private void OnDestroy() => EventBus.Unsubscribe<LanguageChanged>(OnLanguageChanged);
+
+        private void OnLanguageChanged(LanguageChanged e)
+        {
+            foreach (var (button, data) in cards) SetCardLabel(button, data);
+        }
+
+        private static void SetCardLabel(Button b, RoomData data)
+        {
+            var label = b.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+                label.text = $"{data.LocName()}\n<size=70%>{Loc.T("build.card", Mathf.RoundToInt(data.workCost), data.workerCapacity)}</size>";
         }
 
         private void Update()
@@ -120,7 +135,7 @@ namespace Myrmutation.Building
         private void RefreshStatus()
         {
             string free = ColonyStats.Instance != null ? ColonyStats.Instance.FreeWorkers.ToString() : "—";
-            string text = $"Planos: {controller.Planner.PlannedChunks} bloques · Obreras libres: {free}";
+            string text = Loc.T("build.status", controller.Planner.PlannedChunks, free);
             if (controller.Tool == BuildTool.Room && controller.HasGhost && controller.GhostResult != RoomPlanResult.Ok)
                 text += $"\n<color=#E06050>{DigPlanner.Describe(controller.GhostResult)}</color>";
             if (statusText.text != text) statusText.text = text;

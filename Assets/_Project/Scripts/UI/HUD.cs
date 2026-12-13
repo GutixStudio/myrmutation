@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -151,7 +152,7 @@ namespace Myrmutation.UI
             var gm = GameManager.Instance;
             if (dayText == null || gm == null) return;
 
-            string s = $"Día {gm.Day} · {SeasonName(gm.CurrentSeason)}";
+            string s = Loc.T("ui.hud.day", gm.Day, SeasonName(gm.CurrentSeason));
             var cs = ColonyStats.Instance;
             if (cs != null)
             {
@@ -177,7 +178,7 @@ namespace Myrmutation.UI
             if (target == null) return;
 
             amounts.TryGetValue(type, out int amount);
-            string s = $"{Label(type)} {amount}";
+            string s = Loc.T("ui.hud.resource", Label(type), amount);
             var cs = ColonyStats.Instance;
             if (cs != null) s += "\n" + Small(RateText(cs.NetPerMinute(type)));
             target.text = s;
@@ -188,18 +189,18 @@ namespace Myrmutation.UI
         {
             int dps = cs.DaysPerSeason;
             float days = cs.WinterDaysCovered;
-            string food = float.IsInfinity(days) ? "sin consumo" : $"comida para {DaysCovered(days)}";
+            string food = float.IsInfinity(days) ? Loc.T("ui.hud.noConsumption") : Loc.T("ui.hud.foodFor", DaysCovered(days));
 
             if (gm.CurrentSeason == Season.Winter)
             {
                 int left = dps - (gm.Day - 1) % dps;   // días de invierno que quedan, contando hoy
                 covered = days >= left;
-                return $"Invierno: {left} {DayWord(left)} más · {food}";
+                return Loc.T("ui.hud.winterLeft", left, DayWord(left), food);
             }
 
             int until = cs.DaysUntilWinter;
             covered = days >= dps;
-            return $"Invierno en {until} {DayWord(until)} · {food}";
+            return Loc.T("ui.hud.winterIn", until, DayWord(until), food);
         }
 
         private void RefreshPopulation()
@@ -211,7 +212,7 @@ namespace Myrmutation.UI
 
             int workers = cs.Population - cs.Queens;
             int free = cs.FreeWorkers;
-            populationText.text = $"Obreras {workers} ({free} {(free == 1 ? "libre" : "libres")})";
+            populationText.text = Loc.T(free == 1 ? "ui.hud.workers.one" : "ui.hud.workers.many", workers, free);
         }
 
         // ---------- E12 · Desglose al tocar ----------
@@ -239,19 +240,15 @@ namespace Myrmutation.UI
         {
             if (detailBody == null) return;
             var cs = ColonyStats.Instance;
-            if (cs == null) { detailBody.text = "Sin datos de la colonia"; return; }
+            if (cs == null) { detailBody.text = Loc.T("ui.hud.noData"); return; }
 
             if (detailKey == PopulationKey)
             {
-                string s = "<b>Población</b>"
-                         + $"\nMenores: {cs.CountByCaste(CasteType.Minor)}"
-                         + $"\nMedias: {cs.CountByCaste(CasteType.Media)}"
-                         + $"\nMayores: {cs.CountByCaste(CasteType.Major)}";
-                if (cs.WithoutCaste > 0) s += $"\nSin casta: {cs.WithoutCaste}";
-                s += $"\n\nTrabajando: {cs.AssignedWorkers}"
-                   + $"\nLibres: {cs.FreeWorkers}";
-                if (cs.OnExpedition > 0) s += $"\nDe expedición: {cs.OnExpedition}";
-                if (cs.Queens > 0) s += $"\nReina: {cs.Queens}";
+                string s = Loc.T("ui.hud.popTitle", cs.CountByCaste(CasteType.Minor), cs.CountByCaste(CasteType.Media), cs.CountByCaste(CasteType.Major));
+                if (cs.WithoutCaste > 0) s += "\n" + Loc.T("ui.hud.popNoCaste", cs.WithoutCaste);
+                s += "\n\n" + Loc.T("ui.hud.popWork", cs.AssignedWorkers, cs.FreeWorkers);
+                if (cs.OnExpedition > 0) s += "\n" + Loc.T("ui.hud.popExpedition", cs.OnExpedition);
+                if (cs.Queens > 0) s += "\n" + Loc.T("ui.hud.popQueen", cs.Queens);
                 detailBody.text = s;
                 return;
             }
@@ -259,10 +256,10 @@ namespace Myrmutation.UI
             var type = (ResourceType)detailKey;
             float produced = cs.Produced(type);
             float consumed = cs.Consumed(type);
-            detailBody.text = $"<b>{Label(type)}</b> (último minuto)"
-                            + $"\nProducido: {Colored("+" + Num(produced) + "/min", produced > 0f ? positiveColor : neutralColor)}"
-                            + $"\nConsumido: {Colored("-" + Num(consumed) + "/min", consumed > 0f ? negativeColor : neutralColor)}"
-                            + $"\nNeto: {RateText(produced - consumed)}";
+            detailBody.text = Loc.T("ui.hud.rateDetail", Label(type),
+                                    Colored("+" + Num(produced) + "/min", produced > 0f ? positiveColor : neutralColor),
+                                    Colored("-" + Num(consumed) + "/min", consumed > 0f ? negativeColor : neutralColor),
+                                    RateText(produced - consumed));
         }
 
         /// <summary>Coloca el desglose justo debajo de lo que se ha tocado (alineado a la derecha si está en la mitad derecha).</summary>
@@ -465,7 +462,7 @@ namespace Myrmutation.UI
         private static string Num(float value)
         {
             if (value >= 10f) return Mathf.RoundToInt(value).ToString(CultureInfo.InvariantCulture);
-            return (Mathf.Round(value * 10f) / 10f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',');
+            return (Mathf.Round(value * 10f) / 10f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator);
         }
 
         private static string DaysCovered(float days)
@@ -474,7 +471,7 @@ namespace Myrmutation.UI
             return n > 99 ? "99+" : n.ToString(CultureInfo.InvariantCulture);
         }
 
-        private static string DayWord(int n) => n == 1 ? "día" : "días";
+        private static string DayWord(int n) => Loc.Days(n);
 
         private string Small(string s) => $"<size={Mathf.RoundToInt(detailFontSize)}>{s}</size>";
 
@@ -484,10 +481,10 @@ namespace Myrmutation.UI
         {
             switch (t)
             {
-                case ResourceType.Food: return "Comida";
-                case ResourceType.Leaves: return "Hojas";
-                case ResourceType.Fungus: return "Hongo";
-                default: return "Biomasa";
+                case ResourceType.Food: return Loc.T("resource.food");
+                case ResourceType.Leaves: return Loc.T("resource.leaves");
+                case ResourceType.Fungus: return Loc.T("resource.fungus");
+                default: return Loc.T("resource.biomass");
             }
         }
 
@@ -495,10 +492,10 @@ namespace Myrmutation.UI
         {
             switch (s)
             {
-                case Season.Spring: return "Primavera";
-                case Season.Summer: return "Verano";
-                case Season.Autumn: return "Otoño";
-                default: return "Invierno";
+                case Season.Spring: return Loc.T("season.spring");
+                case Season.Summer: return Loc.T("season.summer");
+                case Season.Autumn: return Loc.T("season.autumn");
+                default: return Loc.T("season.winter");
             }
         }
     }

@@ -5,6 +5,7 @@ using Myrmutation.Economy;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Ants
 {
@@ -186,7 +187,7 @@ namespace Myrmutation.Ants
 
             CloseRoomList();
             if (nameText != null) nameText.text = ant.Name;
-            if (casteText != null) casteText.text = ant.IsQueen ? "Reina" : ant.Caste != null ? $"Casta {ant.Caste.displayName}" : "Sin casta";
+            if (casteText != null) casteText.text = ant.IsQueen ? Loc.T("caste.queen.name") : ant.Caste != null ? Loc.T("ui.ant.caste", ant.Caste.LocName()) : Loc.T("caste.none.name");
             if (assignButton != null) assignButton.gameObject.SetActive(!ant.IsQueen);
 
             shownGenes.Clear();
@@ -235,7 +236,7 @@ namespace Myrmutation.Ants
         private void RefreshState()
         {
             if (roomText != null)
-                roomText.text = ant.IsQueen ? "" : $"Sala: {RoomName(ant.AssignedRoom, "ninguna")}";
+                roomText.text = ant.IsQueen ? "" : Loc.T("ui.ant.room", RoomName(ant.AssignedRoom, Loc.T("ui.ant.roomNone")));
             if (stateText != null) stateText.text = DescribeState(ant);
         }
 
@@ -249,35 +250,35 @@ namespace Myrmutation.Ants
             var needs = ant.GetComponent<AntNeeds>();
             var brain = ant.GetComponent<AntBrain>();
             var actuator = ant.GetComponent<AntActuator>();
-            if (ant.IsQueen) return needs != null && needs.IsResting ? "Descansando" : "Gobernando la colonia";
+            if (ant.IsQueen) return needs != null && needs.IsResting ? Loc.T("ui.ant.resting") : Loc.T("ui.ant.ruling");
             if (brain == null) return actuator != null ? actuator.Current.ToString() : "";
-            if (brain.IsSuspended) return "Ocupada";
+            if (brain.IsSuspended) return Loc.T("ui.ant.busy");
 
-            string room = RoomName(ant.AssignedRoom, "su sala");
+            string room = RoomName(ant.AssignedRoom, Loc.T("ui.ant.herRoom"));
             switch (brain.Goal)
             {
                 case BrainGoal.Eat:
-                    return brain.Step == BrainStep.Acting ? "Comiendo" : "Yendo a comer";
+                    return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.eating") : Loc.T("ui.ant.goingToEat");
                 case BrainGoal.Rest:
-                    if (needs != null && needs.IsExhausted && brain.Step == BrainStep.Acting) return "Agotada: descansando";
-                    if (brain.IsWounded) return brain.Step == BrainStep.Acting ? "Herida: recuperándose" : "Herida: yendo a descansar";
-                    return brain.Step == BrainStep.Acting ? "Descansando" : "Yendo a descansar";
+                    if (needs != null && needs.IsExhausted && brain.Step == BrainStep.Acting) return Loc.T("ui.ant.exhausted");
+                    if (brain.IsWounded) return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.woundedRecovering") : Loc.T("ui.ant.woundedGoing");
+                    return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.resting") : Loc.T("ui.ant.goingToRest");
                 case BrainGoal.Dig:
-                    if (brain.Step == BrainStep.Acting) return "Excavando";
-                    if (brain.Step == BrainStep.Moving) return "Yendo a excavar";
-                    return "Buscando dónde excavar";
+                    if (brain.Step == BrainStep.Acting) return Loc.T("ui.ant.digging");
+                    if (brain.Step == BrainStep.Moving) return Loc.T("ui.ant.goingToDig");
+                    return Loc.T("ui.ant.lookingToDig");
                 case BrainGoal.Idle:
-                    if (brain.Step == BrainStep.Moving) return "Sin trabajo: paseando";
-                    return "Sin trabajo: esperando";
+                    if (brain.Step == BrainStep.Moving) return Loc.T("ui.ant.idleWalking");
+                    return Loc.T("ui.ant.idleWaiting");
                 case BrainGoal.Fight:
-                    return brain.Step == BrainStep.Acting ? "Combatiendo" : "Acudiendo a defender el nido";
+                    return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.fighting") : Loc.T("ui.ant.goingToDefend");
                 case BrainGoal.Flee:
-                    return brain.Step == BrainStep.Acting ? "Escondida" : "Huyendo";
+                    return brain.Step == BrainStep.Acting ? Loc.T("ui.ant.hidden") : Loc.T("ui.ant.fleeing");
                 default:
-                    if (ant.AssignedRoom == null) return "Sin sala asignada";
-                    if (brain.Step == BrainStep.Acting) return ant.AssignedRoom.IsBuilt ? $"Trabajando en {room}" : $"Construyendo {room}";
-                    if (brain.Step == BrainStep.Moving) return $"Yendo a {room}";
-                    return "Esperando";
+                    if (ant.AssignedRoom == null) return Loc.T("ui.ant.noRoom");
+                    if (brain.Step == BrainStep.Acting) return ant.AssignedRoom.IsBuilt ? Loc.T("ui.ant.workingIn", room) : Loc.T("ui.ant.building", room);
+                    if (brain.Step == BrainStep.Moving) return Loc.T("ui.ant.goingTo", room);
+                    return Loc.T("ui.ant.waiting");
             }
         }
 
@@ -308,7 +309,7 @@ namespace Myrmutation.Ants
                     if (gene.icon != null) { icon.sprite = gene.icon; icon.color = Color.white; }
                     else icon.color = gene.tint;   // sin icono: un cuadro del color del gen
                     var label = icon.GetComponentInChildren<TMP_Text>(true);   // opcional: nombre bajo el icono
-                    if (label != null) label.text = gene.displayName;
+                    if (label != null) label.text = gene.LocName();
                     var button = icon.GetComponent<Button>();
                     if (button == null) button = icon.gameObject.AddComponent<Button>();
                     button.targetGraphic = icon;
@@ -323,9 +324,8 @@ namespace Myrmutation.Ants
         private void ShowGeneInfo(GeneData gene)
         {
             if (geneInfoText == null || gene == null) return;
-            geneInfoText.text = string.IsNullOrEmpty(gene.shortEffect)
-                ? gene.displayName
-                : gene.displayName + ": " + gene.shortEffect;
+            string effect = gene.LocEffect();
+            geneInfoText.text = string.IsNullOrEmpty(effect) ? gene.LocName() : Loc.T("ui.ant.geneInfo", gene.LocName(), effect);
         }
 
         // ================= ASIGNAR A SALA =================
@@ -341,7 +341,7 @@ namespace Myrmutation.Ants
             if (ant == null || ant.IsQueen) return;
             ClearRoomButtons();
 
-            AddRoomButton(null, "Ninguna", "", true);
+            AddRoomButton(null, Loc.T("ui.ant.none"), "", true);
             foreach (var room in Room.All)
             {
                 if (room == null || room.Data == null || room.Data.type == RoomType.Royal) continue;
@@ -355,10 +355,10 @@ namespace Myrmutation.Ants
                 string effText = $"x{eff:0.0#}";
                 string effColored = eff > 1.01f ? $"<color=#7CC35A>{effText}</color>"
                                   : eff < 0.99f ? $"<color=#E0604A>{effText}</color>" : effText;
-                string building = room.IsBuilt ? "" : " (en obras)";
-                string detail = $"{effColored} · {used}/{cap}{(full ? " · llena" : "")}";
+                string building = room.IsBuilt ? "" : Loc.T("ui.ant.underConstruction");
+                string detail = $"{effColored} · {used}/{cap}{(full ? Loc.T("ui.ant.fullSuffix") : "")}";
 
-                AddRoomButton(room, room.Data.displayName + building, detail, !full);
+                AddRoomButton(room, room.Data.LocName() + building, detail, !full);
             }
 
             if (roomListPanel != null) roomListPanel.SetActive(true);
@@ -415,7 +415,7 @@ namespace Myrmutation.Ants
         }
 
         private static string RoomName(Room room, string fallback) =>
-            room == null ? fallback : room.Data != null ? room.Data.displayName : room.name;
+            room == null ? fallback : room.Data != null ? room.Data.LocName() : room.name;
 
         // ================= ACCIONES DE OTROS SISTEMAS =================
 
@@ -429,7 +429,7 @@ namespace Myrmutation.Ants
             {
                 var b = Instantiate(actionButtonTemplate, actionContainer);
                 var label = b.GetComponentInChildren<TMP_Text>();
-                if (label != null) label.text = entry.Label;
+                if (label != null) label.text = Loc.Has(entry.Label) ? Loc.T(entry.Label) : entry.Label;   // E23: la etiqueta puede ser una clave
                 var e = entry;
                 b.onClick.AddListener(() =>
                 {

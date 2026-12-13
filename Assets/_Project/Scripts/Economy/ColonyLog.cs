@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Myrmutation.Colony;
 using Myrmutation.Core;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Economy
 {
@@ -78,7 +79,7 @@ namespace Myrmutation.Economy
 
                 var room = Room.FindBuilt(RoomType.Nursery);
                 Transform focus = room != null ? room.transform : nursery.transform;
-                Post(LogCategory.Aviso, "Larva esperando casta", focus);
+                Post(LogCategory.Aviso, Loc.T("log.colony.larvaWaiting"), focus);
             }
             announcedLarvae.IntersectWith(stillWaiting);   // olvida las que ya se han alimentado
         }
@@ -96,7 +97,7 @@ namespace Myrmutation.Economy
             if (!lowFoodWarned && days < lowFoodDays)
             {
                 lowFoodWarned = true;
-                Post(LogCategory.Aviso, $"Comida baja: {food} para un consumo de {daily:0.#} al día");
+                Post(LogCategory.Aviso, Loc.T("log.colony.lowFood", food, Num(daily)));
             }
             else if (lowFoodWarned && days > lowFoodResetDays)
             {
@@ -111,12 +112,15 @@ namespace Myrmutation.Economy
             if (stats.DaysUntilWinter != winterWarningDays) return;
 
             float covered = stats.WinterDaysCovered;
-            string food = float.IsPositiveInfinity(covered) ? "comida de sobra"
-                : Mathf.Approximately(Mathf.Round(covered * 10f) / 10f, 1f) ? "comida para 1 día"
-                : $"comida para {covered:0.#} días";
-            string when = winterWarningDays == 1 ? "1 día" : $"{winterWarningDays} días";
-            Post(LogCategory.Aviso, $"El invierno llega en {when}: {food}");
+            string food = float.IsPositiveInfinity(covered) ? Loc.T("log.colony.plentyFood")
+                : Mathf.Approximately(Mathf.Round(covered * 10f) / 10f, 1f) ? Loc.T("log.colony.foodOneDay")
+                : Loc.T("log.colony.foodDays", Num(covered));
+            Post(LogCategory.Aviso, Loc.T("log.colony.winterIn", winterWarningDays, Loc.Days(winterWarningDays), food));
         }
+
+        /// <summary>Un decimal como mucho, con el separador del idioma ("2,5" / "2.5").</summary>
+        private static string Num(float v) =>
+            v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator);
 
         private static void Post(LogCategory category, string text, Transform focus = null) =>
             EventBus.Publish(new LogMessage(category, text, focus));

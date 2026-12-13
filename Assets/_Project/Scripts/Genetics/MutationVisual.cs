@@ -7,6 +7,7 @@ using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using TMPro;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Genetics
 {
@@ -181,8 +182,8 @@ namespace Myrmutation.Genetics
         private string BuildText(GeneData gene)
         {
             var sb = new StringBuilder();
-            sb.Append(string.IsNullOrEmpty(gene.displayName) ? gene.name : gene.displayName);
-            if (gene.isFlaw) sb.Append(" (tara)");
+            sb.Append(gene.LocName());
+            if (gene.isFlaw) sb.Append(Loc.T("gene.flawSuffix"));
 
             bool anyLine = false;
             foreach (var m in gene.modifiers)
@@ -217,12 +218,12 @@ namespace Myrmutation.Genetics
         {
             switch (stat)
             {
-                case StatType.Strength: return "fuerza";
-                case StatType.Speed: return "velocidad";
-                case StatType.HungerRate: return "hambre";
-                case StatType.EnergyRate: return "cansancio";
-                case StatType.CarryCapacity: return "carga";
-                case StatType.WorkRate: return "trabajo";
+                case StatType.Strength: return Loc.T("stat.strength");
+                case StatType.Speed: return Loc.T("stat.speed");
+                case StatType.HungerRate: return Loc.T("stat.hunger");
+                case StatType.EnergyRate: return Loc.T("stat.tiredness");
+                case StatType.CarryCapacity: return Loc.T("stat.carry");
+                case StatType.WorkRate: return Loc.T("stat.work");
                 default: return stat.ToString();
             }
         }

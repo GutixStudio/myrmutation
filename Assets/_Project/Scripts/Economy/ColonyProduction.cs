@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Myrmutation.Ants;
 using Myrmutation.Core;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Economy
 {
@@ -268,10 +269,10 @@ namespace Myrmutation.Economy
         {
             switch (status)
             {
-                case RoomStatus.SinObreras: return type == RoomType.Storage ? "Sin obreras (25 %)" : "Sin obreras";
-                case RoomStatus.SinEntrada: return type == RoomType.Storage ? "Sin hongo" : "Sin hojas";
-                case RoomStatus.Llena: return "Llena";
-                default: return IsProducer(type) ? "Produciendo" : "Sin problemas";
+                case RoomStatus.SinObreras: return type == RoomType.Storage ? Loc.T("room.status.noWorkersStorage") : Loc.T("room.status.noWorkers");
+                case RoomStatus.SinEntrada: return type == RoomType.Storage ? Loc.T("room.status.noFungus") : Loc.T("room.status.noLeaves");
+                case RoomStatus.Llena: return Loc.T("ui.room.full");
+                default: return IsProducer(type) ? Loc.T("room.status.producing") : Loc.T("room.status.ok");
             }
         }
 

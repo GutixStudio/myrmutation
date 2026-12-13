@@ -4,6 +4,7 @@ using Myrmutation.Building;
 using Myrmutation.Core;
 using Myrmutation.Genetics;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Infection
 {
@@ -56,12 +57,12 @@ namespace Myrmutation.Infection
             Mathf.Clamp01(s.contagionChance * (hygienist ? 1f - s.hygienistReduction : 1f));
 
         /// <summary>Infecta a la hormiga (si no lo estaba). Devuelve el componente o null si no se puede.</summary>
-        public static AntInfection Infect(Ant target, Settings s, string reason)
+        public static AntInfection Infect(Ant target, Settings s, string reasonKey, string where = null)   // E23: reasonKey = clave con {0} = nombre, {1} = dónde
         {
             if (target == null || !target.IsAlive || target.IsQueen || IsInfected(target)) return null;
             var inf = target.gameObject.AddComponent<AntInfection>();
             inf.settings = s ?? new Settings();
-            Log(LogCategory.Aviso, $"{target.Name} {reason}", target.transform);
+            Log(LogCategory.Aviso, Loc.T(reasonKey, target.Name, where), target.transform);
             return inf;
         }
 
@@ -92,7 +93,7 @@ namespace Myrmutation.Infection
 
             if (age >= settings.lethalSeconds)
             {
-                Leave("abandona el nido por la infección");
+                Leave("log.infection.leaves");
                 return;
             }
 
@@ -122,7 +123,7 @@ namespace Myrmutation.Infection
 
             var target = roommates[Random.Range(0, roommates.Count)];
             if (Random.value >= ChanceFor(target, settings)) return;
-            Infect(target, settings, $"se ha contagiado del parásito (Ophiocordyceps) en {RoomName(room)}");
+            Infect(target, settings, "log.infection.caught", RoomName(room));
         }
 
         private static bool IsAway(Ant a) => a.TryGetComponent<IAntBrain>(out var b) && b.IsSuspended;
@@ -130,13 +131,13 @@ namespace Myrmutation.Infection
         // ================= SALIDA =================
 
         /// <summary>Expulsarla desde el panel: sale por la entrada y no vuelve.</summary>
-        public void Expel() => Leave("ha sido expulsada del nido", expelled: true);
+        public void Expel() => Leave("log.infection.expelled", expelled: true);
 
         private void Leave(string leavingText, bool expelled = false)
         {
             if (IsLeaving) return;
             IsLeaving = true;
-            Log(expelled ? LogCategory.Info : LogCategory.Aviso, $"{ant.Name} {leavingText}", ant.transform);
+            Log(expelled ? LogCategory.Info : LogCategory.Aviso, Loc.T(leavingText, ant.Name), ant.transform);
 
             // Fuera de expedición: anda hasta la salida más cercana y muere al llegar. Si ya está fuera o no hay camino, muere ya.
             var entrance = NestEntrance.Instance;
@@ -155,7 +156,7 @@ namespace Myrmutation.Infection
         private static string RoomName(Room room)
         {
             var data = room.Data;
-            return data != null && !string.IsNullOrEmpty(data.displayName) ? $"la sala {data.displayName}" : "su sala";
+            return data != null && !string.IsNullOrEmpty(data.displayName) ? Loc.T("log.infection.theRoom", data.LocName()) : Loc.T("ui.ant.herRoom");
         }
 
         private static void Log(LogCategory c, string text, Transform focus) =>

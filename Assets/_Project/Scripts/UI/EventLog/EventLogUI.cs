@@ -4,6 +4,7 @@ using Myrmutation.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -113,11 +114,13 @@ namespace Myrmutation.UI
             log = EventLog.Instance != null ? EventLog.Instance : FindAnyObjectByType<EventLog>();
             if (log != null) log.Added += OnAdded;
             else Debug.LogWarning("[EventLogUI] No hay EventLog en la escena.", this);
+            EventBus.Subscribe<LanguageChanged>(OnLanguageChanged);   // E23
         }
 
         private void OnDisable()
         {
             if (log != null) log.Added -= OnAdded;
+            EventBus.Unsubscribe<LanguageChanged>(OnLanguageChanged);
         }
 
         private void Update()
@@ -225,13 +228,32 @@ namespace Myrmutation.UI
             else OpenPanel();
         }
 
+        /// <summary>E23: rehace los textos de los filtros y la lista (las entradas ya escritas se quedan en su idioma).</summary>
+        private void OnLanguageChanged(LanguageChanged e)
+        {
+            foreach (var kv in filterButtons)
+            {
+                if (kv.Key == null) continue;
+                var text = kv.Key.GetComponentInChildren<TMP_Text>(true);
+                if (text != null) text.text = kv.Value.HasValue ? CategoryLabel(kv.Value.Value) : Loc.T("log.cat.all");
+            }
+            if (panel != null && panel.activeSelf) RebuildList();
+        }
+
         private void BuildFilters()
         {
             if (filterButtonTemplate == null || filterContainer == null) return;
-            AddFilterButton(null, "Todo");
+            AddFilterButton(null, Loc.T("log.cat.all"));
             foreach (LogCategory c in Enum.GetValues(typeof(LogCategory)))
-                AddFilterButton(c, StyleOf(c).label);
+                AddFilterButton(c, CategoryLabel(c));
             RefreshFilterColors();
+        }
+
+        /// <summary>E23: nombre de la categoría en el idioma actual (log.cat.*); si falta, el label del estilo.</summary>
+        private string CategoryLabel(LogCategory c)
+        {
+            string key = "log.cat." + c.ToString().ToLowerInvariant();
+            return Loc.Has(key) ? Loc.T(key) : StyleOf(c).label;
         }
 
         private void AddFilterButton(LogCategory? category, string label)
@@ -314,8 +336,8 @@ namespace Myrmutation.UI
             if (label != null)
             {
                 string hex = ColorUtility.ToHtmlStringRGB(style.color);
-                string day = showDay ? $"<color=#999999>Día {e.Day} · </color>" : "";
-                label.text = $"{day}<color=#{hex}><b>{style.label}</b></color>  {e.Text}";
+                string day = showDay ? $"<color=#999999>{Loc.T("log.dayPrefix", e.Day)}</color>" : "";
+                label.text = $"{day}<color=#{hex}><b>{CategoryLabel(e.Category)}</b></color>  {e.Text}";
                 label.textWrappingMode = TextWrappingModes.Normal;
                 ApplyMinFont(label);
             }

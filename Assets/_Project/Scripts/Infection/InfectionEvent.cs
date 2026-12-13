@@ -5,6 +5,7 @@ using Myrmutation.Economy;
 using Myrmutation.Expedition;
 using Myrmutation.Genetics;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Infection
 {
@@ -28,8 +29,8 @@ namespace Myrmutation.Infection
     {
         public static InfectionEvent Instance { get; private set; }
 
-        public const string ExpelLabel = "Expulsar";
-        public const string FeastLabel = "Al Festín";
+        public const string ExpelLabel = "action.expel";        // claves de Localization.csv (E23)
+        public const string FeastLabel = "action.toFeast";
 
         [Header("Cuándo")]
         [Tooltip("Primer día en que puede pasar")]
@@ -105,7 +106,7 @@ namespace Myrmutation.Infection
         public bool InfectNow(Ant ant)
         {
             var inf = AntInfection.Infect(ant, settings,
-                "vuelve de la expedición infectada por un parásito (Ophiocordyceps): expúlsala o llévala al Festín antes de que contagie a su sala");
+                "log.infection.returns");
             if (inf == null) return false;
             Happened = true;
             return true;
@@ -141,15 +142,15 @@ namespace Myrmutation.Infection
 
         private void StartFeast(Ant ant)
         {
-            if (feastVictim == ant) { feastVictim = null; Log(LogCategory.Info, "Festín cancelado"); return; }
+            if (feastVictim == ant) { feastVictim = null; Log(LogCategory.Info, Loc.T("log.infection.feastCancelled")); return; }
             feastVictim = ant;
-            Log(LogCategory.Info, $"Toca la hormiga que se va a comer a {ant.Name} (la reina no puede). Tocar en vacío cancela.", ant.transform);
+            Log(LogCategory.Info, Loc.T("log.infection.pickEater", ant.Name), ant.transform);
         }
 
         private void OnAntSelected(AntSelected e)
         {
             if (feastVictim == null) return;
-            if (e.Ant == null) { feastVictim = null; Log(LogCategory.Info, "Festín cancelado"); return; }
+            if (e.Ant == null) { feastVictim = null; Log(LogCategory.Info, Loc.T("log.infection.feastCancelled")); return; }
             if (e.Ant == feastVictim) return;
 
             var victim = feastVictim;
@@ -157,7 +158,7 @@ namespace Myrmutation.Infection
             var feast = FeastSystem.Instance;
             if (feast == null || !feast.CanDevour(e.Ant, victim))
             {
-                Log(LogCategory.Info, e.Ant.IsQueen ? "La reina no se come a una hormiga infectada" : $"{e.Ant.Name} no puede comérsela");
+                Log(LogCategory.Info, e.Ant.IsQueen ? Loc.T("log.infection.queenWont") : Loc.T("log.infection.cantEat", e.Ant.Name));
                 return;
             }
             // Se come en LateUpdate: así no se mata a nadie en mitad de la selección (igual que FeastSystem).

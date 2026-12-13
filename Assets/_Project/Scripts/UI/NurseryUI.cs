@@ -5,6 +5,7 @@ using Myrmutation.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -33,7 +34,11 @@ namespace Myrmutation.UI
         private static readonly List<NurseryUI> instances = new List<NurseryUI>();
 
         private void Awake() => instances.Add(this);
-        private void OnDestroy() => instances.Remove(this);
+        private void OnDestroy()
+        {
+            instances.Remove(this);
+            EventBus.Unsubscribe<LanguageChanged>(OnLanguageChanged);
+        }
 
         private static NurseryUI Primary()
         {
@@ -60,10 +65,18 @@ namespace Myrmutation.UI
             if (mediaButton != null) mediaButton.onClick.AddListener(() => FeedOldest(CasteType.Media));
             if (majorButton != null) majorButton.onClick.AddListener(() => FeedOldest(CasteType.Major));
 
-            SetLabel(minorButton, CasteType.Minor, "Menor");
-            SetLabel(mediaButton, CasteType.Media, "Media");
-            SetLabel(majorButton, CasteType.Major, "Mayor");
+            SetLabels();
+            EventBus.Subscribe<LanguageChanged>(OnLanguageChanged);   // E23
             Refresh();
+        }
+
+        private void OnLanguageChanged(LanguageChanged e) { SetLabels(); Refresh(); }
+
+        private void SetLabels()
+        {
+            SetLabel(minorButton, CasteType.Minor, CasteType.Minor.LocName());
+            SetLabel(mediaButton, CasteType.Media, CasteType.Media.LocName());
+            SetLabel(majorButton, CasteType.Major, CasteType.Major.LocName());
         }
 
         private void Update()
@@ -99,7 +112,7 @@ namespace Myrmutation.UI
             var nursery = Nursery.Instance;
             if (nursery == null)
             {
-                if (statusText != null) statusText.text = "Sin Guardería";
+                if (statusText != null) statusText.text = Loc.T("nursery.none");
                 SetInteractable(false, null);
                 return;
             }
@@ -118,9 +131,9 @@ namespace Myrmutation.UI
             if (statusText != null)
             {
                 var sb = new StringBuilder();
-                sb.Append($"Guardería {nursery.AllBrood.Count}/{nursery.Capacity}  ·  ");
-                sb.Append($"Huevos {eggs} · Larvas {larvae} · Pupas {pupae}");
-                if (waiting > 0) sb.Append($"\n<color=#FFD24A>¡{waiting} larva(s) esperan comida! Elige casta:</color>");
+                sb.Append(Loc.T("nursery.count", nursery.AllBrood.Count, nursery.Capacity));
+                sb.Append(Loc.T("nursery.brood", eggs, larvae, pupae));
+                if (waiting > 0) sb.Append($"\n<color=#FFD24A>{Loc.T(waiting == 1 ? "nursery.waiting.one" : "nursery.waiting.many", waiting)}</color>");
                 statusText.text = sb.ToString();
             }
 

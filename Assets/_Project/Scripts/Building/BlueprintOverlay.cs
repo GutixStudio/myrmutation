@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Tilemaps;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Building
 {
@@ -494,9 +495,9 @@ namespace Myrmutation.Building
                 TextMeshPro label = labels[shown++];
                 label.gameObject.SetActive(true);
                 label.transform.position = nest.CellToWorld(new Vector2Int(rect.x + rect.width / 2, rect.yMax));
-                string text = state == RoomDigState.NoAccess ? "Sin acceso"
-                    : ColonyStats.Instance != null && ColonyStats.Instance.FreeWorkers == 0 ? "Sin obreras libres"
-                    : $"{data.displayName} · {Mathf.FloorToInt(progress * 100f)} %";
+                string text = state == RoomDigState.NoAccess ? Loc.T("ui.room.noAccess")
+                    : ColonyStats.Instance != null && ColonyStats.Instance.FreeWorkers == 0 ? Loc.T("build.noFreeWorkers")
+                    : Loc.T("build.progress", data.LocName(), Mathf.FloorToInt(progress * 100f));
                 if (label.text != text) label.text = text;
             }
             for (int i = shown; i < labels.Count; i++) labels[i].gameObject.SetActive(false);

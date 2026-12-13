@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Onboarding
 {
@@ -66,6 +67,9 @@ namespace Myrmutation.Onboarding
 
             var label = clone.GetComponentInChildren<TMP_Text>(true);
             if (label != null) label.text = TutorialTexts.Get(TutorialTexts.Keys.MenuReplay);
+            // E23: si el original lleva LocalizedText ("Nueva partida"), la copia debe traducir su propia clave.
+            var localized = clone.GetComponentInChildren<LocalizedText>(true);
+            if (localized != null) localized.Key = TutorialTexts.Keys.MenuReplay;
 
             // Debajo del último botón del menú.
             var rt = (RectTransform)clone.transform;

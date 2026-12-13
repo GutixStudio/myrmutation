@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Myrmutation.Core;
 using Myrmutation.Expedition;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Genetics
 {
@@ -59,8 +60,8 @@ namespace Myrmutation.Genetics
             Mirmecodex.DiscoverSpecies(prey.displayName);
             if (prey.gene != null) Mirmecodex.DiscoverGene(prey.gene);
 
-            string geneName = prey.gene != null ? prey.gene.displayName : "no tiene gen";
-            EventBus.Publish(new LogMessage(LogCategory.Mutacion, $"¡Descubierto! {prey.displayName} → {geneName}"));
+            string geneName = prey.gene != null ? prey.gene.LocName() : Loc.T("feast.hasNoGene");
+            EventBus.Publish(new LogMessage(LogCategory.Mutacion, Loc.T("feast.discovered", prey.LocName(), geneName)));
             Discovered?.Invoke(prey);
             return true;
         }

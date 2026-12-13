@@ -4,6 +4,7 @@ using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Expedition;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -140,9 +141,9 @@ namespace Myrmutation.UI
         {
             if (!logBirths || e.Ant == null) return;
             if (Time.unscaledTime - startTime < ignoreBirthsAtStart) return;
-            string caste = e.Ant.IsQueen ? "reina" : e.Ant.Caste != null ? e.Ant.Caste.displayName : null;   // D9: "Ha nacido Rubí (Menor)"
+            string caste = e.Ant.IsQueen ? Loc.T("log.queenLower") : e.Ant.Caste != null ? e.Ant.Caste.LocName() : null;   // D9: "Ha nacido Rubí (Menor)"
             Add(LogCategory.Nacimiento,
-                caste != null ? $"Ha nacido {e.Ant.Name} ({caste})" : $"Ha nacido {e.Ant.Name}",
+                caste != null ? Loc.T("log.born.caste", e.Ant.Name, caste) : Loc.T("log.born", e.Ant.Name),
                 e.Ant.transform);
         }
 
@@ -151,26 +152,26 @@ namespace Myrmutation.UI
             if (!logDeaths || e.Ant == null) return;
             if (e.Ant.IsQueen)
             {
-                Add(LogCategory.Muerte, "¡La reina ha muerto!", e.Ant.transform);
+                Add(LogCategory.Muerte, Loc.T("log.queenDied"), e.Ant.transform);
                 return;
             }
             string how;
             switch (e.Cause)
             {
-                case DeathCause.Starvation: how = "ha muerto de hambre"; break;
-                case DeathCause.Eaten: how = "ha sido devorada"; break;
-                case DeathCause.Combat: how = "ha muerto defendiendo el nido"; break;
-                case DeathCause.Infection: how = "ha muerto por una infección"; break;
-                default: how = "ha muerto"; break;
+                case DeathCause.Starvation: how = "log.death.starvation"; break;
+                case DeathCause.Eaten: how = "log.death.eaten"; break;
+                case DeathCause.Combat: how = "log.death.combat"; break;
+                case DeathCause.Infection: how = "log.death.infection"; break;
+                default: how = "log.death.other"; break;
             }
-            Add(LogCategory.Muerte, $"{e.Ant.Name} {how}", e.Ant.transform);
+            Add(LogCategory.Muerte, Loc.T(how, e.Ant.Name), e.Ant.transform);
         }
 
         private void OnRoomBuilt(RoomBuilt e)
         {
             if (!logRoomsBuilt || e.Room == null) return;
-            string name = e.Room.Data != null ? e.Room.Data.displayName : "Una sala";
-            Add(LogCategory.Construccion, $"{name} terminada", e.Room.transform);
+            string name = e.Room.Data != null ? e.Room.Data.LocName() : Loc.T("log.aRoom");
+            Add(LogCategory.Construccion, Loc.T("log.roomDone", name), e.Room.transform);
         }
 
         private void OnSeasonChanged(SeasonChanged e)
@@ -178,10 +179,10 @@ namespace Myrmutation.UI
             if (!logSeasons) return;
             switch (e.Season)
             {
-                case Season.Spring: Add(LogCategory.Estacion, "Llega la primavera"); break;
-                case Season.Summer: Add(LogCategory.Estacion, "Llega el verano"); break;
-                case Season.Autumn: Add(LogCategory.Estacion, "Llega el otoño"); break;
-                default: Add(LogCategory.Estacion, "Llega el invierno: más consumo y sin expediciones"); break;
+                case Season.Spring: Add(LogCategory.Estacion, Loc.T("log.season.spring")); break;
+                case Season.Summer: Add(LogCategory.Estacion, Loc.T("log.season.summer")); break;
+                case Season.Autumn: Add(LogCategory.Estacion, Loc.T("log.season.autumn")); break;
+                default: Add(LogCategory.Estacion, Loc.T("log.season.winter")); break;
             }
         }
 
@@ -189,7 +190,7 @@ namespace Myrmutation.UI
         {
             if (!logExpeditions) return;
             int n = e.Ants != null ? e.Ants.Count : 0;
-            Add(LogCategory.Expedicion, n == 1 ? "Sale 1 obrera de expedición" : $"Salen {n} obreras de expedición");
+            Add(LogCategory.Expedicion, n == 1 ? Loc.T("log.exp.out.one") : Loc.T("log.exp.out.many", n));
         }
 
         private void OnExpeditionReturned(ExpeditionReturned e)
@@ -199,39 +200,39 @@ namespace Myrmutation.UI
 
             // D9: "3 obreras vuelven con 11 hojas y una presa" · D10: puede haber varias presas
             int n = e.Ants != null ? e.Ants.Count : 0;
-            string who = n == 1 ? "1 obrera vuelve" : $"{n} obreras vuelven";
-            string leaves = e.Leaves == 1 ? "1 hoja" : $"{e.Leaves} hojas";
+            string who = n == 1 ? Loc.T("log.exp.back.one") : Loc.T("log.exp.back.many", n);
+            string leaves = e.Leaves == 1 ? Loc.T("exp.ui.leaf.one") : Loc.T("exp.ui.leaf.many", e.Leaves);
             int preyCount = e.Preys != null ? e.Preys.Count : e.Prey != null ? 1 : 0;
             string prey = null;
-            if (preyCount == 1) prey = $"una presa ({e.Prey.displayName})";
+            if (preyCount == 1) prey = Loc.T("log.exp.prey.one", e.Prey.LocName());
             else if (preyCount > 1)
             {
                 var names = new System.Collections.Generic.List<string>();
-                foreach (var p in e.Preys) if (p != null) names.Add(p.displayName);
-                prey = $"{preyCount} presas ({string.Join(", ", names)})";
+                foreach (var p in e.Preys) if (p != null) names.Add(p.LocName());
+                prey = Loc.T("log.exp.prey.many", preyCount, string.Join(", ", names));
             }
             string loot;
-            if (e.Leaves > 0 && prey != null) loot = $"{leaves} y {prey}";
+            if (e.Leaves > 0 && prey != null) loot = Loc.T("log.and", leaves, prey);
             else if (prey != null) loot = prey;
             else if (e.Leaves > 0) loot = leaves;
             else loot = null;
-            Add(LogCategory.Expedicion, loot != null ? $"{who} con {loot}" : $"{who} con las manos vacías", focus);
+            Add(LogCategory.Expedicion, loot != null ? Loc.T("log.exp.with", who, loot) : Loc.T("log.exp.empty", who), focus);
         }
 
         private void OnAntMutated(AntMutated e)
         {
             if (!logMutations || e.Ant == null || e.Gene == null) return;
-            string what = e.Gene.isFlaw ? $"la tara {e.Gene.displayName}" : e.Gene.displayName;
-            Add(LogCategory.Mutacion, $"{e.Ant.Name} ha mutado: {what}", e.Ant.transform);
+            string what = e.Gene.isFlaw ? Loc.T("log.theFlaw", e.Gene.LocName()) : e.Gene.LocName();
+            Add(LogCategory.Mutacion, Loc.T("log.mutated", e.Ant.Name, what), e.Ant.transform);
         }
 
         private void OnGeneInherited(GeneInherited e)
         {
             if (!logInheritance || e.Gene == null) return;
-            Add(LogCategory.Mutacion, $"La reina transmite {e.Gene.displayName} a la casta {CasteName(e.Caste)}");
+            Add(LogCategory.Mutacion, Loc.T("log.inherit", e.Gene.LocName(), CasteName(e.Caste)));
         }
 
         private static string CasteName(CasteType c) =>
-            c == CasteType.Minor ? "menor" : c == CasteType.Media ? "media" : "mayor";
+            Loc.T("log.casteLower." + c.ToString().ToLowerInvariant());
     }
 }

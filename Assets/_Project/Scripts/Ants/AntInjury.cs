@@ -52,13 +52,13 @@ namespace Myrmutation.Ants
         private AntActuator Act => actuator != null ? actuator : (actuator = GetComponent<AntActuator>());
         private AntBrain Brain => brain != null ? brain : (brain = GetComponent<AntBrain>());
 
-        /// <summary>Peleando o huyendo: no cuenta como herida (ni va más lenta).</summary>
+        /// <summary>Peleando, huyendo o taponando (A17): no cuenta como herida (ni va más lenta).</summary>
         public bool InCombat
         {
             get
             {
                 var b = Brain;
-                return b != null && !b.IsSuspended && (b.Goal == BrainGoal.Fight || b.Goal == BrainGoal.Flee);
+                return b != null && !b.IsSuspended && (b.Goal == BrainGoal.Fight || b.Goal == BrainGoal.Flee || b.Goal == BrainGoal.Plug);
             }
         }
 

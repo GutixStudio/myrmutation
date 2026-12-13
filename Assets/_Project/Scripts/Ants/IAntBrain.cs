@@ -7,9 +7,10 @@ namespace Myrmutation.Ants
     /// Dig (B6): obrera sin sala excavando los planos de construcción.
     /// Idle (B8): obrera sin sala y sin planos: espera paseando por la Sala Real (o junto a la entrada).
     /// Fight / Flee (B11): combatiendo / huyendo de un invasor.
+    /// Plug (A17): gen Cabeza-tapón, taponando un túnel durante una invasión.
     /// Los nuevos van al final para no mover los valores anteriores.
     /// </summary>
-    public enum BrainGoal { Routine, Eat, Rest, Dig, Idle, Fight, Flee }
+    public enum BrainGoal { Routine, Eat, Rest, Dig, Idle, Fight, Flee, Plug }
 
     /// <summary>En qué punto de ese objetivo está (nivel bajo).</summary>
     public enum BrainStep { None, Moving, Acting, Waiting }

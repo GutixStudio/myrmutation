@@ -308,6 +308,65 @@ namespace Myrmutation.Tests
         }
 
         // Pincel de radio 1,5 a lo largo de un segmento, solo sobre tierra (como el de A8).
+        [Test]
+        public void Tapon_AranaRodeaONoTieneRuta_YLaDeLaObreraNoCambia()
+        {
+            // A17 · Túnel de x 5 a 28 en y = 10 con un ensanche (x 8–17, y 7–13): el tapón va a lo estrecho.
+            Paint(new Vector2Int(5, 10), new Vector2Int(28, 10));
+            Dig(new RectInt(8, 7, 10, 7));
+            Vector3 from = At(5, 10), to = At(28, 10);
+            Assert.IsTrue(nav.TryGetPath(from, to, path));
+            var worker = new List<Vector3>(path);
+
+            var section = new List<Vector2Int>();
+            Assert.IsTrue(nav.TryFindChoke(from, to, new List<Vector2Int>(), 4, out var choke, section));
+            Assert.IsTrue(choke.x < 8 || choke.x > 17, $"el tapón ({choke}) tiene que ir a lo estrecho, no al ensanche");
+            Assert.Contains(choke, section);
+
+            int version = nav.InvaderBlockVersion;
+            foreach (var c in section) nav.SetInvaderBlocked(c, true);
+            Assert.Greater(nav.InvaderBlockVersion, version, "taponar cambia la versión (los invasores recalculan)");
+            Assert.IsTrue(nav.IsInvaderBlocked(choke));
+
+            // Un solo camino: la araña se queda sin ruta; la obrera, la misma de antes.
+            Assert.IsFalse(nav.TryGetInvaderPath(from, to, path), "araña: el tapón corta el único túnel");
+            Assert.IsTrue(nav.TryGetPath(from, to, path));
+            CollectionAssert.AreEqual(worker, path, "obrera: su ruta no cambia");
+
+            // Un rodeo por abajo (y = 24): la araña lo usa; la obrera sigue por el túnel corto.
+            Paint(new Vector2Int(5, 10), new Vector2Int(5, 24));
+            Paint(new Vector2Int(5, 24), new Vector2Int(28, 24));
+            Paint(new Vector2Int(28, 24), new Vector2Int(28, 10));
+            Assert.IsTrue(nav.TryGetInvaderPath(from, to, path), "araña: rodea");
+            Assert.IsTrue(path.Exists(p => grid.WorldToCell(p).y >= 20), "araña: va por el rodeo");
+            Assert.IsTrue(nav.TryGetPath(from, to, path));
+            Assert.IsFalse(path.Exists(p => grid.WorldToCell(p).y >= 20), "obrera: no da el rodeo");
+
+            // Al soltar, la araña vuelve a ir por el túnel corto.
+            version = nav.InvaderBlockVersion;
+            foreach (var c in section) nav.SetInvaderBlocked(c, false);
+            Assert.Greater(nav.InvaderBlockVersion, version, "soltar cambia la versión");
+            Assert.IsFalse(nav.HasInvaderBlocks);
+            Assert.IsTrue(nav.TryGetInvaderPath(from, to, path));
+            Assert.IsFalse(path.Exists(p => grid.WorldToCell(p).y >= 20), "araña: sin tapón, por el túnel corto");
+        }
+
+        [Test]
+        public void Tapon_SeCuentan_DosTaponesEnUnaCasillaNecesitanDosSueltas()
+        {
+            Paint(new Vector2Int(5, 10), new Vector2Int(28, 10));
+            var c = new Vector2Int(15, 10);
+            nav.SetInvaderBlocked(c, true);
+            nav.SetInvaderBlocked(c, true);
+            nav.SetInvaderBlocked(c, false);
+            Assert.IsTrue(nav.IsInvaderBlocked(c));
+            Assert.IsFalse(nav.TryGetInvaderPath(At(5, 10), At(28, 10), path));
+            nav.SetInvaderBlocked(c, false);
+            nav.SetInvaderBlocked(c, false);   // de más: no pasa nada
+            Assert.IsFalse(nav.IsInvaderBlocked(c));
+            Assert.IsTrue(nav.TryGetInvaderPath(At(5, 10), At(28, 10), path));
+        }
+
         private void Paint(Vector2Int a, Vector2Int b)
         {
             int steps = Mathf.CeilToInt(Vector2.Distance(a, b) * 2f);

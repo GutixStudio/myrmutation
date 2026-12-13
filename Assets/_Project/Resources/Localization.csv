@@ -58,6 +58,10 @@ gene.antenas_radar.name,Antenas-radar,Radar antennae
 gene.antenas_radar.desc,Antenas que notan las vibraciones de las arañas: el aviso de invasión llega 10 s antes y ella acude a defender aunque no sea Mayor.,Antennae that sense spiders' vibrations: the invasion warning arrives 10 s early and she rushes to defend even if she isn't a Major.
 gene.antenas_radar.effect,Aviso de invasión 10 s antes; acude a defender,Invasion warning 10 s early; rushes to defend
 gene.antenas_radar.origin,Presa: hormiga cazadora (Ectatomma),Prey: hunting ant (Ectatomma)
+gene.cabeza_tapon.name,Cabeza-tapón,Plug-head
+gene.cabeza_tapon.desc,"Una cabeza plana y dura como la de la hormiga tapón, que cierra la entrada del nido con ella: cuando entran invasores, se planta en el túnel más estrecho y no les deja pasar mientras aguante. Las demás hormigas pasan sin problema.","A flat, hard head like the door-plug ant's, which closes the nest entrance with it: when invaders come in, she plants herself in the narrowest tunnel and won't let them through while she holds. The other ants get past just fine."
+gene.cabeza_tapon.effect,Tapona un túnel a los invasores,Plugs a tunnel against invaders
+gene.cabeza_tapon.origin,Presa: hormiga tapón (Colobopsis),Prey: door-plug ant (Colobopsis)
 gene.coraza.name,Coraza,Armour
 gene.coraza.desc,"Un tórax acorazado como el de una hormiga tortuga: recibe la mitad de daño, pero pesa y va más lenta.","An armoured thorax like a turtle ant's: she takes half damage, but it's heavy and slows her down."
 gene.coraza.effect,"×0,5 de daño recibido, -20 % velocidad","×0.5 damage taken, -20% speed"
@@ -102,6 +106,7 @@ caste.queen.name,Reina,Queen
 prey.hormiga del desierto.name,Hormiga del desierto,Desert ant
 prey.hormiga cortadora.name,Hormiga cortadora,Leafcutter ant
 prey.hormiga higienista (acromyrmex).name,Hormiga higienista (Acromyrmex),Hygienist ant (Acromyrmex)
+prey.hormiga tapón (colobopsis).name,Hormiga tapón (Colobopsis),Door-plug ant (Colobopsis)
 prey.araña.name,Araña,Spider
 prey.presa.name,Presa,Prey
 # ---- UI · Lista de hormigas (AntListUI) ----,,
@@ -205,6 +210,8 @@ ui.ant.fighting,Combatiendo,Fighting
 ui.ant.goingToDefend,Acudiendo a defender el nido,Rushing to defend the nest
 ui.ant.hidden,Escondida,Hiding
 ui.ant.fleeing,Huyendo,Fleeing
+ui.ant.plugging,Taponando el túnel,Plugging the tunnel
+ui.ant.goingToPlug,Va a taponar el túnel,Going to plug the tunnel
 ui.ant.noRoom,Sin sala asignada,No room assigned
 ui.ant.workingIn,Trabajando en {0},Working in {0}
 ui.ant.building,Construyendo {0},Building {0}
@@ -414,6 +421,8 @@ build.status,Planos: {0} bloques · Obreras libres: {1},Blueprints: {0} blocks �
 "# ---- Varios (avisos de hormiga, móvil, acciones) ----",,
 log.ant.flees,{0} huye,{0} flees
 log.ant.wounded,{0} está herida,{0} is wounded
+log.plug.hold,{0} tapona el túnel con la cabeza: los invasores no pasan,{0} plugs the tunnel with her head: invaders can't get through
+log.plug.fell,"Ha caído el tapón de {0}: el túnel vuelve a estar abierto","{0}'s plug has fallen: the tunnel is open again"
 ui.rotatePhone,Gira el móvil,Rotate your phone
 action.eatPrey,Comer presa,Eat prey
 # ---- Textos fijos de prefabs y escenas (los engancha StaticTexts al cargar la escena) ----,,

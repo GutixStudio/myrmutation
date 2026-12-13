@@ -6958,6 +6958,10 @@ MonoBehaviour:
     gene: {fileID: 11400000, guid: 89ada6b4791a48d28ad95bd26277b2a7, type: 2}
     sprite: {fileID: 0}
     weight: 1
+  - displayName: "Hormiga tap\xF3n (Colobopsis)"
+    gene: {fileID: 11400000, guid: 65b3fb6aa6074c25948094ba1a25a3fe, type: 2}
+    sprite: {fileID: 0}
+    weight: 1
   useEntrance: 1
   maxWalkSeconds: 60
   leafSprite: {fileID: 0}

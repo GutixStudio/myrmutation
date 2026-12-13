@@ -10,7 +10,7 @@ namespace Myrmutation.Ants
 {
     /// <summary>
     /// Lo que enseña la burbuja. Los nuevos van al final para no mover los valores guardados en la tabla de iconos.
-    /// Alertas (siempre visibles): Fleeing, Fighting, Infected, Starving, Exhausted, Wounded, NoPath (prioridad en ese orden).
+    /// Alertas (siempre visibles): Plugging, Fleeing, Fighting, Infected, Starving, Exhausted, Wounded, NoPath (prioridad en ese orden).
     /// Actividad (solo con la cámara cerca o la hormiga seleccionada): Digging, Working, Eating, Resting, Carrying.
     /// </summary>
     public enum AntStatus
@@ -19,7 +19,8 @@ namespace Myrmutation.Ants
         Starving, Exhausted, NoPath,
         Digging, Working, Eating, Resting, Carrying,
         Fighting, Fleeing, Wounded,  // B11
-        Infected                     // D14
+        Infected,                    // D14
+        Plugging                     // A17
     }
 
     /// <summary>
@@ -27,7 +28,8 @@ namespace Myrmutation.Ants
     /// Regla de la beta: PROBLEMAS SIEMPRE, INFORMACIÓN SOLO AL ACERCARSE O SELECCIONAR.
     ///
     ///  ALERTAS (siempre visibles, laten suave)
-    ///    prioridad: huyendo > combatiendo > infectada > hambre crítica > agotada > herida > sin camino
+    ///    prioridad: taponando > huyendo > combatiendo > infectada > hambre crítica > agotada > herida > sin camino
+    ///    · Taponando (A17): IAntBrain.Goal == Plug
     ///    · Huyendo / Combatiendo (B11): IAntBrain.Goal == Flee / Fight
     ///    · Herida (B11):   IAntBrain.IsWounded (vida < 50 %)
     ///    · Hambre crítica: Hunger01 ≥ criticalHunger (0,85)
@@ -115,6 +117,8 @@ namespace Myrmutation.Ants
             new StatusIcon(AntStatus.Wounded,   "+", new Color(0.85f, 0.35f, 0.45f)),
             // D14 · placeholder hasta el icono de F21
             new StatusIcon(AntStatus.Infected,  "*", new Color(0.84f, 0.47f, 0.19f)),
+            // A17 · placeholder hasta el icono de F21
+            new StatusIcon(AntStatus.Plugging,  "#", new Color(0.45f, 0.30f, 0.18f)),
         };
 
         /// <summary>Lo que enseñaría ahora (aunque esté oculto por el zoom).</summary>
@@ -125,7 +129,8 @@ namespace Myrmutation.Ants
 
         public static bool IsAlert(AntStatus s) =>
             s == AntStatus.Starving || s == AntStatus.Exhausted || s == AntStatus.NoPath ||
-            s == AntStatus.Fighting || s == AntStatus.Fleeing || s == AntStatus.Wounded || s == AntStatus.Infected;
+            s == AntStatus.Fighting || s == AntStatus.Fleeing || s == AntStatus.Wounded || s == AntStatus.Infected ||
+            s == AntStatus.Plugging;
 
         private Ant ant;
         private IAntBrain brain;
@@ -207,6 +212,7 @@ namespace Myrmutation.Ants
             if (brain != null && brain.IsSuspended) return AntStatus.None;   // expedición, Festín…
 
             // Alertas
+            if (brain != null && brain.Goal == BrainGoal.Plug) return AntStatus.Plugging;
             if (brain != null && brain.Goal == BrainGoal.Flee) return AntStatus.Fleeing;
             if (brain != null && brain.Goal == BrainGoal.Fight) return AntStatus.Fighting;
             if (AntInfection.IsInfected(ant)) return AntStatus.Infected;
@@ -293,7 +299,7 @@ namespace Myrmutation.Ants
         private void ApplyIcon(AntStatus status)
         {
             shownStatus = status;
-            var entry = icons.Find(i => i.status == status);
+            var entry = icons.Find(i => i.status == status) ?? DefaultIcon(status);
             Color color = entry != null ? entry.color : Color.gray;
             background.color = color;
 
@@ -311,6 +317,13 @@ namespace Myrmutation.Ants
             label.enabled = !hasSprite;
             label.text = entry != null ? entry.letter : "";
         }
+
+        // Estados nuevos que el prefab aún no tiene en su tabla (va serializada): su placeholder de código.
+        private static StatusIcon DefaultIcon(AntStatus status) => status switch
+        {
+            AntStatus.Plugging => new StatusIcon(AntStatus.Plugging, "#", new Color(0.45f, 0.30f, 0.18f)),
+            _ => null
+        };
 
         private void Place()
         {

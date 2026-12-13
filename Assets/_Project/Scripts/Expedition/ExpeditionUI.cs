@@ -2,6 +2,7 @@ using Myrmutation.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Expedition
 {
@@ -113,17 +114,17 @@ namespace Myrmutation.Expedition
             if (Sys == null)
             {
                 if (sendButton != null) sendButton.interactable = false;
-                if (statusText != null) statusText.text = "Falta ExpeditionSystem";
+                if (statusText != null) statusText.text = Loc.T("exp.ui.missing");
                 return;
             }
 
             bool canSend = Sys.CanSendAuto(count, out var reason);
             if (sendButton != null) sendButton.interactable = canSend;
-            if (sendButtonText != null) sendButtonText.text = "Enviar expedición";
+            if (sendButtonText != null) sendButtonText.text = Loc.T("exp.ui.send");
 
             if (statusText != null)
             {
-                if (Sys.IsAway) statusText.text = $"Fuera ({Sys.AntsAway.Count}): vuelve en {Mathf.CeilToInt(Sys.TimeLeft)} s";
+                if (Sys.IsAway) statusText.text = Loc.T("exp.ui.away", Sys.AntsAway.Count, Mathf.CeilToInt(Sys.TimeLeft));
                 else if (!canSend) statusText.text = reason;
                 else statusText.text = $"{GroupText()} · {Sys.Estimate(count)}";   // D10: "~18–24 hojas · 45 % presa"
             }
@@ -131,15 +132,16 @@ namespace Myrmutation.Expedition
             var bar = progressBar != null ? progressBar : progressFill != null ? progressFill.gameObject : null;
             if (bar != null && bar.activeSelf != Sys.IsAway) bar.SetActive(Sys.IsAway);
             if (infoText != null)
-                infoText.text = $"Libres: {Sys.CountUnassigned()} · Apuntadas: {Sys.Volunteers.Count} · Con hambre: {Sys.CountHungry()}";
-            if (preyCountText != null) preyCountText.text = $"Presas: {Sys.PreyCount}";
+                infoText.text = Loc.T("exp.ui.info", Sys.CountUnassigned(), Sys.Volunteers.Count, Sys.CountHungry());
+            if (preyCountText != null) preyCountText.text = Loc.T("exp.ui.preys", Sys.PreyCount);
         }
 
         /// <summary>Cuántas salen, antes de enviar: "Sale 1 (apuntada)" / "Salen 3 (libres)". Libres = obreras sin sala.</summary>
         private string GroupText()
         {
-            string who = Locked ? (count == 1 ? "apuntada" : "apuntadas") : (count == 1 ? "libre" : "libres");
-            return $"{(count == 1 ? "Sale" : "Salen")} {count} ({who})";
+            string key = Locked ? (count == 1 ? "exp.ui.group.volunteer.one" : "exp.ui.group.volunteer.many")
+                                : (count == 1 ? "exp.ui.group.free.one" : "exp.ui.group.free.many");
+            return Loc.T(key, count);
         }
 
         /// <summary>El tinte del botón solo oscurece el fondo: el signo también se apaga para que se vea desactivado.</summary>
@@ -155,7 +157,7 @@ namespace Myrmutation.Expedition
 
         private void OnPreyChanged(PreyStockChanged e)
         {
-            if (preyCountText != null) preyCountText.text = $"Presas: {e.Count}";
+            if (preyCountText != null) preyCountText.text = Loc.T("exp.ui.preys", e.Count);
         }
 
         private void OnReturned(ExpeditionReturned e)
@@ -163,10 +165,10 @@ namespace Myrmutation.Expedition
             Refresh();
             if (resultText == null) return;
             int preys = e.Preys != null ? e.Preys.Count : 0;
-            string leaves = e.Leaves == 1 ? "1 hoja" : $"{e.Leaves} hojas";
-            resultText.text = preys == 0 ? $"La expedición vuelve con {leaves}"
-                : preys == 1 ? $"¡La expedición vuelve con {leaves} y una presa: {e.Prey.displayName}!"
-                : $"¡La expedición vuelve con {leaves} y {preys} presas!";
+            string leaves = e.Leaves == 1 ? Loc.T("exp.ui.leaf.one") : Loc.T("exp.ui.leaf.many", e.Leaves);
+            resultText.text = preys == 0 ? Loc.T("exp.ui.result.none", leaves)
+                : preys == 1 ? Loc.T("exp.ui.result.one", leaves, e.Prey.LocName())
+                : Loc.T("exp.ui.result.many", leaves, preys);
             resultText.gameObject.SetActive(true);
             resultTimer = resultSeconds;
         }

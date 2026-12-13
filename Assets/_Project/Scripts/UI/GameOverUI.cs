@@ -2,6 +2,7 @@ using Myrmutation.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -24,22 +25,22 @@ namespace Myrmutation.UI
         {
             bool won = RunSummary.Result == GameState.Victory;
             if (titleText != null)
-                titleText.text = won ? "¡La colonia ha sobrevivido!"
-                              : RunSummary.QuitByPlayer ? "Has abandonado la colonia"
-                              : "La reina ha caído";
+                titleText.text = won ? Loc.T("gameover.won")
+                              : RunSummary.QuitByPlayer ? Loc.T("gameover.quit")
+                              : Loc.T("gameover.lost");
 
             if (summaryText != null)
-                summaryText.text = $"Días: {RunSummary.Day}\nEstación: {SeasonName(RunSummary.Season)}\nGlotonas vivas: {RunSummary.AntsAlive}\nBiomasa genética: {RunSummary.Biomass}";
+                summaryText.text = Loc.T("gameover.summary", RunSummary.Day, SeasonName(RunSummary.Season), RunSummary.AntsAlive, RunSummary.Biomass);
         }
 
         private static string SeasonName(Season s)
         {
             switch (s)
             {
-                case Season.Spring: return "Primavera";
-                case Season.Summer: return "Verano";
-                case Season.Autumn: return "Otoño";
-                default: return "Invierno";
+                case Season.Spring: return Loc.T("season.spring");
+                case Season.Summer: return Loc.T("season.summer");
+                case Season.Autumn: return Loc.T("season.autumn");
+                default: return Loc.T("season.winter");
             }
         }
     }

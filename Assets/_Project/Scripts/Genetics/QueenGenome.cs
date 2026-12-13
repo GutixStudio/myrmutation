@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Genetics
 {
@@ -105,9 +106,7 @@ namespace Myrmutation.Genetics
 
         private void PostLog(CasteType caste, GeneData gene)
         {
-            string geneName = string.IsNullOrEmpty(gene.displayName) ? gene.name : gene.displayName;
-            string what = gene.isFlaw ? "esta tara" : "este gen";
-            string text = $"La reina hereda {geneName}: todas las nuevas {CastePlural(caste)} nacerán con {what}";
+            string text = Loc.T(gene.isFlaw ? "log.queen.inheritsFlaw" : "log.queen.inheritsGene", gene.LocName(), CastePlural(caste));
             if (gene.isFlaw) text = $"<color=#E6594D>{text}</color>";
 
             EventBus.Publish(new LogMessage(LogCategory.Mutacion, text, QueenTransform()));
@@ -121,6 +120,6 @@ namespace Myrmutation.Genetics
         }
 
         private static string CastePlural(CasteType c) =>
-            c == CasteType.Minor ? "Menores" : c == CasteType.Media ? "Medias" : "Mayores";
+            Loc.T("caste." + c.ToString().ToLowerInvariant() + ".plural");
     }
 }

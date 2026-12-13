@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -97,7 +98,7 @@ namespace Myrmutation.UI
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             var text = textGo.GetComponent<TextMeshProUGUI>();
-            text.text = message;
+            text.text = message == "Gira el móvil" ? Loc.T("ui.rotatePhone") : message;   // E23: el texto por defecto se traduce
             text.fontSize = fontSize;
             text.alignment = TextAlignmentOptions.Center;
             text.raycastTarget = false;

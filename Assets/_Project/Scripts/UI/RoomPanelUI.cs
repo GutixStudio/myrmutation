@@ -8,6 +8,7 @@ using Myrmutation.Genetics;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.UI
 {
@@ -209,20 +210,20 @@ namespace Myrmutation.UI
             bool royal = data.type == RoomType.Royal;
             int cap = Mathf.Max(1, data.workerCapacity);
 
-            titleText.text = string.IsNullOrEmpty(data.displayName) ? room.name : data.displayName;
+            titleText.text = string.IsNullOrEmpty(data.displayName) ? room.name : data.LocName();
             // Descripción en una línea (se corta con "…"); un aviso ("X se une a la sala") la sustituye un momento.
             if (Time.unscaledTime >= messageUntil)
             {
-                descText.text = data.description ?? "";
+                descText.text = data.LocDesc();
                 descText.color = dimTextColor;
-                descText.gameObject.SetActive(!string.IsNullOrEmpty(data.description));
+                descText.gameObject.SetActive(!string.IsNullOrEmpty(descText.text));
             }
             iconImage.sprite = data.icon;
             iconImage.gameObject.SetActive(data.icon != null);
 
             // Obreras (en la Sala Real: las libres que esperan allí)
             if (royal) CollectFree(workers); else CollectAssigned(room, workers);
-            countText.text = royal ? $"Obreras libres: {workers.Count}" : $"Obreras {workers.Count}/{cap}";
+            countText.text = royal ? Loc.T("ui.room.freeWorkers", workers.Count) : Loc.T("ui.room.workers", workers.Count, cap);
             if (!SameAnts(workers, shownWorkers)) RebuildRows(royal);
 
             // Producción y estado (D8) en una línea: "+12 hongo/min · Sin hojas"
@@ -230,7 +231,7 @@ namespace Myrmutation.UI
             string output = prod != null && ColonyProduction.IsProducer(data.type) ? OutputText(prod, room, data.type) : null;
             string state = null;
             bool ok = true;
-            if (!RoomStatusIcon.HasAccess(room)) { state = "Sin acceso"; ok = false; }   // E14
+            if (!RoomStatusIcon.HasAccess(room)) { state = Loc.T("ui.room.noAccess"); ok = false; }   // E14
             else if (prod != null && !royal)
             {
                 var status = prod.GetStatus(room);
@@ -250,7 +251,7 @@ namespace Myrmutation.UI
                 bool full = workers.Count >= cap;
                 bool anyFree = BestFreeAnt(data.type) != null;
                 addButton.interactable = !full && anyFree;
-                addLabel.text = full ? "Llena" : !anyFree ? "Sin libres" : "+ Añadir";
+                addLabel.text = full ? Loc.T("ui.room.full") : !anyFree ? Loc.T("ui.room.noneFree") : Loc.T("ui.room.add");
             }
         }
 
@@ -263,17 +264,17 @@ namespace Myrmutation.UI
             if (!show) return;
 
             int have = ResourceManager.Instance != null ? ResourceManager.Instance.Get(ResourceType.Biomass) : 0;
-            string mult = $"×{nursery.BiomassSpeedMultiplier:0.#}";
+            string mult = nursery.BiomassSpeedMultiplier.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator);
             if (nursery.IsBoosting)
-                biomassText.text = $"<color=#{ColorUtility.ToHtmlStringRGB(okColor)}>Cría {mult}</color> · −{Amount(nursery.BiomassPerMinute)}/min";
+                biomassText.text = $"<color=#{ColorUtility.ToHtmlStringRGB(okColor)}>{Loc.T("ui.room.biomass.breeding", mult)}</color> · −{Amount(nursery.BiomassPerMinute)}/min";
             else if (nursery.BiomassBoost)
-                biomassText.text = $"Cría {mult} · sin gastar";
+                biomassText.text = Loc.T("ui.room.biomass.idle", mult);
             else
-                biomassText.text = $"Biomasa {have} · cría {mult}";
+                biomassText.text = Loc.T("ui.room.biomass.off", have, mult);
 
             bool canStart = Colony.Nursery.HasBiomass;
             biomassButton.interactable = nursery.BiomassBoost || canStart;
-            biomassLabel.text = nursery.BiomassBoost ? "Parar" : canStart ? "Acelerar" : "Sin biomasa";
+            biomassLabel.text = nursery.BiomassBoost ? Loc.T("ui.room.biomass.stop") : canStart ? Loc.T("ui.room.biomass.start") : Loc.T("ui.room.biomass.none");
         }
 
         private void ToggleBiomass()
@@ -285,7 +286,7 @@ namespace Myrmutation.UI
         }
 
         private static string OutputText(ColonyProduction prod, Room r, RoomType type) =>
-            $"+{Amount(prod.RatePerMinute(r))} {(type == RoomType.FungusGarden ? "hongo" : "comida")}/min";
+            Loc.T(type == RoomType.FungusGarden ? "ui.room.fungusRate" : "ui.room.foodRate", Amount(prod.RatePerMinute(r)));
 
         private static string Amount(float perMinute) =>
             perMinute >= 10f ? Mathf.RoundToInt(perMinute).ToString() : perMinute.ToString("0.#");
@@ -343,7 +344,7 @@ namespace Myrmutation.UI
 
             ant.AssignedRoom = room;
             if (ant.TryGetComponent<AntBrain>(out var brain)) brain.Think();   // que vaya ya
-            descText.text = $"{ant.Name} ({CasteName(ant)}) se une a la sala";
+            descText.text = Loc.T("ui.room.joins", ant.Name, CasteName(ant));
             descText.color = okColor;
             descText.gameObject.SetActive(true);
             messageUntil = Time.unscaledTime + 2.5f;
@@ -359,9 +360,9 @@ namespace Myrmutation.UI
 
         private static string CasteName(Ant a)
         {
-            if (a.IsQueen) return "Reina";
-            if (a.Caste == null) return "Sin casta";
-            return !string.IsNullOrEmpty(a.Caste.displayName) ? a.Caste.displayName : a.Caste.caste.ToString();
+            if (a.IsQueen) return Loc.T("caste.queen.name");
+            if (a.Caste == null) return Loc.T("caste.none.name");
+            return a.Caste.LocName();
         }
 
         // ================= FILAS DE OBRERAS =================
@@ -372,7 +373,7 @@ namespace Myrmutation.UI
             shownWorkers.Clear();
             shownWorkers.AddRange(workers);
             emptyText.gameObject.SetActive(workers.Count == 0);
-            emptyText.text = royal ? "No hay obreras libres" : "Sin obreras";
+            emptyText.text = royal ? Loc.T("ui.room.noFreeWorkers") : Loc.T("ui.room.noWorkers");
             foreach (var a in workers) rows.Add(CreateRow(a, royal));
         }
 
@@ -460,7 +461,7 @@ namespace Myrmutation.UI
             biomassText = NewText("BiomassText", biomassRow, "", fontSize - 4f, textColor, TextAlignmentOptions.MidlineLeft);
             biomassText.richText = true;
             AddLayout(biomassText.gameObject, flexibleWidth: 1f);
-            biomassButton = NewButton("BiomassButton", biomassRow, "Acelerar", out biomassLabel);
+            biomassButton = NewButton("BiomassButton", biomassRow, Loc.T("ui.room.biomass.start"), out biomassLabel);
             AddLayout(biomassButton.gameObject, preferredWidth: 170f);
             biomassButton.onClick.AddListener(ToggleBiomass);
             biomassRow.gameObject.SetActive(false);
@@ -470,7 +471,7 @@ namespace Myrmutation.UI
             countText = NewText("Count", listHeader, "", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
             countText.fontStyle = FontStyles.Bold;
             AddLayout(countText.gameObject, flexibleWidth: 1f);
-            addButton = NewButton("AddWorker", listHeader, "+ Añadir", out addLabel);
+            addButton = NewButton("AddWorker", listHeader, Loc.T("ui.room.add"), out addLabel);
             AddLayout(addButton.gameObject, preferredWidth: 200f);
             addButton.onClick.AddListener(AddFreeWorker);
             BuildList();
@@ -505,7 +506,7 @@ namespace Myrmutation.UI
             var fitter = contentGo.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            emptyText = NewText("Empty", listContent, "Sin obreras", fontSize, dimTextColor, TextAlignmentOptions.Center);
+            emptyText = NewText("Empty", listContent, Loc.T("ui.room.noWorkers"), fontSize, dimTextColor, TextAlignmentOptions.Center);
             AddLayout(emptyText.gameObject, preferredHeight: rowHeight);
 
             scroll.viewport = viewport;

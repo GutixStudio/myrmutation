@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Building
 {
@@ -600,10 +601,10 @@ namespace Myrmutation.Building
         /// <summary>Texto para el jugador de cada motivo de PlanRoom (para A9).</summary>
         public static string Describe(RoomPlanResult result) => result switch
         {
-            RoomPlanResult.OutOfTerrain => "Fuera del terreno",
-            RoomPlanResult.TouchesRoom => "Muy cerca de otra sala",
-            RoomPlanResult.AccessBlocked => "La entrada está ocupada",
-            RoomPlanResult.TooCloseToTunnel => "Muy cerca de un túnel",
+            RoomPlanResult.OutOfTerrain => Loc.T("build.plan.outOfTerrain"),
+            RoomPlanResult.TouchesRoom => Loc.T("build.plan.touchesRoom"),
+            RoomPlanResult.AccessBlocked => Loc.T("build.plan.accessBlocked"),
+            RoomPlanResult.TooCloseToTunnel => Loc.T("build.plan.tooCloseToTunnel"),
             _ => "",
         };
 

@@ -9,6 +9,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Genetics
 {
@@ -146,7 +147,7 @@ namespace Myrmutation.Genetics
 
             if (summaryText != null) summaryText.gameObject.SetActive(step == Step.Confirm);
             if (confirmButton != null) confirmButton.gameObject.SetActive(step == Step.Confirm);
-            if (backButtonText != null) backButtonText.text = step == Step.Prey ? "Cerrar" : "Atrás";
+            if (backButtonText != null) backButtonText.text = step == Step.Prey ? Loc.T("common.close") : Loc.T("common.back");
 
             switch (step)
             {
@@ -163,7 +164,7 @@ namespace Myrmutation.Genetics
             int count = exp != null ? exp.StoredPrey.Count : 0;
 
             if (stepText != null)
-                stepText.text = count > 0 ? "1/3 · Elige una presa" : "No hay presas guardadas";
+                stepText.text = count > 0 ? Loc.T("feast.step1") : Loc.T("feast.noPrey");
             if (exp == null) return;
 
             foreach (var prey in exp.StoredPrey)
@@ -172,7 +173,7 @@ namespace Myrmutation.Genetics
                 bool known = IsDiscovered(prey);
                 var captured = prey;
 
-                var row = AddRow($"{prey.displayName}\n<size=80%>{GeneLine(prey)}</size>",
+                var row = AddRow($"{prey.LocName()}\n<size=80%>{GeneLine(prey)}</size>",
                        speciesSprite: prey.sprite, showSpecies: true,
                        geneSprite: known && prey.gene != null ? prey.gene.icon : null, showGene: known && prey.gene != null,
                        onClick: () => { selectedPrey = captured; ShowStep(Step.Eater); });
@@ -189,7 +190,7 @@ namespace Myrmutation.Genetics
             eat.onClick.RemoveAllListeners();
             eat.onClick.AddListener(() => EatPrey(prey));
             var label = eat.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) label.text = $"Comer (+{preyFood} comida)";
+            if (label != null) label.text = Loc.T("feast.eatButton", preyFood);
             if (!eat.TryGetComponent<LayoutElement>(out var le)) le = eat.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = le.minWidth = eatButtonWidth;
             le.flexibleWidth = 0f;
@@ -206,7 +207,7 @@ namespace Myrmutation.Genetics
             int index = exp != null && prey != null ? IndexOfStored(exp, prey) : -1;
             if (resources == null || index < 0)
             {
-                ShowResult(index < 0 ? "Esa presa ya no está disponible" : "No se puede comer ahora");
+                ShowResult(index < 0 ? Loc.T("feast.preyGone") : Loc.T("feast.cantEat"));
                 if (IsOpen) ShowStep(Step.Prey);
                 return false;
             }
@@ -216,7 +217,7 @@ namespace Myrmutation.Genetics
             {
                 if (!exp.TryTakePrey(out var eaten, index)) return false;
                 resources.Add(ResourceType.Food, preyFood);
-                string message = $"Las obreras se comen una presa ({eaten.displayName}): +{preyFood} comida";
+                string message = Loc.T("feast.workersEat", eaten.LocName(), preyFood);
                 EventBus.Publish(new LogMessage(LogCategory.Info, message));
                 ShowResult(message);
                 if (selectedPrey == eaten) { selectedPrey = null; selectedEater = null; }
@@ -231,19 +232,19 @@ namespace Myrmutation.Genetics
 
         private void BuildEaterRows()
         {
-            if (stepText != null) stepText.text = "2/3 · ¿Quién la devora?";
+            if (stepText != null) stepText.text = Loc.T("feast.step2");
 
             var ants = new List<Ant>();
             foreach (var a in Ant.All)
                 if (a != null && a.IsAlive && !a.IsQueen) ants.Add(a);   // la reina no come presas
             ants.Sort((x, y) => string.Compare(x.Name, y.Name, StringComparison.Ordinal));
 
-            if (ants.Count == 0 && stepText != null) stepText.text = "No hay hormigas disponibles";
+            if (ants.Count == 0 && stepText != null) stepText.text = Loc.T("feast.noAnts");
 
             foreach (var ant in ants)
             {
                 var captured = ant;
-                string caste = ant.Caste != null ? $"Casta {ant.Caste.displayName}" : "Sin casta";
+                string caste = ant.Caste != null ? Loc.T("ui.ant.caste", ant.Caste.LocName()) : Loc.T("caste.none.name");
                 AddRow($"{ant.Name}\n<size=80%>{caste}</size>",
                        null, false, null, false,
                        () => { selectedEater = captured; ShowStep(Step.Confirm); });
@@ -252,9 +253,9 @@ namespace Myrmutation.Genetics
 
         private void BuildSummary()
         {
-            if (stepText != null) stepText.text = "3/3 · Confirmar";
+            if (stepText != null) stepText.text = Loc.T("feast.step3");
             if (summaryText == null || selectedPrey == null || selectedEater == null) return;
-            summaryText.text = $"{selectedPrey.displayName} ({GeneLine(selectedPrey)})\ndevorada por {selectedEater.Name}";
+            summaryText.text = Loc.T("feast.summary", selectedPrey.LocName(), GeneLine(selectedPrey), selectedEater.Name);
         }
 
         // ================= BOTONES =================
@@ -275,7 +276,7 @@ namespace Myrmutation.Genetics
             var feast = FeastSystem.Instance;
             if (exp == null || feast == null || selectedPrey == null || selectedEater == null || !selectedEater.IsAlive)
             {
-                ShowResult("No se puede devorar ahora");
+                ShowResult(Loc.T("feast.cantDevour"));
                 ShowStep(Step.Prey);
                 return;
             }
@@ -284,7 +285,7 @@ namespace Myrmutation.Genetics
             int index = IndexOfStored(exp, selectedPrey);
             if (index < 0)
             {
-                ShowResult("Esa presa ya no está disponible");
+                ShowResult(Loc.T("feast.preyGone"));
                 ShowStep(Step.Prey);
                 return;
             }
@@ -294,7 +295,7 @@ namespace Myrmutation.Genetics
             {
                 if (!exp.TryTakePrey(out var prey, index))
                 {
-                    ShowResult("Esa presa ya no está disponible");
+                    ShowResult(Loc.T("feast.preyGone"));
                     ShowStep(Step.Prey);
                     return;
                 }
@@ -303,7 +304,7 @@ namespace Myrmutation.Genetics
                 if (!feast.DevourPrey(selectedEater, prey.gene, out var outcome, out var gained))
                 {
                     exp.AddPrey(prey);
-                    ShowResult("No se puede celebrar el Festín ahora");
+                    ShowResult(Loc.T("feast.cantFeast"));
                     ShowStep(Step.Prey);
                     return;
                 }
@@ -333,7 +334,7 @@ namespace Myrmutation.Genetics
             {
                 selectedPrey = null;
                 selectedEater = null;
-                ShowResult("Esa presa ya no está disponible");
+                ShowResult(Loc.T("feast.preyGone"));
                 ShowStep(Step.Prey);
                 return;
             }
@@ -360,8 +361,8 @@ namespace Myrmutation.Genetics
 
         private string GeneLine(Prey prey)
         {
-            if (!IsDiscovered(prey)) return "Gen: ?";
-            return prey.gene != null ? $"Gen: {prey.gene.displayName}" : "Sin gen";
+            if (!IsDiscovered(prey)) return Loc.T("feast.gene", "?");
+            return prey.gene != null ? Loc.T("feast.gene", prey.gene.LocName()) : Loc.T("feast.noGene");
         }
 
         private static string BuildResult(Ant eater, Prey prey, bool first, FeastOutcome outcome, GeneData gained)
@@ -370,21 +371,21 @@ namespace Myrmutation.Genetics
 
             if (prey.gene == null)
             {
-                text = first ? $"¡Descubierto! {prey.displayName} → no tiene gen" : "Esa presa no tiene gen";
+                text = first ? Loc.T("feast.discovered", prey.LocName(), Loc.T("feast.hasNoGene")) : Loc.T("feast.preyNoGene");
             }
             else if (outcome == FeastOutcome.Gene)
             {
-                text = first ? $"¡Descubierto! {prey.displayName} → {prey.gene.displayName}"
-                             : $"{eater.Name} ha ganado {prey.gene.displayName}";
+                text = first ? Loc.T("feast.discovered", prey.LocName(), prey.gene.LocName())
+                             : Loc.T("feast.gained", eater.Name, prey.gene.LocName());
             }
             else
             {
-                string notPassed = $"{prey.gene.displayName} (esta vez no se transmitió)";
-                text = first ? $"¡Descubierto! {prey.displayName} → {notPassed}" : notPassed;
+                string notPassed = Loc.T("feast.notPassed", prey.gene.LocName());
+                text = first ? Loc.T("feast.discovered", prey.LocName(), notPassed) : notPassed;
             }
 
             if (outcome == FeastOutcome.Flaw && gained != null)
-                text += $"\n{eater.Name} ha salido {gained.displayName}";
+                text += "\n" + Loc.T("feast.turnedOut", eater.Name, gained.LocName());
             return text;
         }
 

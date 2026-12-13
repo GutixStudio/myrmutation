@@ -25,4 +25,8 @@ namespace Myrmutation.Core
     // Focus es opcional: si se indica, tocar el mensaje centra la cámara en ese objeto.
     public enum LogCategory { Info, Nacimiento, Muerte, Construccion, Mutacion, Expedicion, Aviso, Estacion }
     public struct LogMessage { public LogCategory Category; public string Text; public Transform Focus; public LogMessage(LogCategory c, string t, Transform f = null) { Category = c; Text = t; Focus = f; } }
+
+    // ---------- E23 · Localización ----------
+    // Cambió el idioma (lo publica Loc.SetLanguage). Code = "es" | "en". Quien pinte textos a mano: escuchar y volver a pedir Loc.T.
+    public struct LanguageChanged { public string Code; public LanguageChanged(string c) { Code = c; } }
 }

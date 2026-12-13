@@ -5,6 +5,7 @@ using Myrmutation.Core.Data;
 using Myrmutation.Economy;
 using Myrmutation.Genetics;
 using UnityEngine;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Colony
 {
@@ -125,8 +126,8 @@ namespace Myrmutation.Colony
             BiomassBoost = on;
             if (!on) IsBoosting = false;
             EventBus.Publish(new LogMessage(LogCategory.Info,
-                on ? $"La Guardería acelera la cría con biomasa (×{biomassSpeedMultiplier:0.#})"
-                   : "La Guardería deja de usar biomasa", transform));
+                on ? Loc.T("log.nursery.boostOn", biomassSpeedMultiplier.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator))
+                   : Loc.T("log.nursery.boostOff"), transform));
         }
 
         // ---------- Ciclo de vida ----------
@@ -188,7 +189,7 @@ namespace Myrmutation.Colony
             {
                 BiomassBoost = false;
                 biomassOwed = 0f;
-                EventBus.Publish(new LogMessage(LogCategory.Aviso, "Sin biomasa: la Guardería vuelve a su ritmo", transform));
+                EventBus.Publish(new LogMessage(LogCategory.Aviso, Loc.T("log.nursery.noBiomass"), transform));
                 return false;
             }
 
@@ -301,7 +302,7 @@ namespace Myrmutation.Colony
         private string NextName()
         {
             var list = nameList != null ? nameList : AntNameList.Default;
-            return AntNames.Next(list != null ? list.Names : null);
+            return AntNames.Next(list != null ? LocNames.AntNamePool(list.Names) : null);   // E23: nombres en el idioma actual
         }
 
         // Misma regla de obreras que el resto de salas (ColonyProduction.onlyCountWorkingAnts incluida).

@@ -6,6 +6,7 @@ using Myrmutation.Expedition;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Tests
 {
@@ -17,6 +18,10 @@ namespace Myrmutation.Tests
     /// </summary>
     public class ExpeditionTests
     {
+        // E23: los textos que se comprueban están en español; se fuerza el idioma para que no dependa del sistema.
+        [SetUp] public void ForceSpanish() => Loc.SetLanguage(Language.Es, save: false);
+        [TearDown] public void RestoreLanguage() => Loc.Reload();
+
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         private ExpeditionSystem sys;
         private Room room;

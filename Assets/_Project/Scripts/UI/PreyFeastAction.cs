@@ -15,7 +15,7 @@ namespace Myrmutation.UI
     /// </summary>
     public class PreyFeastAction : MonoBehaviour
     {
-        public const string Label = "Comer presa";
+        public const string Label = "action.eatPrey";   // clave de Localization.csv (E23)
 
         private void OnEnable()  => AntPanelAction.Register(Label, CanEat, Eat);
         private void OnDisable() => AntPanelAction.Unregister(Label);

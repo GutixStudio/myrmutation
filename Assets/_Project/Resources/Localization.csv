@@ -1,0 +1,547 @@
+key,es,en
+"# ---- Idiomas (selector de opciones, E25) ----",,
+lang.es,Español,Español
+lang.en,English,English
+# ---- Tutorial (E22) ----,,
+tutorial.dig.open,Pulsa <b>Construir</b> otra vez: hay que conectar la sala nueva con el nido.,Press <b>Build</b> again: we need to connect the new room to the nest.
+tutorial.dig.paint,"Dibuja con el dedo (o el ratón) un túnel desde el nido hasta la entrada de la sala, que está a sus lados. Las obreras picarán lo que marques.","Draw a tunnel with your finger (or the mouse) from the nest to the room's entrance, on either side of it. The workers will dig whatever you mark."
+tutorial.dig.confirm,¡Buen trazo! Pulsa <b>Aceptar</b> y las obreras se pondrán a picar.,Nice stroke! Press <b>Accept</b> and the workers will start digging.
+tutorial.dig.done,"¡Excelente! Ya hay obreras picando. Si algo sale mal, la culpa es del terreno. Nunca mía.","Excellent! The workers are already digging. If anything goes wrong, blame the soil. Never me."
+tutorial.room.open,"¡Saludos, mente de la colonia! Soy la Dra. Coleóptera y voy a estudiar a tus Glotonas. Empecemos por una sala nueva: pulsa <b>Construir</b>.","Greetings, colony mind! I'm Dr. Coleoptera and I'll be studying your Gluttons. Let's start with a new room: press <b>Build</b>."
+tutorial.room.pick,Toca <b>Salas</b> y elige la <b>Cámara del Festín</b>: ahí es donde la ciencia se pone interesante.,Tap <b>Rooms</b> and choose the <b>Feast Chamber</b>: that's where science gets interesting.
+tutorial.room.place,"Colócala en tierra firme, algo apartada del nido y de los túneles (en táctil, confirma con √). Si no cabe, la barra de abajo te dice por qué.","Place it on solid ground, a bit away from the nest and tunnels (on touch, confirm with √). If it doesn't fit, the bar below tells you why."
+tutorial.room.confirm,Pulsa <b>Aceptar</b> para dejarla en los planos.,Press <b>Accept</b> to put it on the blueprints.
+tutorial.room.done,¡Sala en los planos! Pero está aislada: las obreras no llegan. Hace falta un túnel que la conecte con el nido.,Room on the blueprints! But it's isolated: the workers can't reach it. It needs a tunnel connecting it to the nest.
+tutorial.caste.tab,¡Una larva con hambre! Abre la pestaña <b>Guardería</b> (la que avisa con un !).,A hungry larva! Open the <b>Nursery</b> tab (the one flagged with a !).
+tutorial.caste.pick,"Elige su casta: <b>Menor</b>, <b>Media</b> o <b>Mayor</b>. Las grandes aguantan y cargan más, pero cuestan más comida.","Choose its caste: <b>Minor</b>, <b>Medium</b> or <b>Major</b>. Big ones are tougher and carry more, but cost more food."
+tutorial.caste.done,Una obrera más para la causa. (La causa soy yo.),One more worker for the cause. (I am the cause.)
+tutorial.exp.tab,"Para ganar el invierno hace falta comida, y la comida está fuera. Abre la pestaña <b>Expedición</b>.","To win the winter you need food, and the food is outside. Open the <b>Expedition</b> tab."
+tutorial.exp.send,"Elige con - y + cuántas salen y pulsa <b>Enviar expedición</b>. Traen hojas y, con suerte, presas.","Use - and + to choose how many go out and press <b>Send expedition</b>. They bring back leaves and, with luck, prey."
+tutorial.exp.done,¡Allá van! Mándalas pronto y a menudo: en invierno ya no se puede salir.,Off they go! Send them early and often: in winter nobody can go out.
+tutorial.feast.room,Tienes una presa guardada. Toca la <b>Cámara del Festín</b> para probar suerte con sus genes.,You have prey in storage. Tap the <b>Feast Chamber</b> to try your luck with its genes.
+tutorial.feast.menu,"Elige la presa, quién se la come y confirma. Puede salir un gen nuevo… o una tara. ¡Ciencia!","Choose the prey and who eats it, then confirm. You might get a new gene… or a flaw. Science!"
+tutorial.feast.done,¡Glup! Todo queda anotado en mi Mirmecodex. Sin presas también sirve una obrera (<b>Devorar</b> en su panel)… pero no les hace gracia.,"Gulp! It all goes into my Myrmecodex. With no prey, a worker will do (<b>Devour</b> in her panel)… but they don't love it."
+tutorial.winter.look,"Arriba, bajo el día, está la previsión del invierno. Toca <b>Comida</b> para ver cuánto entra y cuánto sale.","Up top, under the day, is the winter forecast. Tap <b>Food</b> to see how much comes in and goes out."
+tutorial.winter.end,Sobrevive al invierno y ganas. Previsión en verde: vas sobrado. En rojo: ¡más expediciones! Yo seguiré anotando.,Survive the winter and you win. Green forecast: you're well covered. Red: more expeditions! I'll keep taking notes.
+tutorial.ui.skipStep,Saltar paso,Skip step
+tutorial.ui.skipAll,Saltar tutorial,Skip tutorial
+tutorial.menu.replay,Repetir tutorial,Replay tutorial
+tutorial.hint.foodLow,Queda poca comida. Manda una expedición: una presa se puede comer en el Festín (+8 comida). Y ojo con criar más bocas.,Food is running low. Send an expedition: prey can be eaten in the Feast Chamber (+8 food). And careful with breeding more mouths.
+tutorial.hint.larva,Una larva espera comida. Abre la pestaña <b>Guardería</b> y elige su casta: sin tu decisión no crece.,A larva is waiting for food. Open the <b>Nursery</b> tab and choose its caste: it won't grow until you decide.
+tutorial.hint.prey,¡Una presa! Llévala a la <b>Cámara del Festín</b> y prueba suerte con sus genes.,Prey! Take it to the <b>Feast Chamber</b> and try your luck with its genes.
+tutorial.hint.autumn,"Llega el otoño: el invierno está a la vuelta de la esquina. Revisa la previsión de comida, arriba.",Autumn is here: winter is just around the corner. Check the food forecast up top.
+tutorial.hint.winter,¡Invierno! Ya no hay expediciones y se come más. Aguanta con lo que tengas hasta el final.,Winter! No more expeditions and everyone eats more. Hold out with what you have until the end.
+tutorial.hint.death,"Una obrera menos. La ciencia exige sacrificios; la colonia, obreras: vigila su hambre y las amenazas.",One worker fewer. Science demands sacrifices; the colony demands workers: watch their hunger and the threats.
+tutorial.hint.mutation,"¡Una mutación! Toca la hormiga para ver su gen. Los genes dan ventajas… y las taras, problemas.",A mutation! Tap the ant to see its gene. Genes bring advantages… and flaws bring problems.
+"# ---- Genes y taras (Data/Genes, clave = id) ----",,
+gene.fragil.name,Frágil,Fragile
+gene.fragil.desc,Un tórax débil que aguanta la mitad de vida. Nadie la quiere en una pelea.,A weak thorax that holds half the health. Nobody wants her in a fight.
+gene.fragil.effect,-50 % de vida máxima,-50% max health
+gene.fragil.origin,Mutación fallida,Failed mutation
+gene.glotona.name,Glotona,Glutton
+gene.glotona.desc,Nunca tiene suficiente: el hambre sube el doble de rápido y come doble ración.,Never gets enough: hunger rises twice as fast and she eats a double ration.
+gene.glotona.effect,"+100 % hambre, come doble ración","+100% hunger, eats a double ration"
+gene.glotona.origin,Mutación fallida,Failed mutation
+gene.patas_cortas.name,Patas cortas,Short legs
+gene.patas_cortas.desc,Patas demasiado cortas: da pasos pequeños y camina a saltitos.,Legs far too short: she takes tiny steps and hops along.
+gene.patas_cortas.effect,"−40 % velocidad, camina a saltitos","−40% speed, hops along"
+gene.patas_cortas.origin,Mutación fallida,Failed mutation
+gene.abdomen_despensa.name,Abdomen-despensa,Pantry abdomen
+gene.abdomen_despensa.desc,"Un abdomen enorme, ámbar y translúcido, almacena comida: casi no pasa hambre, pero apenas puede moverse.","A huge, translucent amber abdomen stores food: she's barely ever hungry, but can hardly move."
+gene.abdomen_despensa.effect,"−50 % hambre, −30 % velocidad","−50% hunger, −30% speed"
+gene.abdomen_despensa.origin,Presa: hormiga mielera (Myrmecocystus),Prey: honeypot ant (Myrmecocystus)
+gene.aguijon_venenoso.name,Aguijón venenoso,Venom stinger
+gene.aguijon_venenoso.desc,"Un aguijón de hormiga de fuego: tras cada forcejeo, el rival pierde 1 de vida por segundo durante 5 s, aunque ella huya.","A fire ant's stinger: after each scuffle, the rival loses 1 health per second for 5 s, even if she flees."
+gene.aguijon_venenoso.effect,Veneno: 1 de vida por segundo durante 5 s,Venom: 1 health per second for 5 s
+gene.aguijon_venenoso.origin,Presa: hormiga de fuego (Solenopsis),Prey: fire ant (Solenopsis)
+gene.antenas_radar.name,Antenas-radar,Radar antennae
+gene.antenas_radar.desc,Antenas que notan las vibraciones de las arañas: el aviso de invasión llega 10 s antes y ella acude a defender aunque no sea Mayor.,Antennae that sense spiders' vibrations: the invasion warning arrives 10 s early and she rushes to defend even if she isn't a Major.
+gene.antenas_radar.effect,Aviso de invasión 10 s antes; acude a defender,Invasion warning 10 s early; rushes to defend
+gene.antenas_radar.origin,Presa: hormiga cazadora (Ectatomma),Prey: hunting ant (Ectatomma)
+gene.coraza.name,Coraza,Armour
+gene.coraza.desc,"Un tórax acorazado como el de una hormiga tortuga: recibe la mitad de daño, pero pesa y va más lenta.","An armoured thorax like a turtle ant's: she takes half damage, but it's heavy and slows her down."
+gene.coraza.effect,"×0,5 de daño recibido, -20 % velocidad","×0.5 damage taken, -20% speed"
+gene.coraza.origin,Presa: hormiga tortuga (Cephalotes),Prey: turtle ant (Cephalotes)
+gene.glandula_acida.name,Glándula ácida,Acid gland
+gene.glandula_acida.desc,Una glándula de ácido fórmico: el primer golpe de cada combate hace el triple de daño.,A formic acid gland: the first hit of each fight deals triple damage.
+gene.glandula_acida.effect,Primer golpe de cada combate ×3,First hit of each fight ×3
+gene.glandula_acida.origin,Presa: hormiga roja (Formica),Prey: red wood ant (Formica)
+gene.higienista.name,Higienista,Hygienist
+gene.higienista.desc,"Antenas que detectan esporas y una higiene obsesiva, como la hormiga cortadora que se limpia con antibióticos: un 70 % menos de probabilidad de contagiarse del parásito Ophiocordyceps.","Spore-sensing antennae and obsessive hygiene, like the leafcutter ant that cleans itself with antibiotics: 70% less chance of catching the Ophiocordyceps parasite."
+gene.higienista.effect,−70 % de probabilidad de contagio,−70% chance of infection
+gene.higienista.origin,Presa: hormiga cortadora higienista (Acromyrmex),Prey: hygienist leafcutter ant (Acromyrmex)
+gene.incansable.name,Incansable,Tireless
+gene.incansable.desc,Un tórax robusto que casi no se cansa: solo descansa cuando está al límite.,A sturdy thorax that hardly tires: she only rests when she's at her limit.
+gene.incansable.effect,"−50 % cansancio, solo descansa al límite","−50% tiredness, only rests at her limit"
+gene.incansable.origin,Presa: escarabajo,Prey: beetle
+gene.mandibula_cortadora.name,Mandíbula cortadora,Cutter mandibles
+gene.mandibula_cortadora.desc,Mandíbulas de podadora: un 30 % más de fuerza y carga una unidad extra.,Pruning-shear mandibles: 30% more strength and she carries one extra unit.
+gene.mandibula_cortadora.effect,"+30 % fuerza, carga 1 más","+30% strength, carries 1 more"
+gene.mandibula_cortadora.origin,Presa: hormiga cortadora de hojas (Atta),Prey: leafcutter ant (Atta)
+gene.patas_corredora.name,Patas de corredora,Runner legs
+gene.patas_corredora.desc,"Patas largas y nerviosas: corre un 50 % más rápido, pero se cansa un 25 % antes.","Long, twitchy legs: she runs 50% faster, but tires 25% sooner."
+gene.patas_corredora.effect,"+50 % velocidad, se cansa antes","+50% speed, tires sooner"
+gene.patas_corredora.origin,Presa: hormiga del desierto (Cataglyphis),Prey: desert ant (Cataglyphis)
+"# ---- Salas (Data/Rooms, clave = RoomType) ----",,
+room.feast.name,Cámara del Festín,Feast Chamber
+room.feast.desc,Aquí las Glotonas devoran para mutar. Puede salir un gen nuevo… o una tara.,Here the Gluttons devour to mutate. A new gene might come out… or a flaw.
+room.fungusgarden.name,Sala de Hongos,Fungus Garden
+room.fungusgarden.desc,"Las obreras convierten hojas en hongo, y el hongo en comida. Cuantas más trabajen, más se produce.","Workers turn leaves into fungus, and fungus into food. The more of them work, the more it produces."
+room.nursery.name,Guardería,Nursery
+room.nursery.desc,"Aquí los huevos se convierten en larvas y pupas. Según cómo las alimentes, nacerán Menores, Medias o Mayores.","Here eggs turn into larvae and pupae. Depending on how you feed them, Minor, Medium or Major ants will hatch."
+room.royal.name,Sala Real,Royal Chamber
+room.royal.desc,El corazón de la colonia. La reina pone huevos y devora a las mutantes para heredar sus genes.,The heart of the colony. The queen lays eggs and devours mutants to inherit their genes.
+room.storage.name,Despensa,Pantry
+room.storage.desc,Reserva de comida de la colonia. Las Glotonas vienen aquí cuando el hambre aprieta.,The colony's food reserve. Gluttons come here when hunger strikes.
+# ---- Castas (CasteType) ----,,
+caste.minor.name,Menor,Minor
+caste.media.name,Media,Medium
+caste.major.name,Mayor,Major
+caste.queen.name,Reina,Queen
+# ---- Presas (clave = nombre en español en minúsculas; el displayName no se traduce en el asset) ----,,
+prey.hormiga del desierto.name,Hormiga del desierto,Desert ant
+prey.hormiga cortadora.name,Hormiga cortadora,Leafcutter ant
+prey.hormiga higienista (acromyrmex).name,Hormiga higienista (Acromyrmex),Hygienist ant (Acromyrmex)
+prey.araña.name,Araña,Spider
+prey.presa.name,Presa,Prey
+# ---- UI · Lista de hormigas (AntListUI) ----,,
+ui.antlist.tab,"Hormigas
+{0}","Ants
+{0}"
+ui.antlist.title,Hormigas · {0},Ants · {0}
+ui.antlist.ants,Hormigas,Ants
+ui.antlist.away,En expedición,On expedition
+ui.antlist.leaving,Saliendo de expedición,Leaving on expedition
+ui.antlist.returning,Volviendo de expedición,Returning from expedition
+ui.antlist.max,Como mucho {0} hormigas por expedición,At most {0} ants per expedition
+ui.antlist.cantGo,{0} no puede ir ahora,{0} can't go right now
+ui.antlist.picked,Elegidas: {0} de {1},Picked: {0} of {1}
+ui.antlist.noExpedition,No hay expediciones en esta escena,There are no expeditions in this scene
+ui.antlist.markUpTo,Marca hasta {0} hormigas,Mark up to {0} ants
+ui.antlist.sendFailed,No se ha podido enviar,Couldn't send it
+ui.antlist.sent,¡Expedición enviada!,Expedition sent!
+ui.antlist.expedition,Expedición,Expedition
+ui.antlist.casteLabel,Casta:,Caste:
+ui.antlist.all,Todas,All
+ui.antlist.sortLabel,Orden:,Sort:
+ui.antlist.sortCaste,Casta,Caste
+ui.antlist.sortName,Nombre,Name
+ui.antlist.sortHunger,Hambre,Hunger
+ui.antlist.send,Enviar a expedición,Send on expedition
+"# ---- Comunes (estaciones, recursos, días) ----",,
+common.day,día,day
+common.days,días,days
+season.spring,Primavera,Spring
+season.summer,Verano,Summer
+season.autumn,Otoño,Autumn
+season.winter,Invierno,Winter
+resource.food,Comida,Food
+resource.leaves,Hojas,Leaves
+resource.fungus,Hongo,Fungus
+resource.biomass,Biomasa,Biomass
+# ---- UI · HUD ----,,
+ui.hud.day,Día {0} · {1},Day {0} · {1}
+ui.hud.resource,{0} {1},{0} {1}
+ui.hud.noConsumption,sin consumo,no consumption
+ui.hud.foodFor,comida para {0},food for {0}
+ui.hud.winterLeft,Invierno: {0} {1} más · {2},Winter: {0} {1} left · {2}
+ui.hud.winterIn,Invierno en {0} {1} · {2},Winter in {0} {1} · {2}
+ui.hud.workers.one,Obreras {0} ({1} libre),Workers {0} ({1} free)
+ui.hud.workers.many,Obreras {0} ({1} libres),Workers {0} ({1} free)
+ui.hud.noData,Sin datos de la colonia,No colony data
+ui.hud.popTitle,"<b>Población</b>
+Menores: {0}
+Medias: {1}
+Mayores: {2}","<b>Population</b>
+Minor: {0}
+Medium: {1}
+Major: {2}"
+ui.hud.popNoCaste,Sin casta: {0},No caste: {0}
+ui.hud.popWork,"Trabajando: {0}
+Libres: {1}","Working: {0}
+Free: {1}"
+ui.hud.popExpedition,De expedición: {0},On expedition: {0}
+ui.hud.popQueen,Reina: {0},Queen: {0}
+ui.hud.rateDetail,"<b>{0}</b> (último minuto)
+Producido: {1}
+Consumido: {2}
+Neto: {3}","<b>{0}</b> (last minute)
+Produced: {1}
+Consumed: {2}
+Net: {3}"
+caste.none.name,Sin casta,No caste
+# ---- UI · Panel de sala (RoomPanelUI) ----,,
+ui.room.freeWorkers,Obreras libres: {0},Free workers: {0}
+ui.room.workers,Obreras {0}/{1},Workers {0}/{1}
+ui.room.noAccess,Sin acceso,No access
+ui.room.full,Llena,Full
+ui.room.noneFree,Sin libres,None free
+ui.room.add,+ Añadir,+ Add
+ui.room.fungusRate,+{0} hongo/min,+{0} fungus/min
+ui.room.foodRate,+{0} comida/min,+{0} food/min
+ui.room.joins,{0} ({1}) se une a la sala,{0} ({1}) joins the room
+ui.room.noFreeWorkers,No hay obreras libres,No free workers
+ui.room.noWorkers,Sin obreras,No workers
+# ---- UI · Panel de hormiga (AntPanelUI) ----,,
+ui.ant.caste,Casta {0},{0} caste
+ui.ant.room,Sala: {0},Room: {0}
+ui.ant.roomNone,ninguna,none
+ui.ant.resting,Descansando,Resting
+ui.ant.ruling,Gobernando la colonia,Ruling the colony
+ui.ant.busy,Ocupada,Busy
+ui.ant.herRoom,su sala,her room
+ui.ant.eating,Comiendo,Eating
+ui.ant.goingToEat,Yendo a comer,Going to eat
+ui.ant.exhausted,Agotada: descansando,Exhausted: resting
+ui.ant.woundedRecovering,Herida: recuperándose,Wounded: recovering
+ui.ant.woundedGoing,Herida: yendo a descansar,Wounded: going to rest
+ui.ant.goingToRest,Yendo a descansar,Going to rest
+ui.ant.digging,Excavando,Digging
+ui.ant.goingToDig,Yendo a excavar,Going to dig
+ui.ant.lookingToDig,Buscando dónde excavar,Looking for somewhere to dig
+ui.ant.idleWalking,Sin trabajo: paseando,No work: wandering
+ui.ant.idleWaiting,Sin trabajo: esperando,No work: waiting
+ui.ant.fighting,Combatiendo,Fighting
+ui.ant.goingToDefend,Acudiendo a defender el nido,Rushing to defend the nest
+ui.ant.hidden,Escondida,Hiding
+ui.ant.fleeing,Huyendo,Fleeing
+ui.ant.noRoom,Sin sala asignada,No room assigned
+ui.ant.workingIn,Trabajando en {0},Working in {0}
+ui.ant.building,Construyendo {0},Building {0}
+ui.ant.goingTo,Yendo a {0},Going to {0}
+ui.ant.waiting,Esperando,Waiting
+ui.ant.geneInfo,{0}: {1},{0}: {1}
+ui.ant.none,Ninguna,None
+ui.ant.underConstruction, (en obras), (under construction)
+ui.ant.fullSuffix, · llena, · full
+# ---- Expedición (ExpeditionSystem) ----,,
+action.expedition.join,Apuntar a expedición,Join expedition
+action.expedition.leave,Quitar de expedición,Leave expedition
+exp.estimate.noAnts,Sin hormigas,No ants
+exp.estimate.leaves,~{0} hojas,~{0} leaves
+exp.estimate.leavesRange,~{0}–{1} hojas,~{0}–{1} leaves
+exp.estimate.prey,{0}{1}% presa,{0}{1}% prey
+exp.estimate.secondPrey, · 2.ª presa {0}{1}%, · 2nd prey {0}{1}%
+exp.reason.gameOver,La partida ha terminado,The game is over
+exp.reason.winter,No hay expediciones en invierno,No expeditions in winter
+exp.reason.away,Ya hay una expedición fuera,There's already an expedition out
+exp.reason.pickOne,Elige al menos 1 hormiga,Pick at least 1 ant
+exp.reason.notEnough,No hay suficientes obreras,Not enough workers
+exp.reason.volunteersCant,Las apuntadas no pueden ir (¿con hambre?),The volunteers can't go (hungry?)
+exp.reason.noFree,No hay obreras libres: apunta alguna desde su panel,No free workers: sign one up from her panel
+exp.reason.onlyOneFree,Solo hay 1 obrera libre,There's only 1 free worker
+exp.reason.onlyFree,Solo hay {0} obreras libres,There are only {0} free workers
+exp.volunteers.one,Sale la apuntada,The volunteer goes out
+exp.volunteers.many,Salen las {0} apuntadas,The {0} volunteers go out
+# ---- Expedición · panel (ExpeditionUI) ----,,
+exp.ui.missing,Falta ExpeditionSystem,ExpeditionSystem missing
+exp.ui.send,Enviar expedición,Send expedition
+exp.ui.away,Fuera ({0}): vuelve en {1} s,Out ({0}): back in {1} s
+exp.ui.info,Libres: {0} · Apuntadas: {1} · Con hambre: {2},Free: {0} · Volunteers: {1} · Hungry: {2}
+exp.ui.preys,Presas: {0},Prey: {0}
+exp.ui.group.volunteer.one,Sale {0} (apuntada),{0} goes out (volunteer)
+exp.ui.group.volunteer.many,Salen {0} (apuntadas),{0} go out (volunteers)
+exp.ui.group.free.one,Sale {0} (libre),{0} goes out (free)
+exp.ui.group.free.many,Salen {0} (libres),{0} go out (free)
+exp.ui.leaf.one,1 hoja,1 leaf
+exp.ui.leaf.many,{0} hojas,{0} leaves
+exp.ui.result.none,La expedición vuelve con {0},The expedition returns with {0}
+exp.ui.result.one,¡La expedición vuelve con {0} y una presa: {1}!,The expedition returns with {0} and a prey: {1}!
+exp.ui.result.many,¡La expedición vuelve con {0} y {1} presas!,The expedition returns with {0} and {1} prey!
+common.close,Cerrar,Close
+common.back,Atrás,Back
+common.accept,Aceptar,Accept
+common.cancel,Cancelar,Cancel
+# ---- Festín · menú (FeastMenuUI) ----,,
+feast.step1,1/3 · Elige una presa,1/3 · Choose a prey
+feast.noPrey,No hay presas guardadas,No prey in storage
+feast.eatButton,Comer (+{0} comida),Eat (+{0} food)
+feast.preyGone,Esa presa ya no está disponible,That prey isn't available any more
+feast.cantEat,No se puede comer ahora,Can't eat right now
+feast.workersEat,Las obreras se comen una presa ({0}): +{1} comida,The workers eat a prey ({0}): +{1} food
+feast.step2,2/3 · ¿Quién la devora?,2/3 · Who devours it?
+feast.noAnts,No hay hormigas disponibles,No ants available
+feast.step3,3/3 · Confirmar,3/3 · Confirm
+feast.summary,"{0} ({1})
+devorada por {2}","{0} ({1})
+devoured by {2}"
+feast.cantDevour,No se puede devorar ahora,Can't devour right now
+feast.cantFeast,No se puede celebrar el Festín ahora,The Feast can't be held right now
+feast.gene,Gen: {0},Gene: {0}
+feast.noGene,Sin gen,No gene
+feast.discovered,¡Descubierto! {0} → {1},Discovered! {0} → {1}
+feast.hasNoGene,no tiene gen,has no gene
+feast.preyNoGene,Esa presa no tiene gen,That prey has no gene
+feast.gained,{0} ha ganado {1},{0} gained {1}
+feast.notPassed,{0} (esta vez no se transmitió),{0} (it wasn't passed on this time)
+feast.turnedOut,{0} ha salido {1},{0} turned out {1}
+# ---- Log · Festín (FeastSystem) ----,,
+action.devour,Devorar,Devour
+log.theQueen,La reina,The queen
+log.feast.gene.ant,{0} ha devorado a {1} → {2}{3},{0} devoured {1} → {2}{3}
+log.feast.gene.prey,{0} ha devorado una presa → {2}{3},{0} devoured a prey → {2}{3}
+log.feast.flaw,{0} ha salido {1}{2},{0} turned out {1}{2}
+log.feast.nothing.ant,{0} ha devorado a {1}… y no ha pasado nada,{0} devoured {1}… and nothing happened
+log.feast.nothing.prey,{0} ha devorado una presa… y no ha pasado nada,{0} devoured a prey… and nothing happened
+# ---- Log · sucesos (EventLog) ----,,
+log.queenLower,reina,queen
+log.born.caste,Ha nacido {0} ({1}),{0} was born ({1})
+log.born,Ha nacido {0},{0} was born
+log.queenDied,¡La reina ha muerto!,The queen has died!
+log.death.starvation,{0} ha muerto de hambre,{0} starved to death
+log.death.eaten,{0} ha sido devorada,{0} was devoured
+log.death.combat,{0} ha muerto defendiendo el nido,{0} died defending the nest
+log.death.infection,{0} ha muerto por una infección,{0} died of an infection
+log.death.other,{0} ha muerto,{0} died
+log.aRoom,Una sala,A room
+log.roomDone,{0} terminada,{0} finished
+log.season.spring,Llega la primavera,Spring arrives
+log.season.summer,Llega el verano,Summer arrives
+log.season.autumn,Llega el otoño,Autumn arrives
+log.season.winter,Llega el invierno: más consumo y sin expediciones,Winter arrives: more consumption and no expeditions
+log.exp.out.one,Sale 1 obrera de expedición,1 worker goes out on expedition
+log.exp.out.many,Salen {0} obreras de expedición,{0} workers go out on expedition
+log.exp.back.one,1 obrera vuelve,1 worker returns
+log.exp.back.many,{0} obreras vuelven,{0} workers return
+log.exp.prey.one,una presa ({0}),a prey ({0})
+log.exp.prey.many,{0} presas ({1}),{0} prey ({1})
+log.and,{0} y {1},{0} and {1}
+log.exp.with,{0} con {1},{0} with {1}
+log.exp.empty,{0} con las manos vacías,{0} empty-handed
+log.theFlaw,la tara {0},the flaw {0}
+log.mutated,{0} ha mutado: {1},{0} mutated: {1}
+log.inherit,La reina transmite {0} a la casta {1},The queen passes {0} on to the {1} caste
+log.casteLower.minor,menor,Minor
+log.casteLower.media,media,Medium
+log.casteLower.major,mayor,Major
+# ---- Log · categorías (EventLogUI) ----,,
+log.cat.all,Todo,All
+log.dayPrefix,Día {0} · ,Day {0} · 
+log.cat.info,Info,Info
+log.cat.nacimiento,Nacimiento,Birth
+log.cat.muerte,Muerte,Death
+log.cat.construccion,Construcción,Building
+log.cat.mutacion,Mutación,Mutation
+log.cat.expedicion,Expedición,Expedition
+log.cat.aviso,Aviso,Warning
+log.cat.estacion,Estación,Season
+# ---- Log · invasión de arañas (InvaderEvent) ----,,
+log.inv.warning,¡Arañas en la superficie! Entran en el nido en {0} s,Spiders on the surface! They enter the nest in {0} s
+log.inv.enter.one,Entra 1 araña por la entrada: van a por la Despensa,1 spider comes in through the entrance: heading for the Pantry
+log.inv.enter.many,Entran {0} arañas por la entrada: van a por la Despensa,{0} spiders come in through the entrance: heading for the Pantry
+log.inv.repelled,Invasión rechazada: {0},Invasion repelled: {0}
+log.inv.leftWith,Las arañas se han ido con {0} de comida,The spiders left with {0} food
+log.inv.end,Fin de la invasión,The invasion is over
+log.inv.endMixed,Fin de la invasión: {0} y {1} con {2} de comida,The invasion is over: {0} and {1} with {2} food
+log.inv.fled.one,1 huida,1 fled
+log.inv.fled.many,{0} huidas,{0} fled
+log.inv.stealing,Una araña está robando comida de la Despensa,A spider is stealing food from the Pantry
+log.inv.spiderLeavesWith,Una araña se va con {0} de comida,A spider leaves with {0} food
+log.inv.spiderLeavesEmpty,Una araña se va sin nada,A spider leaves with nothing
+log.inv.killedBy,{0} ha matado a una araña,{0} killed a spider
+log.inv.spiderDied,Ha muerto una araña,A spider died
+log.inv.corpse,Las obreras llevan el cadáver de la araña al Festín: nueva presa,The workers carry the spider's corpse to the Feast: new prey
+log.inv.dead.one,1 araña muerta,1 spider dead
+log.inv.dead.many,{0} arañas muertas,{0} spiders dead
+# ---- Infección (D14) ----,,
+action.expel,Expulsar,Expel
+action.toFeast,Al Festín,To the Feast
+log.infection.leaves,{0} abandona el nido por la infección,{0} leaves the nest because of the infection
+log.infection.caught,{0} se ha contagiado del parásito (Ophiocordyceps) en {1},{0} caught the parasite (Ophiocordyceps) in {1}
+log.infection.expelled,{0} ha sido expulsada del nido,{0} was expelled from the nest
+log.infection.theRoom,la sala {0},the {0}
+log.infection.returns,{0} vuelve de la expedición infectada por un parásito (Ophiocordyceps): expúlsala o llévala al Festín antes de que contagie a su sala,{0} is back from the expedition infected by a parasite (Ophiocordyceps): expel her or take her to the Feast before she infects her room
+log.infection.feastCancelled,Festín cancelado,Feast cancelled
+log.infection.pickEater,Toca la hormiga que se va a comer a {0} (la reina no puede). Tocar en vacío cancela.,Tap the ant that will eat {0} (not the queen). Tap empty space to cancel.
+log.infection.queenWont,La reina no se come a una hormiga infectada,The queen won't eat an infected ant
+log.infection.cantEat,{0} no puede comérsela,{0} can't eat her
+# ---- Salas · estado (ColonyProduction) ----,,
+room.status.noWorkersStorage,Sin obreras (25 %),No workers (25%)
+room.status.noWorkers,Sin obreras,No workers
+room.status.noFungus,Sin hongo,No fungus
+room.status.noLeaves,Sin hojas,No leaves
+room.status.producing,Produciendo,Producing
+room.status.ok,Sin problemas,All good
+# ---- Log · avisos de la colonia (ColonyLog) ----,,
+log.colony.larvaWaiting,Larva esperando casta,Larva waiting for a caste
+log.colony.lowFood,Comida baja: {0} para un consumo de {1} al día,Low food: {0} for a consumption of {1} a day
+log.colony.plentyFood,comida de sobra,plenty of food
+log.colony.foodOneDay,comida para 1 día,food for 1 day
+log.colony.foodDays,comida para {0} días,food for {0} days
+log.colony.winterIn,El invierno llega en {0} {1}: {2},Winter arrives in {0} {1}: {2}
+# ---- Fin de partida (GameOverUI) ----,,
+gameover.won,¡La colonia ha sobrevivido!,The colony has survived!
+gameover.quit,Has abandonado la colonia,You abandoned the colony
+gameover.lost,La reina ha caído,The queen has fallen
+gameover.summary,"Días: {0}
+Estación: {1}
+Glotonas vivas: {2}
+Biomasa genética: {3}","Days: {0}
+Season: {1}
+Gluttons alive: {2}
+Genetic biomass: {3}"
+# ---- Guardería (NurseryUI) ----,,
+nursery.none,Sin Guardería,No Nursery
+nursery.count,Guardería {0}/{1}  ·  ,Nursery {0}/{1}  ·  
+nursery.brood,Huevos {0} · Larvas {1} · Pupas {2},Eggs {0} · Larvae {1} · Pupae {2}
+nursery.waiting.one,¡1 larva espera comida! Elige casta:,1 larva is waiting for food! Choose a caste:
+nursery.waiting.many,¡{0} larvas esperan comida! Elige casta:,{0} larvae are waiting for food! Choose a caste:
+build.progress,{0} · {1} %,{0} · {1}%
+build.noFreeWorkers,Sin obreras libres,No free workers
+# ---- Log · herencia de la reina (QueenGenome) ----,,
+log.queen.inheritsGene,La reina hereda {0}: todas las nuevas {1} nacerán con este gen,The queen inherits {0}: all new {1} will be born with this gene
+log.queen.inheritsFlaw,La reina hereda {0}: todas las nuevas {1} nacerán con esta tara,The queen inherits {0}: all new {1} will be born with this flaw
+caste.minor.plural,Menores,Minor ants
+caste.media.plural,Medias,Medium ants
+caste.major.plural,Mayores,Major ants
+"# ---- Genes · textos sueltos (MutationVisual, Mirmecodex) ----",,
+gene.flawSuffix, (tara), (flaw)
+stat.strength,fuerza,strength
+stat.speed,velocidad,speed
+stat.hunger,hambre,hunger
+stat.tiredness,cansancio,tiredness
+stat.carry,carga,carry
+stat.work,trabajo,work
+codex.counter,Descubiertos: {0}/{1},Discovered: {0}/{1}
+codex.undiscovered,Aún sin descubrir,Not discovered yet
+"# ---- Construcción (DigPlanner, BuildModeUI) ----",,
+build.plan.outOfTerrain,Fuera del terreno,Out of bounds
+build.plan.touchesRoom,Muy cerca de otra sala,Too close to another room
+build.plan.accessBlocked,La entrada está ocupada,The entrance is blocked
+build.plan.tooCloseToTunnel,Muy cerca de un túnel,Too close to a tunnel
+build.card,{0} de trabajo · {1} obreras,{0} work · {1} workers
+build.status,Planos: {0} bloques · Obreras libres: {1},Blueprints: {0} blocks · Free workers: {1}
+"# ---- Varios (avisos de hormiga, móvil, acciones) ----",,
+log.ant.flees,{0} huye,{0} flees
+log.ant.wounded,{0} está herida,{0} is wounded
+ui.rotatePhone,Gira el móvil,Rotate your phone
+action.eatPrey,Comer presa,Eat prey
+# ---- Textos fijos de prefabs y escenas (los engancha StaticTexts al cargar la escena) ----,,
+ui.static.noGenes,Sin Genes,No genes
+ui.static.hunger,Hambre,Hunger
+ui.static.energy,Energía,Energy
+ui.static.assignRoom,Asignar a sala,Assign to room
+ui.static.pickRoom,Elige sala (o tócala en el mapa),Choose a room (or tap it on the map)
+ui.static.expeditionTitle,EXPEDICIÓN,EXPEDITION
+ui.static.feastTitle,FESTÍN,FEAST
+ui.static.codex,Mirmecodex,Myrmecodex
+ui.static.codexTitle,MIRMECODEX,MYRMECODEX
+ui.static.deleteProgress,Borrar progreso,Delete progress
+ui.static.delete,Borrar,Delete
+ui.static.deleteConfirm,"¿Borrar todo lo descubierto?
+No se puede deshacer.","Delete everything discovered?
+This can't be undone."
+ui.static.logTitle,Registro de la colonia,Colony log
+ui.static.logEmpty,Aún no ha pasado nada,Nothing has happened yet
+ui.static.log,Registro,Log
+ui.static.back,Volver,Back
+ui.static.credits,Créditos,Credits
+ui.static.creditsBody,"GUTIX STUDIO
+
+Ayoze González · Naroa Jiménez · Iñigo García · Alonso Cancela · Ignacio Perea · Nicolás Roson
+
+Diseño: Ayoze González, Íñigo García
+Programación: Ayoze González, Naroa Jiménez, Alonso Cancela, Ignacio Perea, Nicolás Roson, Íñigo García
+Arte: Naroa Jiménez
+
+Contacto: gutixstudio@gmail.com
+
+Motor: Unity 6 · Fuente: Liberation Sans (TextMesh Pro)
+Juegos para Web y Redes Sociales · URJC 2025-26","GUTIX STUDIO
+
+Ayoze González · Naroa Jiménez · Iñigo García · Alonso Cancela · Ignacio Perea · Nicolás Roson
+
+Design: Ayoze González, Íñigo García
+Programming: Ayoze González, Naroa Jiménez, Alonso Cancela, Ignacio Perea, Nicolás Roson, Íñigo García
+Art: Naroa Jiménez
+
+Contact: gutixstudio@gmail.com
+
+Engine: Unity 6 · Font: Liberation Sans (TextMesh Pro)
+Juegos para Web y Redes Sociales (Web and Social Games) · URJC 2025-26"
+ui.static.quit,Salir,Quit
+ui.static.build,Construir,Build
+ui.static.tunnel,Túnel,Tunnel
+ui.static.confirm,√ Aceptar,√ Accept
+ui.static.cancel,× Cancelar,× Cancel
+ui.static.rooms,Salas,Rooms
+ui.static.nursery,Guardería,Nursery
+ui.static.playAgain,Jugar de nuevo,Play again
+ui.static.mainMenu,Menú Principal,Main Menu
+ui.static.contact,Contactar,Contact
+ui.static.tagline,"Cuanto más comen, más evolucionan","The more they eat, the more they evolve"
+ui.static.newGame,Nueva Partida,New Game
+# ---- Biomasa en la Guardería (D11) ----,,
+ui.hud.biomassUse,"Sale del Festín.
+Acelera la Guardería","Comes from the Feast.
+Speeds up the Nursery"
+ui.hud.biomassUse.on,"Sale del Festín.
+Acelera la Guardería: {0}","Comes from the Feast.
+Speeds up the Nursery: {0}"
+ui.hud.biomassBoostOn,cría ×{0} activada,breeding ×{0} on
+ui.hud.biomassUse.off,"Sale del Festín.
+Acelera la Guardería (×{0}):
+tócala para activarlo","Comes from the Feast.
+Speeds up the Nursery (×{0}):
+tap the Nursery to turn it on"
+nursery.boosting,Cría ×{0} con biomasa (−{1}/min),Breeding ×{0} with biomass (−{1}/min)
+log.nursery.boostOn,La Guardería acelera la cría con biomasa (×{0}),The Nursery speeds up breeding with biomass (×{0})
+log.nursery.boostOff,La Guardería deja de usar biomasa,The Nursery stops using biomass
+log.nursery.noBiomass,Sin biomasa: la Guardería vuelve a su ritmo,Out of biomass: the Nursery goes back to its normal pace
+ui.room.biomass.breeding,Cría ×{0},Breeding ×{0}
+ui.room.biomass.idle,Cría ×{0} · sin gastar,Breeding ×{0} · not spending
+ui.room.biomass.off,Biomasa {0} · cría ×{1},Biomass {0} · breeding ×{1}
+ui.room.biomass.stop,Parar,Stop
+ui.room.biomass.start,Acelerar,Speed up
+ui.room.biomass.none,Sin biomasa,No biomass
+# ---- Nombres de hormiga (AntNames.asset + las de la escena; clave = nombre en español en minúsculas) ----,,
+antname.mordisco,Mordisco,Nibble
+antname.migaja,Migaja,Crumb
+antname.tragona,Tragona,Gulper
+antname.bocado,Bocado,Morsel
+antname.hebra,Hebra,Thread
+antname.pizca,Pizca,Pinch
+antname.grano,Grano,Grain
+antname.zampa,Zampa,Gobble
+antname.chispa,Chispa,Spark
+antname.brizna,Brizna,Wisp
+antname.ramita,Ramita,Twig
+antname.moteada,Moteada,Dotty
+antname.pelusa,Pelusa,Fluff
+antname.rebaño,Rebaño,Flock
+antname.lenteja,Lenteja,Lentil
+antname.almendra,Almendra,Almond
+antname.semilla,Semilla,Seed
+antname.polen,Polen,Pollen
+antname.savia,Savia,Sap
+antname.musgo,Musgo,Moss
+antname.rocío,Rocío,Dew
+antname.corteza,Corteza,Bark
+antname.ámbar,Ámbar,Amber
+antname.avellana,Avellana,Hazel
+antname.garbanzo,Garbanzo,Chickpea
+antname.miga,Miga,Bit
+antname.pipa,Pipa,Pip
+antname.canela,Canela,Cinnamon
+antname.nuez,Nuez,Walnut
+antname.bellota,Bellota,Acorn
+antname.trigo,Trigo,Wheat
+antname.avena,Avena,Oat
+antname.mijo,Mijo,Millet
+antname.sésamo,Sésamo,Sesame
+antname.piñón,Piñón,Pinenut
+antname.raíz,Raíz,Root
+antname.arenilla,Arenilla,Grit
+antname.terrón,Terrón,Clod
+antname.hojita,Hojita,Leaflet
+antname.pétalo,Pétalo,Petal
+antname.gota,Gota,Drop
+antname.mota,Mota,Speck
+antname.pinocha,Pinocha,Needle
+antname.viruta,Viruta,Sliver
+antname.comilona,Comilona,Muncher
+antname.golosa,Golosa,Sweetie
+antname.guinda,Guinda,Cherry
+antname.mostaza,Mostaza,Mustard
+antname.reina,Reina,Queen
+antname.glotona,Glotona,Glutton

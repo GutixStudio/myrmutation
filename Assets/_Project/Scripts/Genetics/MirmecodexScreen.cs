@@ -3,6 +3,7 @@ using Myrmutation.Core.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Genetics
 {
@@ -119,7 +120,7 @@ namespace Myrmutation.Genetics
                 AddCard(gene, discovered);
             }
 
-            if (counterText != null) counterText.text = $"Descubiertos: {known}/{ordered.Count}";
+            if (counterText != null) counterText.text = Loc.T("codex.counter", known, ordered.Count);
         }
 
         private void AddCard(GeneData gene, bool discovered)
@@ -142,19 +143,19 @@ namespace Myrmutation.Genetics
                 if (!discovered) nameText.text = "???";
                 else
                 {
-                    string title = string.IsNullOrEmpty(gene.displayName) ? gene.name : gene.displayName;
-                    nameText.text = gene.isFlaw ? $"<color=#{FlawHex}>{title} (tara)</color>" : title;
+                    string title = gene.LocName();
+                    nameText.text = gene.isFlaw ? $"<color=#{FlawHex}>{title}{Loc.T("gene.flawSuffix")}</color>" : title;
                 }
             }
 
             var detailTf = card.transform.Find("Texts/Detail");
             if (detailTf != null && detailTf.TryGetComponent<TMP_Text>(out var detail))
             {
-                if (!discovered) detail.text = "Aún sin descubrir";
+                if (!discovered) detail.text = Loc.T("codex.undiscovered");
                 else
                 {
-                    string effect = string.IsNullOrEmpty(gene.shortEffect) ? "" : gene.shortEffect;
-                    string origin = string.IsNullOrEmpty(gene.origin) ? "" : $"\n<size=80%>{gene.origin}</size>";
+                    string effect = gene.LocEffect();
+                    string origin = string.IsNullOrEmpty(gene.LocOrigin()) ? "" : $"\n<size=80%>{gene.LocOrigin()}</size>";
                     detail.text = effect + origin;
                 }
             }

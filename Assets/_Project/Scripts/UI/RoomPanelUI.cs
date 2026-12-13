@@ -87,6 +87,10 @@ namespace Myrmutation.UI
         private Image iconImage;
         private TMP_Text titleText, descText, statusText, countText, emptyText, addLabel;
         private Button addButton;
+        // D11 · Biomasa (solo en la Guardería): "Cría ×2 · −12 biomasa/min" + botón Activar/Desactivar
+        private RectTransform biomassRow;
+        private TMP_Text biomassText, biomassLabel;
+        private Button biomassButton;
 
         /// <summary>El panel está abierto.</summary>
         public bool IsOpen => panel != null && panel.gameObject.activeSelf;
@@ -238,6 +242,8 @@ namespace Myrmutation.UI
             statusText.text = output != null && state != null ? $"{output} · {state}" : output ?? state ?? "";
             statusText.gameObject.SetActive(output != null || state != null);
 
+            RefreshBiomass(data.type == RoomType.Nursery);
+
             // Añadir obrera libre (junto al título de la lista); si no se puede, el botón dice por qué
             addButton.gameObject.SetActive(!royal);
             if (!royal)
@@ -247,6 +253,36 @@ namespace Myrmutation.UI
                 addButton.interactable = !full && anyFree;
                 addLabel.text = full ? Loc.T("ui.room.full") : !anyFree ? Loc.T("ui.room.noneFree") : Loc.T("ui.room.add");
             }
+        }
+
+        /// <summary>D11: línea de biomasa de la Guardería (acelerar la cría gastando biomasa).</summary>
+        private void RefreshBiomass(bool show)
+        {
+            var nursery = Colony.Nursery.Instance;
+            show &= nursery != null;
+            biomassRow.gameObject.SetActive(show);
+            if (!show) return;
+
+            int have = ResourceManager.Instance != null ? ResourceManager.Instance.Get(ResourceType.Biomass) : 0;
+            string mult = nursery.BiomassSpeedMultiplier.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator);
+            if (nursery.IsBoosting)
+                biomassText.text = $"<color=#{ColorUtility.ToHtmlStringRGB(okColor)}>{Loc.T("ui.room.biomass.breeding", mult)}</color> · −{Amount(nursery.BiomassPerMinute)}/min";
+            else if (nursery.BiomassBoost)
+                biomassText.text = Loc.T("ui.room.biomass.idle", mult);
+            else
+                biomassText.text = Loc.T("ui.room.biomass.off", have, mult);
+
+            bool canStart = Colony.Nursery.HasBiomass;
+            biomassButton.interactable = nursery.BiomassBoost || canStart;
+            biomassLabel.text = nursery.BiomassBoost ? Loc.T("ui.room.biomass.stop") : canStart ? Loc.T("ui.room.biomass.start") : Loc.T("ui.room.biomass.none");
+        }
+
+        private void ToggleBiomass()
+        {
+            var nursery = Colony.Nursery.Instance;
+            if (nursery == null) return;
+            nursery.SetBiomassBoost(!nursery.BiomassBoost);
+            Refresh();
         }
 
         private static string OutputText(ColonyProduction prod, Room r, RoomType type) =>
@@ -419,6 +455,16 @@ namespace Myrmutation.UI
             // Cabecera compacta: descripción y "producción · estado", una línea cada una (se cortan con "…")
             descText = NewText("Description", panel, "", fontSize, dimTextColor, TextAlignmentOptions.MidlineLeft);
             statusText = NewText("Status", panel, "", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
+
+            // D11 · Biomasa en la Guardería: texto + botón Acelerar/Parar (se oculta en las demás salas)
+            biomassRow = NewRow("Biomass", panel, buttonHeight);
+            biomassText = NewText("BiomassText", biomassRow, "", fontSize - 4f, textColor, TextAlignmentOptions.MidlineLeft);
+            biomassText.richText = true;
+            AddLayout(biomassText.gameObject, flexibleWidth: 1f);
+            biomassButton = NewButton("BiomassButton", biomassRow, Loc.T("ui.room.biomass.start"), out biomassLabel);
+            AddLayout(biomassButton.gameObject, preferredWidth: 170f);
+            biomassButton.onClick.AddListener(ToggleBiomass);
+            biomassRow.gameObject.SetActive(false);
 
             // Título de la lista ("Obreras 4/4") con el botón de añadir al lado, y la lista
             var listHeader = NewRow("ListHeader", panel, buttonHeight);

@@ -260,6 +260,17 @@ namespace Myrmutation.UI
                                     Colored("+" + Num(produced) + "/min", produced > 0f ? positiveColor : neutralColor),
                                     Colored("-" + Num(consumed) + "/min", consumed > 0f ? negativeColor : neutralColor),
                                     RateText(produced - consumed));
+
+            // D11 · Para qué sirve la biomasa
+            if (type == ResourceType.Biomass)
+            {
+                var nursery = Colony.Nursery.Instance;
+                string mult = nursery == null ? "" : Mult(nursery.BiomassSpeedMultiplier);
+                detailBody.text += "\n\n" + (nursery == null ? Loc.T("ui.hud.biomassUse")
+                                 : nursery.IsBoosting
+                                     ? Loc.T("ui.hud.biomassUse.on", Colored(Loc.T("ui.hud.biomassBoostOn", mult), positiveColor))
+                                     : Loc.T("ui.hud.biomassUse.off", mult));
+            }
         }
 
         /// <summary>Coloca el desglose justo debajo de lo que se ha tocado (alineado a la derecha si está en la mitad derecha).</summary>
@@ -464,6 +475,10 @@ namespace Myrmutation.UI
             if (value >= 10f) return Mathf.RoundToInt(value).ToString(CultureInfo.InvariantCulture);
             return (Mathf.Round(value * 10f) / 10f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator);
         }
+
+        /// <summary>Multiplicador con un decimal como mucho y el separador del idioma ("1,5" / "1.5").</summary>
+        private static string Mult(float m) =>
+            m.ToString("0.#", CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator);
 
         private static string DaysCovered(float days)
         {

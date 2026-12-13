@@ -134,6 +134,9 @@ namespace Myrmutation.UI
                 sb.Append(Loc.T("nursery.count", nursery.AllBrood.Count, nursery.Capacity));
                 sb.Append(Loc.T("nursery.brood", eggs, larvae, pupae));
                 if (waiting > 0) sb.Append($"\n<color=#FFD24A>{Loc.T(waiting == 1 ? "nursery.waiting.one" : "nursery.waiting.many", waiting)}</color>");
+                // D11 · Biomasa: si acelera la cría, se dice aquí (se activa en el panel de la Guardería)
+                if (nursery.IsBoosting)
+                    sb.Append($"\n<color=#7DC259>{Loc.T("nursery.boosting", nursery.BiomassSpeedMultiplier.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Loc.DecimalSeparator), Mathf.RoundToInt(nursery.BiomassPerMinute))}</color>");
                 statusText.text = sb.ToString();
             }
 

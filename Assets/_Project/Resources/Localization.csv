@@ -471,3 +471,77 @@ ui.static.mainMenu,Menú Principal,Main Menu
 ui.static.contact,Contactar,Contact
 ui.static.tagline,"Cuanto más comen, más evolucionan","The more they eat, the more they evolve"
 ui.static.newGame,Nueva Partida,New Game
+# ---- Biomasa en la Guardería (D11) ----,,
+ui.hud.biomassUse,"Sale del Festín.
+Acelera la Guardería","Comes from the Feast.
+Speeds up the Nursery"
+ui.hud.biomassUse.on,"Sale del Festín.
+Acelera la Guardería: {0}","Comes from the Feast.
+Speeds up the Nursery: {0}"
+ui.hud.biomassBoostOn,cría ×{0} activada,breeding ×{0} on
+ui.hud.biomassUse.off,"Sale del Festín.
+Acelera la Guardería (×{0}):
+tócala para activarlo","Comes from the Feast.
+Speeds up the Nursery (×{0}):
+tap the Nursery to turn it on"
+nursery.boosting,Cría ×{0} con biomasa (−{1}/min),Breeding ×{0} with biomass (−{1}/min)
+log.nursery.boostOn,La Guardería acelera la cría con biomasa (×{0}),The Nursery speeds up breeding with biomass (×{0})
+log.nursery.boostOff,La Guardería deja de usar biomasa,The Nursery stops using biomass
+log.nursery.noBiomass,Sin biomasa: la Guardería vuelve a su ritmo,Out of biomass: the Nursery goes back to its normal pace
+ui.room.biomass.breeding,Cría ×{0},Breeding ×{0}
+ui.room.biomass.idle,Cría ×{0} · sin gastar,Breeding ×{0} · not spending
+ui.room.biomass.off,Biomasa {0} · cría ×{1},Biomass {0} · breeding ×{1}
+ui.room.biomass.stop,Parar,Stop
+ui.room.biomass.start,Acelerar,Speed up
+ui.room.biomass.none,Sin biomasa,No biomass
+# ---- Nombres de hormiga (AntNames.asset + las de la escena; clave = nombre en español en minúsculas) ----,,
+antname.mordisco,Mordisco,Nibble
+antname.migaja,Migaja,Crumb
+antname.tragona,Tragona,Gulper
+antname.bocado,Bocado,Morsel
+antname.hebra,Hebra,Thread
+antname.pizca,Pizca,Pinch
+antname.grano,Grano,Grain
+antname.zampa,Zampa,Gobble
+antname.chispa,Chispa,Spark
+antname.brizna,Brizna,Wisp
+antname.ramita,Ramita,Twig
+antname.moteada,Moteada,Dotty
+antname.pelusa,Pelusa,Fluff
+antname.rebaño,Rebaño,Flock
+antname.lenteja,Lenteja,Lentil
+antname.almendra,Almendra,Almond
+antname.semilla,Semilla,Seed
+antname.polen,Polen,Pollen
+antname.savia,Savia,Sap
+antname.musgo,Musgo,Moss
+antname.rocío,Rocío,Dew
+antname.corteza,Corteza,Bark
+antname.ámbar,Ámbar,Amber
+antname.avellana,Avellana,Hazel
+antname.garbanzo,Garbanzo,Chickpea
+antname.miga,Miga,Bit
+antname.pipa,Pipa,Pip
+antname.canela,Canela,Cinnamon
+antname.nuez,Nuez,Walnut
+antname.bellota,Bellota,Acorn
+antname.trigo,Trigo,Wheat
+antname.avena,Avena,Oat
+antname.mijo,Mijo,Millet
+antname.sésamo,Sésamo,Sesame
+antname.piñón,Piñón,Pinenut
+antname.raíz,Raíz,Root
+antname.arenilla,Arenilla,Grit
+antname.terrón,Terrón,Clod
+antname.hojita,Hojita,Leaflet
+antname.pétalo,Pétalo,Petal
+antname.gota,Gota,Drop
+antname.mota,Mota,Speck
+antname.pinocha,Pinocha,Needle
+antname.viruta,Viruta,Sliver
+antname.comilona,Comilona,Muncher
+antname.golosa,Golosa,Sweetie
+antname.guinda,Guinda,Cherry
+antname.mostaza,Mostaza,Mustard
+antname.reina,Reina,Queen
+antname.glotona,Glotona,Glutton

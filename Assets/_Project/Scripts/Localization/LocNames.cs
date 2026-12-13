@@ -1,7 +1,12 @@
+using System.Collections.Generic;
+using Myrmutation.Colony;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Expedition;
 using Myrmutation.Genetics;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Myrmutation.Localization;
 
 namespace Myrmutation.Localization
 {
@@ -45,5 +50,85 @@ namespace Myrmutation.Localization
         public static string LocName(this Prey p) => p == null ? "" : Or($"prey.{Mirmecodex.SpeciesKey(p.displayName)}.name", p.displayName);
 
         private static string Or(string key, string fallback) => Loc.Has(key) ? Loc.T(key) : (fallback ?? "");
+
+        // ---------- Nombres de hormiga (antname.<español en minúsculas>) ----------
+        // La lista (Resources/AntNames) y las hormigas de la escena están en español. La Guardería pide la lista ya
+        // traducida (AntNamePool) y las hormigas que ya existen se renombran al cargar la escena y al cambiar de idioma.
+        // Un nombre que no esté en la tabla se queda como está. Las entradas viejas del registro conservan el nombre de entonces.
+
+        /// <summary>La lista de nombres en el idioma actual.</summary>
+        public static IList<string> AntNamePool(IList<string> pool)
+        {
+            if (pool == null) return null;
+            var result = new List<string>(pool.Count);
+            foreach (var n in pool) result.Add(AntName(n));
+            return result;
+        }
+
+        /// <summary>Un nombre de hormiga (en cualquiera de los dos idiomas, con o sin "II", "III"…) en el idioma actual.</summary>
+        public static string AntName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return name;
+            SplitRoman(name.Trim(), out string baseName, out string suffix);
+            if (!AntNameKeys().TryGetValue(baseName.ToLowerInvariant(), out string key)) return name;
+            return Loc.T(key) + suffix;
+        }
+
+        private static Dictionary<string, string> antNameKeys;   // nombre (es o en, minúsculas) → clave
+
+        private static Dictionary<string, string> AntNameKeys()
+        {
+            if (antNameKeys != null) return antNameKeys;
+            antNameKeys = new Dictionary<string, string>();
+            foreach (var key in Loc.AllKeys)
+            {
+                if (!key.StartsWith("antname.")) continue;
+                foreach (Language lang in System.Enum.GetValues(typeof(Language)))
+                {
+                    string n = Loc.Raw(key, lang);
+                    if (!string.IsNullOrEmpty(n) && !antNameKeys.ContainsKey(n.ToLowerInvariant())) antNameKeys.Add(n.ToLowerInvariant(), key);
+                }
+            }
+            return antNameKeys;
+        }
+
+        private static void SplitRoman(string name, out string baseName, out string suffix)
+        {
+            baseName = name; suffix = "";
+            int space = name.LastIndexOf(' ');
+            if (space <= 0 || space == name.Length - 1) return;
+            string tail = name.Substring(space + 1);
+            foreach (char c in tail) if ("IVXLCDM".IndexOf(c) < 0) return;
+            baseName = name.Substring(0, space);
+            suffix = name.Substring(space);
+        }
+
+        private static void RenameLivingAnts()
+        {
+            foreach (var a in Ant.All)
+            {
+                if (a == null) continue;
+                string renamed = AntName(a.Name);
+                if (renamed == a.Name) continue;
+                a.Name = renamed;
+                AntNames.MarkUsed(renamed);
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => antNameKeys = null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Hook()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            EventBus.Unsubscribe<LanguageChanged>(OnLanguageChanged);
+            EventBus.Subscribe<LanguageChanged>(OnLanguageChanged);
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => RenameLivingAnts();
+
+        private static void OnLanguageChanged(LanguageChanged e) => RenameLivingAnts();
     }
 }

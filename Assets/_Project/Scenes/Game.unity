@@ -7064,7 +7064,7 @@ MonoBehaviour:
   leavesPerCycle: 2
   fungusPerCycle: 2
   growWithoutGarden: 1
-  idleGardenPercent: 50
+  idleGardenPercent: 25
   fungusPerConversion: 3
   foodPerConversion: 3
   storageCycleSeconds: 5

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Myrmutation.Ants;
 using Myrmutation.Building;
@@ -45,6 +46,10 @@ namespace Myrmutation.Infection
         private GameObject overlay;
 
         public bool IsLeaving { get; private set; }
+        private bool onTree;   // subiendo al árbol: ya no cuenta el LeaveTimeout
+        private const float ClimbSpeedFactor = 0.6f;   // sube más despacio de lo que anda
+        private const float MaxClimbSeconds = 30f;     // por si la cámara la sigue: muere igual
+        private const float VisualMargin = 0.4f;       // medio cuerpo girado: que no asome la cola
         public float SecondsLeft => Mathf.Max(0f, settings.lethalSeconds - age);
 
         /// <summary>¿Está infectada? (Festín, burbuja, panel…)</summary>
@@ -85,7 +90,7 @@ namespace Myrmutation.Infection
             float dt = Time.deltaTime;
             if (IsLeaving)
             {
-                leavingTime += dt;
+                if (!onTree) leavingTime += dt;
                 if (leavingTime >= LeaveTimeout) Die();
                 return;
             }
@@ -144,8 +149,72 @@ namespace Myrmutation.Infection
             if (IsAway(ant) || entrance == null) { Die(); return; }
 
             if (ant.TryGetComponent<IAntBrain>(out var brain)) brain.Suspend();
+
+            // Su tiempo se ha cumplido (no expulsada): sube por el árbol de la superficie hasta salir de cámara y muere.
+            if (!expelled && InfectionEvent.Instance != null && InfectionEvent.Instance.TryGetTreeFoot(out var foot)
+                && ClimbTree(foot))
+                return;
+
             var side = ant.transform.position.x <= entrance.Position.x ? NestEntrance.Side.Left : NestEntrance.Side.Right;
             if (!entrance.LeaveVia(ant, side, Die)) Die();
+        }
+
+        // ================= ÁRBOL =================
+
+        private bool ClimbTree(Vector3 foot)
+        {
+            if (!ant.TryGetComponent<AntActuator>(out var actuator) || !actuator.MoveTo(foot)) return false;
+            StartCoroutine(Climb(actuator));
+            return true;
+        }
+
+        // La hormiga (su raíz) se queda en el pie del tronco, que es un nodo del navegador: si subiera la raíz, GridNavigator
+        // la vería fuera de los túneles, la bajaría al suelo y le cambiaría la ruta. Lo que sube es su hijo Visual (con el
+        // parásito encima), girado 90° para que vaya pegada al tronco, hasta salir de cámara; entonces muere.
+        private IEnumerator Climb(AntActuator actuator)
+        {
+            // 1) Andando hasta el pie del tronco.
+            Vector3 dest = actuator.Destination;
+            while (ant != null && ant.IsAlive && actuator.Current == AntAction.Moving && actuator.Destination == dest) yield return null;
+            if (ant == null || !ant.IsAlive) yield break;
+            if (!Near(dest)) { Die(); yield break; }   // la han mandado a otro sitio: muere igual
+
+            // 2) Sube por el tronco (actuador apagado: no la endereza ni le toca el Visual) hasta que sale por arriba de la cámara.
+            onTree = true;
+            bool facingRight = actuator.FacingRight;
+            actuator.enabled = false;
+            var visual = ant.transform.Find("Visual");
+            if (visual != null)
+            {
+                visual.localRotation = Quaternion.Euler(0f, 0f, facingRight ? 90f : -90f);
+                float speed = Mathf.Max(0.1f, actuator.Speed * ClimbSpeedFactor);
+                for (float t = 0f; t < MaxClimbSeconds && !AboveCamera(visual); t += Time.deltaTime)
+                {
+                    if (ant == null || !ant.IsAlive) yield break;
+                    visual.position += Vector3.up * (speed * Time.deltaTime);
+                    yield return null;
+                }
+            }
+
+            // 3) Fuera de cámara: muere (sale en el registro).
+            Die();
+        }
+
+        /// <summary>¿Ya no se ve? Su punto más bajo está por encima del borde de arriba de la cámara.</summary>
+        private static bool AboveCamera(Transform visual)
+        {
+            var cam = Camera.main;
+            if (cam == null) return false;
+            float top = cam.ViewportToWorldPoint(new Vector3(0.5f, 1f, 0f)).y;
+            return visual.position.y - VisualMargin > top;
+        }
+
+        private bool Near(Vector3 p)
+        {
+            float near = NestGrid.Instance != null ? NestGrid.Instance.CellSize : 0.25f;
+            Vector3 d = ant.transform.position - p;
+            d.z = 0f;
+            return d.sqrMagnitude <= near * near;
         }
 
         private void Die()

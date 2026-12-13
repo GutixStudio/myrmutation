@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Myrmutation.Ants;
+using Myrmutation.Building;
 using Myrmutation.Core;
 using Myrmutation.Economy;
 using Myrmutation.Expedition;
@@ -22,6 +23,8 @@ namespace Myrmutation.Infection
     ///       La reina no se la puede comer.
     /// - El gen Higienista viene de la presa Acromyrmex (se limpia con antibiótico), en el Prey Pool de las expediciones.
     /// - Todo sale en el registro.
+    /// - Al cumplirse su tiempo (no al expulsarla) va al árbol grande de la superficie (arte de Naroa) y sube por el tronco
+    ///   hasta salir de cámara, donde muere, como hace el Ophiocordyceps de verdad. Sin árbol o sin camino, sale por la entrada.
     ///
     /// Va en la escena Game, en el objeto de los sistemas (uno solo). Usa tiempo de juego.
     /// </summary>
@@ -41,6 +44,14 @@ namespace Myrmutation.Infection
         [Header("Infección")]
         [SerializeField] private AntInfection.Settings settings = new AntInfection.Settings();
 
+        [Header("Árbol: la infectada sube por él hasta salir de cámara")]
+        [Tooltip("Al cumplirse su tiempo sube al árbol de la superficie. Apagado: sale por la entrada más cercana, como al expulsarla")]
+        [SerializeField] private bool climbTree = true;
+        [Tooltip("Columna (en píxeles, desde la izquierda) del centro del tronco en el arte de la superficie de la izquierda (surface_dia)")]
+        [SerializeField] private int treeArtX = 1295;
+        [Tooltip("Píxeles que el arte de la superficie sobresale por la izquierda del mapa (SurfaceBackdrop.leftOverhangPx)")]
+        [SerializeField] private int artLeftOverhangPx = 5;
+
         [Header("Arte (F21, opcional)")]
         [Tooltip("Tallo del parásito en la cabeza. Vacío: placeholder dibujado por código")]
         [SerializeField] private Sprite overlaySprite;
@@ -55,6 +66,22 @@ namespace Myrmutation.Infection
         public bool Happened { get; private set; }
         public AntInfection.Settings Settings => settings;
         public bool IsChoosingEater => feastVictim != null;
+
+        /// <summary>
+        /// Pie del tronco (nodo de la superficie bajo el árbol), en coordenadas del mundo. False si está apagado o no hay
+        /// rejilla/navegador. La columna se calcula igual que coloca el arte SurfaceBackdrop (1 px = 1/PPU).
+        /// </summary>
+        public bool TryGetTreeFoot(out Vector3 foot)
+        {
+            foot = default;
+            var nest = NestGrid.Instance;
+            if (!climbTree || nest == null || !(Navigation.Current is GridNavigator nav)) return false;
+
+            float treeOffset = (treeArtX - artLeftOverhangPx) / (float)PixelArt.PPU;
+            int cellX = Mathf.Clamp(Mathf.FloorToInt(treeOffset / nest.CellSize), 1, nest.Width - 2);
+            foot = nav.GroundPoint(nav.SurfaceNode(cellX));
+            return true;
+        }
 
         // ================= CICLO =================
 

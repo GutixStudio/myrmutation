@@ -90,7 +90,7 @@ Por qué alargar el día y no añadir días: los sistemas que cuentan días (inv
 | `fungusPerConversion` | 1 | hongo que gasta |
 | `foodPerConversion` | **3 (D12)** · antes 2 | comida que da |
 | `growWithoutGarden` | **true (D12)** | si no hay Sala de hongos construida, las hojas se convierten igualmente en hongo |
-| `idleGardenPercent` | **50 (D12)** | ritmo sin Sala de hongos, en % de una obrera (6 hojas/min → 9 hongo/min) |
+| `idleGardenPercent` | **25 (D12)** · primero 50 | ritmo sin Sala de hongos, en % de una obrera (3 hojas/min → 4,5 hongo/min) |
 | `idleStoragePercent` | 25 % | ritmo de la Despensa sin obreras |
 | `convertWithoutStorage` | sí | sin Despensa se convierte igual, al ritmo sin obreras |
 | `onlyCountWorkingAnts` | sí | solo cuentan las que están trabajando en la sala |
@@ -268,3 +268,4 @@ Cómo leer los datos: la comida al empezar el invierno sale en el registro (avis
 | 2026-12-12 | `ColonyProduction.fungusPerCycle` / `foodPerConversion` | 2 / 2 → 3 / 3 | 1 hoja da 4,5 de comida en vez de 2: una expedición pequeña ya se nota |
 | 2026-12-12 | `ColonyStats.fallbackSecondsPerDay` | 20 → 60 | Igual que el `GameManager` (solo se usa si falta) |
 | 2026-12-12 | `ColonyProduction.growWithoutGarden` / `idleGardenPercent` (nuevo) | — → true / 50 % | Partida 4: la colonia empieza sin Sala de hongos y un jugador nuevo no sabe que tiene que construirla; las hojas de las expediciones se amontonaban sin dar comida. Ahora sin Sala se sobrevive justo con expediciones, y construirla da mucho margen |
+| 2026-12-13 | `ColonyProduction.idleGardenPercent` | 50 → 25 % | Revisión del equipo: al 50 % construir la Sala de hongos no compensaba. Al 25 % sin Sala se va muy justo y hay que construirla |

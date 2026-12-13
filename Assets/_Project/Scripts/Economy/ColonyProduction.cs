@@ -13,7 +13,7 @@ namespace Myrmutation.Economy
     /// - Despensa (Storage): sus obreras convierten el hongo en comida (D8). Sin obreras sigue al
     ///   idleStoragePercent (25 %) del ritmo de una obrera, para no bloquear el inicio.
     /// - D12: si aún no hay ninguna Sala de hongos construida, las hojas se convierten en hongo
-    ///   al idleGardenPercent (50 %) del ritmo de una obrera, para que la colonia no se quede sin comida
+    ///   al idleGardenPercent (25 %) del ritmo de una obrera, para que la colonia no se quede sin comida
     ///   antes de construirla.
     /// - La velocidad de cada sala = suma de (workRate × afinidad de la casta con la sala) de sus obreras.
     /// - GetStatus(sala) explica por qué una sala no produce; RatePerMinute(sala) dice cuánto produce.
@@ -49,7 +49,7 @@ namespace Myrmutation.Economy
         [SerializeField] private bool growWithoutGarden = true;
         [Tooltip("D12 · Ritmo SIN Sala de hongos, en % del de una obrera con eficiencia 1")]
         [Range(0f, 100f)]
-        [SerializeField] private float idleGardenPercent = 50f;
+        [SerializeField] private float idleGardenPercent = 25f;
 
         [Header("Despensa: hongo → comida")]
         [Tooltip("Hongo consumido en cada conversión")]

@@ -3,11 +3,16 @@ key,es,en
 lang.es,Español,Español
 lang.en,English,English
 # ---- Tutorial (E22) ----,,
+tutorial.rooms.royal,"¡Saludos, mente de la colonia! Soy la Dra. Coleóptera. Toca la <b>Sala Real</b>: aquí la reina pone huevos y devora a las mutantes.","Greetings, colony mind! I'm Dr. Coleoptera. Tap the <b>Royal Chamber</b>: the queen lays eggs here and devours mutants."
+tutorial.rooms.nursery,"Ahora la <b>Guardería</b>: los huevos se hacen larvas y pupas, y tú eliges qué casta nacerá: Menor, Media o Mayor.","Now the <b>Nursery</b>: eggs become larvae and pupae, and you choose which caste hatches: Minor, Medium or Major."
+tutorial.rooms.storage,"Y la <b>Despensa</b>: la reserva de comida de la colonia. Si se vacía, tus obreras pasan hambre.","And the <b>Pantry</b>: the colony's food reserve. If it runs dry, your workers go hungry."
+tutorial.rooms.done,"Faltan dos que construirás tú: la <b>Sala de Hongos</b> (hojas en hongo, hongo en comida) y la <b>Cámara del Festín</b>, donde se muta. Empecemos por esta.","Two more are yours to build: the <b>Fungus Garden</b> (leaves into fungus, fungus into food) and the <b>Feast Chamber</b>, where mutations happen. Let's start with that one."
 tutorial.dig.open,Pulsa <b>Construir</b> otra vez: hay que conectar la sala nueva con el nido.,Press <b>Build</b> again: we need to connect the new room to the nest.
 tutorial.dig.paint,"Dibuja con el dedo (o el ratón) un túnel desde el nido hasta la entrada de la sala, que está a sus lados. Las obreras picarán lo que marques.","Draw a tunnel with your finger (or the mouse) from the nest to the room's entrance, on either side of it. The workers will dig whatever you mark."
+tutorial.dig.reach,Todavía no llega. El túnel tiene que unir el nido con la entrada de la sala: el hueco que hay a uno de sus lados.,It doesn't reach yet. The tunnel must join the nest to the room's entrance: the gap on one of its sides.
 tutorial.dig.confirm,¡Buen trazo! Pulsa <b>Aceptar</b> y las obreras se pondrán a picar.,Nice stroke! Press <b>Accept</b> and the workers will start digging.
 tutorial.dig.done,"¡Excelente! Ya hay obreras picando. Si algo sale mal, la culpa es del terreno. Nunca mía.","Excellent! The workers are already digging. If anything goes wrong, blame the soil. Never me."
-tutorial.room.open,"¡Saludos, mente de la colonia! Soy la Dra. Coleóptera y voy a estudiar a tus Glotonas. Empecemos por una sala nueva: pulsa <b>Construir</b>.","Greetings, colony mind! I'm Dr. Coleoptera and I'll be studying your Gluttons. Let's start with a new room: press <b>Build</b>."
+tutorial.room.open,Pulsa <b>Construir</b> para colocar la Cámara del Festín.,Press <b>Build</b> to place the Feast Chamber.
 tutorial.room.pick,Toca <b>Salas</b> y elige la <b>Cámara del Festín</b>: ahí es donde la ciencia se pone interesante.,Tap <b>Rooms</b> and choose the <b>Feast Chamber</b>: that's where science gets interesting.
 tutorial.room.place,"Colócala en tierra firme, algo apartada del nido y de los túneles (en táctil, confirma con √). Si no cabe, la barra de abajo te dice por qué.","Place it on solid ground, a bit away from the nest and tunnels (on touch, confirm with √). If it doesn't fit, the bar below tells you why."
 tutorial.room.confirm,Pulsa <b>Aceptar</b> para dejarla en los planos.,Press <b>Accept</b> to put it on the blueprints.

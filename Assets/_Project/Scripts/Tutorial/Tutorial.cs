@@ -14,8 +14,8 @@ namespace Myrmutation.Onboarding
     /// <summary>
     /// E22 · Tutorial con la Dra. Coleóptera.
     ///
-    /// Primera partida: seis pasos cortos (colocar una sala, conectarla con un túnel, elegir casta, mandar una expedición,
-    /// el Festín y el invierno). Cada uno es un capítulo con varios pasitos: la doctora dice qué hacer, una flecha señala dónde y el
+    /// Primera partida: siete pasos cortos (qué hace cada sala, colocar una sala, conectarla con un túnel, elegir casta,
+    /// mandar una expedición, el Festín y el invierno). Cada uno es un capítulo con varios pasitos: la doctora dice qué hacer, una flecha señala dónde y el
     /// paso avanza SOLO cuando el jugador hace la acción (nunca hay "Siguiente"). Si el jugador ya lo ha hecho por su cuenta,
     /// el capítulo se da por hecho sin enseñarlo; si todavía no se puede (no hay larva, no hay presa…), espera su turno.
     /// Siempre se puede "Saltar paso" o "Saltar tutorial".
@@ -35,6 +35,7 @@ namespace Myrmutation.Onboarding
         public static Tutorial Instance { get; private set; }
 
         // Ids de los capítulos (se guardan en TutorialProgress.chapters: no cambiarlos).
+        public const string ChRooms = "rooms";
         public const string ChRoom = "room";
         public const string ChDig = "dig";
         public const string ChCaste = "caste";
@@ -85,6 +86,8 @@ namespace Myrmutation.Onboarding
         private bool tunnelCommitted, roomCommitted;     // confirmado con Aceptar
         private bool expSent, feastSeen, casteFed;
         private bool wasBuildOpen;
+        private float reachCheckedAt = -1f;
+        private bool reachValue;
         private int chunksAtOpen, roomsAtOpen;
         private readonly HashSet<int> waitingBrood = new HashSet<int>();
         private float nextNurseryCheck;
@@ -281,7 +284,9 @@ namespace Myrmutation.Onboarding
             }
             ui.ShowMessage(TutorialTexts.Get(chapter.DoneKey));
             phase = Phase.Praise;
-            phaseUntil = now + (chapter.Id == ChWinter ? finaleSeconds : praiseSeconds);
+            // Un comentario largo se queda más: lo mismo que un consejo suelto, por letra.
+            float readTime = TutorialTexts.VisibleLength(TutorialTexts.Get(chapter.DoneKey)) * hintSecondsPerLetter;
+            phaseUntil = now + Mathf.Max(chapter.Id == ChWinter ? finaleSeconds : praiseSeconds, readTime);
         }
 
         /// <summary>Se deja el capítulo a medias sin darlo por hecho (volverá a tocar cuando vuelva a estar listo).</summary>
@@ -485,6 +490,69 @@ namespace Myrmutation.Onboarding
             return TutorialTargets.AtRoom(built != null ? built : Room.FindBuilt(RoomType.Royal));
         }
 
+        // ¿Llega un túnel (en plano o ya cavado) desde el nido hasta la entrada de la última sala puesta en plano?
+        // Las salas sin túnel no tienen acceso (RoomDigState.NoAccess): el túnel tiene que tocar una de sus dos zonas de
+        // entrada (la casilla de 3×3 a cada lado de la huella) y estar unido al nido por casillas abiertas o en plano.
+        // Sin ninguna sala en plano no hay a dónde llegar: vale con haber trazado un túnel. Se mira como mucho 3 veces por segundo.
+        private bool RoomReached()
+        {
+            float now = Time.unscaledTime;
+            if (now - reachCheckedAt < 0.33f) return reachValue;
+            reachCheckedAt = now;
+            reachValue = ComputeRoomReached();
+            return reachValue;
+        }
+
+        private bool ComputeRoomReached()
+        {
+            var b = Build;
+            var planner = b != null ? b.Planner : null;
+            var grid = NestGrid.Instance;
+            if (planner == null || grid == null) return false;
+            int count = planner.RoomCount;
+            if (count == 0) return tunnelCommitted || tunnelPaintedNow;
+
+            var footprints = new RectInt[count];
+            for (int i = 0; i < count; i++) planner.GetRoom(i, out _, out footprints[i]);
+            RectInt last = footprints[count - 1];
+            int door = NestGrid.DoorSize;
+            var targets = new[]
+            {
+                new RectInt(last.xMin - door, last.yMin, door, door),   // zona de entrada a la izquierda
+                new RectInt(last.xMax, last.yMin, door, door),          // y a la derecha (mismas medidas que DigPlanner)
+            };
+
+            var seeds = new List<Vector2Int>();
+            foreach (var room in Room.All)
+                if (room != null && room.IsBuilt) seeds.Add(grid.WorldToCell(room.WorkPosition));
+
+            bool Passable(Vector2Int c)
+            {
+                if (NestGrid.IsOpen(grid.Get(c))) return true;
+                if (!planner.IsPlanned(c)) return false;
+                foreach (var f in footprints) if (f.Contains(c)) return false;   // la huella en plano de una sala no es camino
+                return true;
+            }
+
+            return TutorialReach.Reaches(grid.Width, grid.Height, seeds, Passable, targets);
+        }
+
+        /// <summary>Túnel aceptado que une el nido con la sala nueva.</summary>
+        private bool TunnelJoined() => tunnelCommitted && RoomReached();
+
+        // Qué sala enseña el panel de sala ahora mismo (al tocarla en el mapa).
+        private static bool PanelShows(RoomType type)
+        {
+            var panel = Myrmutation.UI.RoomPanelUI.Instance;
+            var room = panel != null ? panel.Current : null;
+            return room != null && room.Data != null && room.Data.type == type;
+        }
+
+        // Paso "toca esta sala": hecho al abrirse su panel (o si la sala no existe, para no atascar el capítulo).
+        private static System.Func<bool> RoomSeen(RoomType type) => () => Room.FindBuilt(type) == null || PanelShows(type);
+
+        private static System.Func<TutorialTarget> RoomAt(RoomType type) => () => TutorialTargets.AtRoom(Room.FindBuilt(type));
+
         private static TutorialTarget CasteButtons() =>
             TutorialTargets.Union(TutorialTargets.Find<Button>("MinorButton"),
                                   TutorialTargets.Find<Button>("MediaButton"),
@@ -509,8 +577,15 @@ namespace Myrmutation.Onboarding
             chapters.Clear();
             chapterIds.Clear();
 
+            // 0 · Qué hace cada sala: tocar la Sala Real, la Guardería y la Despensa (salen en el panel de sala).
+            chapters.Add(new TutorialChapter(ChRooms, TutorialTexts.Keys.RoomsDone)
+                .Add(new TutorialStage(TutorialTexts.Keys.RoomsRoyal, done: RoomSeen(RoomType.Royal), target: RoomAt(RoomType.Royal)))
+                .Add(new TutorialStage(TutorialTexts.Keys.RoomsNursery, done: RoomSeen(RoomType.Nursery), target: RoomAt(RoomType.Nursery)))
+                .Add(new TutorialStage(TutorialTexts.Keys.RoomsStorage, done: RoomSeen(RoomType.Storage), target: RoomAt(RoomType.Storage))));
+
             // 1 · Colocar una sala (en tierra firme, lejos de los túneles): Construir → Salas → elegir → colocar → Aceptar.
-            chapters.Add(new TutorialChapter(ChRoom, TutorialTexts.Keys.RoomDone, satisfied: () => roomCommitted)
+            chapters.Add(new TutorialChapter(ChRoom, TutorialTexts.Keys.RoomDone,
+                    ready: () => progress.IsChapterDone(ChRooms), satisfied: () => roomCommitted)
                 .Add(new TutorialStage(TutorialTexts.Keys.RoomOpen,
                     done: () => BuildOpen || roomCommitted,
                     target: Btn("BuildButton")))
@@ -527,20 +602,25 @@ namespace Myrmutation.Onboarding
                     target: Btn("ConfirmButton"),
                     abort: () => !BuildOpen && !roomCommitted)));
 
-            // 2 · Conectarla con un túnel: Construir → pintar desde el nido hasta la sala → Aceptar.
+            // 2 · Conectarla con un túnel: Construir → pintar → que llegue a la entrada de la sala y al nido → Aceptar.
+            // Un túnel cualquiera no vale: tiene que unir el nido con la sala.
             chapters.Add(new TutorialChapter(ChDig, TutorialTexts.Keys.DigDone,
-                    ready: () => progress.IsChapterDone(ChRoom), satisfied: () => tunnelCommitted)
+                    ready: () => progress.IsChapterDone(ChRoom), satisfied: TunnelJoined)
                 .Add(new TutorialStage(TutorialTexts.Keys.DigOpen,
-                    done: () => BuildOpen || tunnelCommitted,
+                    done: () => BuildOpen || TunnelJoined(),
                     target: Btn("BuildButton")))
                 .Add(new TutorialStage(TutorialTexts.Keys.DigPaint,
-                    done: () => tunnelPaintedNow || tunnelCommitted,
+                    done: () => tunnelPaintedNow || TunnelJoined(),
                     target: NewRoomTarget,
-                    abort: () => !BuildOpen && !tunnelCommitted))
+                    abort: () => !BuildOpen && !TunnelJoined()))
+                .Add(new TutorialStage(TutorialTexts.Keys.DigReach,
+                    done: () => RoomReached(),
+                    target: NewRoomTarget,
+                    abort: () => !BuildOpen && !TunnelJoined()))
                 .Add(new TutorialStage(TutorialTexts.Keys.DigConfirm,
-                    done: () => tunnelCommitted,
+                    done: TunnelJoined,
                     target: Btn("ConfirmButton"),
-                    abort: () => !BuildOpen && !tunnelCommitted)));
+                    abort: () => (!BuildOpen && !TunnelJoined()) || (BuildOpen && !RoomReached()))));
 
             // 3 · Elegir casta: hace falta una larva esperando comida.
             chapters.Add(new TutorialChapter(ChCaste, TutorialTexts.Keys.CasteDone,

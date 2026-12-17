@@ -72,8 +72,8 @@ gene.coraza.desc,"Un tórax acorazado como el de una hormiga tortuga: recibe la 
 gene.coraza.effect,"×0,5 de daño recibido, -20 % velocidad","×0.5 damage taken, -20% speed"
 gene.coraza.origin,Presa: hormiga tortuga (Cephalotes),Prey: turtle ant (Cephalotes)
 gene.glandula_acida.name,Glándula ácida,Acid gland
-gene.glandula_acida.desc,Una glándula de ácido fórmico: el primer golpe de cada combate hace el triple de daño.,A formic acid gland: the first hit of each fight deals triple damage.
-gene.glandula_acida.effect,Primer golpe de cada combate ×3,First hit of each fight ×3
+gene.glandula_acida.desc,Una glándula de ácido fórmico: escupe una gota de ácido a los enemigos que ve a 2-6 casillas. Hace el triple de la fuerza de la hormiga y tarda 5 s en recargar. Puede fallar.,A formic acid gland: it spits a drop of acid at enemies it sees 2-6 tiles away. It deals triple the ant's strength and takes 5 s to reload. It can miss.
+gene.glandula_acida.effect,Escupe ácido: daño ×3 de su fuerza cada 5 s,Spits acid: 3x its strength in damage every 5 s
 gene.glandula_acida.origin,Presa: hormiga roja (Formica),Prey: red wood ant (Formica)
 gene.higienista.name,Higienista,Hygienist
 gene.higienista.desc,"Antenas que detectan esporas y una higiene obsesiva, como la hormiga cortadora que se limpia con antibióticos: un 70 % menos de probabilidad de contagiarse del parásito Ophiocordyceps.","Spore-sensing antennae and obsessive hygiene, like the leafcutter ant that cleans itself with antibiotics: 70% less chance of catching the Ophiocordyceps parasite."

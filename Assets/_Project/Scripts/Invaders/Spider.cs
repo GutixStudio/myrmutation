@@ -40,6 +40,9 @@ namespace Myrmutation.Invaders
         [Tooltip("Si una hormiga la ataca y está a menos de esto (u), se da la vuelta y va a por ella en vez de seguir. " +
                  "Sin esto una Mayor (1,1) nunca alcanza a una araña (1,5) que se va")]
         [SerializeField] private float counterattackRange = 1.5f;
+        [Tooltip("C14 · Si le disparan desde más lejos que counterattackRange (ácido), va a por quien disparó durante estos " +
+                 "segundos, esté a la distancia que esté")]
+        [SerializeField] private float retaliateSeconds = 4f;
 
         [Header("Robo en la Despensa")]
         [SerializeField] private float stealInterval = 3f;
@@ -78,6 +81,8 @@ namespace Myrmutation.Invaders
         private float noFoodTimer;
         private int seenBlockVersion = -1;   // InvaderBlockVersion con la que se calculó la ruta (A17)
         private bool routeThroughPlug;       // no hay camino sin pasar por un tapón: va hacia él a pelear (A17)
+        private ICombatant shooter;          // C14: quien le ha disparado desde lejos
+        private float shooterUntil;          // C14: hasta cuándo va a por él (Time.time)
 
         public SpiderState State { get; private set; } = SpiderState.Entering;
         public int Stolen { get; private set; }
@@ -97,6 +102,7 @@ namespace Myrmutation.Invaders
             health = GetComponent<Health>();
             health.Configure(maxHealth);
             health.Died += OnDied;
+            health.Damaged += OnDamaged;
             SetupVisual();
         }
 
@@ -138,6 +144,13 @@ namespace Myrmutation.Invaders
             // Defenderse: si alguien la ataca, le devuelve los golpes. Al alcance se queda quieta forcejeando;
             // si está cerca pero no la toca, va a por ella (si no, una hormiga más lenta nunca la alcanzaría).
             var attacker = Brawl.NearestAttacker(this);
+            // C14 · Le han disparado desde lejos: va a por quien disparó, esté donde esté, hasta que se acabe el plazo.
+            bool chasingShooter = false;
+            if (attacker == null && shooter != null && Time.time < shooterUntil && Brawl.IsAlive(shooter))
+            {
+                attacker = shooter;
+                chasingShooter = true;
+            }
             if (attacker != null)
             {
                 Brawl.Engage(this, attacker);
@@ -149,7 +162,7 @@ namespace Myrmutation.Invaders
                     hasPath = false;   // al acabar, ruta nueva desde donde esté
                     return;
                 }
-                if (d.sqrMagnitude <= counterattackRange * counterattackRange)
+                if (chasingShooter || d.sqrMagnitude <= counterattackRange * counterattackRange)
                 {
                     transform.position = Vector3.MoveTowards(transform.position, transform.position + d, speed * Time.deltaTime);
                     Face(d);
@@ -227,6 +240,17 @@ namespace Myrmutation.Invaders
             Brawl.Forget(this);
             Escaped?.Invoke(this);
             Destroy(gameObject);
+        }
+
+        /// <summary>C14 · Un golpe desde más lejos que counterattackRange (ácido): se acuerda de quién fue.</summary>
+        private void OnDamaged(Health h, float amount, GameObject source)
+        {
+            if (source == null || !source.TryGetComponent<ICombatant>(out var from) || from.Side == Side) return;
+            Vector3 d = from.transform.position - transform.position;
+            d.z = 0f;
+            if (d.sqrMagnitude <= counterattackRange * counterattackRange) return;   // cerca: ya la ataca Brawl
+            shooter = from;
+            shooterUntil = Time.time + retaliateSeconds;
         }
 
         private void OnDied(Health h, GameObject killer)

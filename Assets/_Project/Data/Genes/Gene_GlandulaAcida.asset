@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: glandula_acida
   displayName: "Gl\xE1ndula \xE1cida"
-  description: "Una gl\xE1ndula de \xE1cido f\xF3rmico: el primer golpe de cada combate hace el triple de da\xF1o."
-  shortEffect: "Primer golpe de cada combate \xD73"
+  description: "Una gl\xE1ndula de \xE1cido f\xF3rmico: escupe una gota de \xE1cido a los enemigos que ve a 2-6 casillas. Hace el triple de la fuerza de la hormiga y tarda 5 s en recargar. Puede fallar."
+  shortEffect: "Escupe \xE1cido: da\xF1o \xD73 de su fuerza cada 5 s"
   origin: "Presa: hormiga roja (Formica)"
   icon: {fileID: 21300000, guid: 1d8bb19b8d0d404fa9abc8940302dce3, type: 3}
   isFlaw: 0
@@ -23,8 +23,5 @@ MonoBehaviour:
   bodyPart: {fileID: 0}
   legFrames: []
   tint: {r: 0.72, g: 0.88, b: 0.29, a: 1}
-  modifiers:
-  - stat: 8
-    additive: 0
-    percent: 200
-  behaviorTag: GlandulaAcida
+  modifiers: []
+  behaviorTag: Acido

@@ -2,6 +2,7 @@ using System;
 using Myrmutation.Building;
 using Myrmutation.Combat;
 using Myrmutation.Core;
+using Myrmutation.Genetics;
 using Myrmutation.Invaders;
 using UnityEngine;
 using Myrmutation.Localization;
@@ -21,7 +22,9 @@ namespace Myrmutation.Ants
     ///         Flee   · vida < 30 %, o no es defensora (solo acuden las Mayores y las de gen de combate)
     ///                  → a la sala más lejana de la entrada; sigue huyendo hasta llegar, y allí se esconde
     ///                  mientras quede un enemigo cerca
-    ///         Fight  · defensora → ir hacia el rival y forcejear (Brawl) hasta que muera uno o deje de haber amenaza
+    ///         Fight  · defensora → ir hacia el rival y forcejear (Brawl) hasta que muera uno o deje de haber amenaza.
+    ///                  Con el gen Glándula ácida (C14), antes de perseguir o forcejear mira si puede escupir (AcidGland: a
+    ///                  2-6 casillas, con línea de visión y sin recargar): si puede, se para, se gira y escupe; luego sigue igual.
     ///       El combate interrumpe cualquier otra cosa, también comer. La reina no pelea ni huye.
     ///    1. Eat      · IsHungry y hay Despensa y comida  → ir a la Despensa y comer (ración doble si es Glotona)
     ///    2. Rest     · IsTired (o agotada)                → ir a su sala (o al túnel más cercano) y descansar
@@ -92,6 +95,7 @@ namespace Myrmutation.Ants
         private AntNeeds needs;
         private AntSpread spread;       // reparto en las salas (B8); sin él, va a la WorkPosition como antes
         private AntCombatant combatant; // B11; sin él (o sin Health) no pelea ni huye
+        private AcidGland acid;         // C14; solo existe si tiene el gen Glándula ácida (se crea al combatir con él)
         private Health health;
         private AntInjury injury;       // B11; sin él no se hiere ni se cura
 
@@ -520,6 +524,10 @@ namespace Myrmutation.Ants
             Brawl.Engage(combatant, target);
             Vector3 p = target.transform.position;
 
+            // C14 · Glándula ácida: antes de perseguir o forcejear, si puede escupir, se para, se gira y escupe.
+            // Sin estado nuevo: tras el escupitajo, el siguiente ciclo sigue como siempre (acercarse y forcejear).
+            if (TryAcidSpit(target, p)) return;
+
             if (Brawl.InReach(combatant, target))
             {
                 HasNoPath = false;
@@ -532,6 +540,23 @@ namespace Myrmutation.Ants
             // Persiguiendo: el rival se mueve, así que se recalcula la ruta en cada ciclo.
             if (actuator.MoveTo(p)) { HasNoPath = false; SetStep(BrainStep.Moving); }
             else { HasNoPath = true; Wait(); }
+        }
+
+        /// <summary>C14 · true si acaba de escupir ácido al rival (y se ha quedado quieta mirándolo).</summary>
+        private bool TryAcidSpit(ICombatant target, Vector3 targetPos)
+        {
+            if (acid == null)
+            {
+                if (!GeneQuery.HasTag(ant, AcidGland.Tag)) return false;
+                acid = GetComponent<AcidGland>();
+                if (acid == null) acid = gameObject.AddComponent<AcidGland>();
+            }
+            if (!acid.TryFire(target)) return false;
+
+            HasNoPath = false;
+            actuator.Fight(targetPos.x >= transform.position.x);   // quieta, mirando al rival
+            SetStep(BrainStep.Acting);
+            return true;
         }
 
         // ---- Huir (B11): a la sala más lejana de la entrada ----

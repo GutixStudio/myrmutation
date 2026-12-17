@@ -13,8 +13,8 @@ namespace Myrmutation.Ants
     public class AntCombatant : MonoBehaviour, ICombatant
     {
         [Tooltip("behaviorTag de los genes que hacen que una Menor o una Media también acuda a pelear (C12). " +
-                 "Si C12 usa otros nombres, cambiadlos aquí.")]
-        [SerializeField] private string[] defenderGeneTags = { "Coraza", "Aguijon", "GlandulaAcida", "Radar" };
+                 "Si C12 usa otros nombres, cambiadlos aquí. El de la Glándula ácida (\"Acido\", C14) cuenta siempre, esté o no en esta lista.")]
+        [SerializeField] private string[] defenderGeneTags = { "Coraza", "Aguijon", "Acido", "GlandulaAcida", "Radar" };
 
         private Ant ant;
         private Health health;
@@ -35,6 +35,8 @@ namespace Myrmutation.Ants
                 foreach (var g in ant.Genes)
                 {
                     if (g == null || string.IsNullOrEmpty(g.behaviorTag)) continue;
+                    // C14: la lista de arriba está guardada en el prefab (no se actualiza sola al cambiar el código).
+                    if (string.Equals(g.behaviorTag, AcidGland.Tag, System.StringComparison.OrdinalIgnoreCase)) return true;
                     foreach (var tag in defenderGeneTags)
                         if (string.Equals(g.behaviorTag, tag, System.StringComparison.OrdinalIgnoreCase)) return true;
                 }

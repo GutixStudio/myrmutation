@@ -22,8 +22,14 @@ namespace Myrmutation.Onboarding
         public static class Keys
         {
             // Capítulo 1 · excavar un túnel
+            public const string RoomsRoyal = "tutorial.rooms.royal";
+            public const string RoomsNursery = "tutorial.rooms.nursery";
+            public const string RoomsStorage = "tutorial.rooms.storage";
+            public const string RoomsDone = "tutorial.rooms.done";
+
             public const string DigOpen = "tutorial.dig.open";
             public const string DigPaint = "tutorial.dig.paint";
+            public const string DigReach = "tutorial.dig.reach";
             public const string DigConfirm = "tutorial.dig.confirm";
             public const string DigDone = "tutorial.dig.done";
             // Capítulo 2 · colocar una sala
@@ -68,13 +74,19 @@ namespace Myrmutation.Onboarding
 
         private static readonly Dictionary<string, string> Es = new Dictionary<string, string>
         {
-            // ---- 1 · Túnel ----
+            // ---- 0 · Las salas ----
+            { Keys.RoomsRoyal, "¡Saludos, mente de la colonia! Soy la Dra. Coleóptera. Toca la <b>Sala Real</b>: aquí la reina pone huevos y devora a las mutantes." },
+            { Keys.RoomsNursery, "Ahora la <b>Guardería</b>: los huevos se hacen larvas y pupas, y tú eliges qué casta nacerá: Menor, Media o Mayor." },
+            { Keys.RoomsStorage, "Y la <b>Despensa</b>: la reserva de comida de la colonia. Si se vacía, tus obreras pasan hambre." },
+            { Keys.RoomsDone, "Faltan dos que construirás tú: la <b>Sala de Hongos</b> (hojas en hongo, hongo en comida) y la <b>Cámara del Festín</b>, donde se muta. Empecemos por esta." },
+            // ---- Túnel (2.º, tras colocar la sala) ----
             { Keys.DigOpen, "Pulsa <b>Construir</b> otra vez: hay que conectar la sala nueva con el nido." },
             { Keys.DigPaint, "Dibuja con el dedo (o el ratón) un túnel desde el nido hasta la entrada de la sala, que está a sus lados. Las obreras picarán lo que marques." },
+            { Keys.DigReach, "Todavía no llega. El túnel tiene que unir el nido con la entrada de la sala: el hueco que hay a uno de sus lados." },
             { Keys.DigConfirm, "¡Buen trazo! Pulsa <b>Aceptar</b> y las obreras se pondrán a picar." },
             { Keys.DigDone, "¡Excelente! Ya hay obreras picando. Si algo sale mal, la culpa es del terreno. Nunca mía." },
-            // ---- 2 · Sala ----
-            { Keys.RoomOpen, "¡Saludos, mente de la colonia! Soy la Dra. Coleóptera y voy a estudiar a tus Glotonas. Empecemos por una sala nueva: pulsa <b>Construir</b>." },
+            // ---- Sala (1.ª) ----
+            { Keys.RoomOpen, "Pulsa <b>Construir</b> para colocar la Cámara del Festín." },
             { Keys.RoomPick, "Toca <b>Salas</b> y elige la <b>Cámara del Festín</b>: ahí es donde la ciencia se pone interesante." },
             { Keys.RoomPlace, "Colócala en tierra firme, algo apartada del nido y de los túneles (en táctil, confirma con √). Si no cabe, la barra de abajo te dice por qué." },
             { Keys.RoomConfirm, "Pulsa <b>Aceptar</b> para dejarla en los planos." },

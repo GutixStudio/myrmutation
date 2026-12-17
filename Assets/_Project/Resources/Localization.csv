@@ -508,6 +508,23 @@ ui.room.biomass.off,Biomasa {0} · cría ×{1},Biomass {0} · breeding ×{1}
 ui.room.biomass.stop,Parar,Stop
 ui.room.biomass.start,Acelerar,Speed up
 ui.room.biomass.none,Sin biomasa,No biomass
+# ---- Pausa y opciones (E25) ----,,
+ui.pause.title,Pausa,Paused
+ui.pause.resume,Reanudar,Resume
+ui.pause.options,Opciones,Options
+ui.pause.restart,Reiniciar partida,Restart game
+ui.pause.menu,Volver al menú,Back to menu
+ui.pause.restart.confirm,¿Reiniciar la partida? Se pierde el progreso de esta.,Restart the game? This run's progress will be lost.
+ui.pause.menu.confirm,¿Volver al menú? Se pierde la partida en curso.,Back to the menu? The current run will be lost.
+ui.pause.quit.confirm,¿Salir de la partida? Se termina como abandono y verás el resumen.,Quit the game? The run ends as abandoned and you will see the summary.
+ui.options.title,Opciones,Options
+ui.options.music,Música,Music
+ui.options.sfx,Efectos,Effects
+ui.options.percent,{0} %,{0}%
+ui.options.language,Idioma,Language
+ui.options.replayTutorial.confirm,Repetir el tutorial empieza una partida nueva y se pierde la actual. ¿Seguir?,Replaying the tutorial starts a new game and the current one is lost. Continue?
+ui.options.clearCodex,Borrar progreso del Mirmecodex,Erase Myrmecodex progress
+ui.options.codexCleared,Mirmecodex borrado.,Myrmecodex erased.
 # ---- Nombres de hormiga (AntNames.asset + las de la escena; clave = nombre en español en minúsculas) ----,,
 antname.mordisco,Mordisco,Nibble
 antname.migaja,Migaja,Crumb

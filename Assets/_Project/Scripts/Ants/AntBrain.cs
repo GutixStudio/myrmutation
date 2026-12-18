@@ -25,6 +25,8 @@ namespace Myrmutation.Ants
     ///         Fight  · defensora → ir hacia el rival y forcejear (Brawl) hasta que muera uno o deje de haber amenaza.
     ///                  Con el gen Glándula ácida (C14), antes de perseguir o forcejear mira si puede escupir (AcidGland: a
     ///                  2-6 casillas, con línea de visión y sin recargar): si puede, se para, se gira y escupe; luego sigue igual.
+    ///                  D15 · A la mosca parásita (IConditionalFoe) no la suelta una vez que la persigue, aunque se aleje de
+    ///                  alertRadius: matarla va por delante de volver a su sala.
     ///       El combate interrumpe cualquier otra cosa, también comer. La reina no pelea ni huye.
     ///    1. Eat      · IsHungry y hay Despensa y comida  → ir a la Despensa y comer (ración doble si es Glotona)
     ///    2. Rest     · IsTired (o agotada)                → ir a su sala (o al túnel más cercano) y descansar
@@ -254,6 +256,13 @@ namespace Myrmutation.Ants
             if (ant.IsQueen || combatant == null || !sensor.CanFight) return null;
 
             var threat = sensor.NearestAttacker() ?? sensor.NearestEnemy(alertRadius);
+
+            // D15 · La mosca parásita es prioridad: si ya la persigue y sigue siendo su enemiga (volando, para una ácida), no la
+            // suelta aunque se aleje de alertRadius. Sin esto, al pasar el radio volvía a su sala (la Guardería), la mosca
+            // volvía a entrar en el radio, y se quedaba yendo y viniendo sin matarla.
+            if (threat == null && Goal == BrainGoal.Fight && foe is IConditionalFoe && Brawl.IsAlive(foe) && Foes.IsFoe(combatant, foe))
+                threat = foe;
+
             if (Goal == BrainGoal.Flee && (threat != null || Step == BrainStep.Moving || Step == BrainStep.None))
             {
                 if (threat != null) foe = threat;
@@ -509,7 +518,7 @@ namespace Myrmutation.Ants
         private void TickFight()
         {
             // Si alguien la ataca, se defiende de ese; si no, del enemigo que ha visto.
-            var target = sensor.NearestAttacker() ?? (Brawl.IsAlive(foe) ? foe : sensor.NearestEnemy(alertRadius));
+            var target = sensor.NearestAttacker() ?? (Brawl.IsAlive(foe) && Foes.IsFoe(combatant, foe) ? foe : sensor.NearestEnemy(alertRadius));
             if (!Brawl.IsAlive(target))
             {
                 Brawl.Disengage(combatant);
@@ -528,7 +537,7 @@ namespace Myrmutation.Ants
             // Sin estado nuevo: tras el escupitajo, el siguiente ciclo sigue como siempre (acercarse y forcejear).
             if (TryAcidSpit(target, p)) return;
 
-            if (Brawl.InReach(combatant, target))
+            if (Foes.CanBrawl(target) && Brawl.InReach(combatant, target))   // D15: a una mosca en el aire no se la forcejea
             {
                 HasNoPath = false;
                 bool right = p.x >= transform.position.x;

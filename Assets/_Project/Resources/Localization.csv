@@ -582,3 +582,16 @@ antname.guinda,Guinda,Cherry
 antname.mostaza,Mostaza,Mustard
 antname.reina,Reina,Queen
 antname.glotona,Glotona,Glutton
+prey.mosca.name,Mosca,Fly
+log.fly.radar,Las antenas notan una mosca que entra por el pozo,The antennae pick up a fly coming in through the shaft
+log.fly.hatched,Una mosca ha salido de la Guardería,A fly has hatched from the Nursery
+log.fly.killedBy,{0} ha matado a la mosca,{0} killed the fly
+log.fly.died,Ha muerto la mosca,The fly died
+log.fly.corpse,Las obreras llevan el cadáver de la mosca al Festín: nueva presa,The workers carry the fly's corpse to the Feast: new prey
+log.fly.ate.egg,Una mosca se ha comido un huevo de la Guardería,A fly ate an egg in the Nursery
+log.fly.ate.larva,Una mosca se ha comido una larva de la Guardería,A fly ate a larva in the Nursery
+log.nursery.discardFake,Era un huevo de mosca: ya está fuera,It was a fly egg: it is gone
+log.nursery.discard,Has tirado una cría de la Guardería,You threw out a nursery brood
+nursery.discard.egg,¿Tirar este huevo? Se perderá lo invertido,Throw this egg away? What was invested is lost
+nursery.discard.larva,¿Tirar esta larva? Se perderá lo invertido,Throw this larva away? What was invested is lost
+nursery.discard.pupa,¿Tirar esta pupa? Se perderá lo invertido,Throw this pupa away? What was invested is lost

@@ -65,6 +65,10 @@ namespace Myrmutation.Colony
         [SerializeField] private Sprite eggSprite;
         [SerializeField] private Sprite larvaSprite;
         [SerializeField] private Sprite pupaSprite;
+        [Tooltip("D15 · Huevo, larva y pupa falsos (de la mosca parásita). Vacío: dibujo provisional, más alargado y verdoso")]
+        [SerializeField] private Sprite fakeEggSprite;
+        [SerializeField] private Sprite fakeLarvaSprite;
+        [SerializeField] private Sprite fakePupaSprite;
         [Tooltip("Tamaño de la cría según su casta")]
         [SerializeField] private float minorScale = 1f;
         [SerializeField] private float mediaScale = 1.25f;
@@ -92,6 +96,17 @@ namespace Myrmutation.Colony
         /// <summary>Huevos fuera de la Guardería (en el suelo o a cuestas).</summary>
         public IReadOnlyList<Egg> Eggs => eggs;
         public int InTransit => eggs.Count;
+
+        /// <summary>
+        /// D15 · Centro del dibujo de una cría de la Guardería (para saber si el jugador la ha tocado). False si no se ve.
+        /// </summary>
+        public bool TryGetBroodPosition(Brood b, out Vector3 position)
+        {
+            position = default;
+            if (b == null || !views.TryGetValue(b, out var go) || go == null) return false;
+            position = go.TryGetComponent<SpriteRenderer>(out var sr) && sr.sprite != null ? sr.bounds.center : go.transform.position;
+            return true;
+        }
 
         /// <summary>Algún huevo lleva un rato sin nadie que lo lleve (para avisar en el panel de la Guardería).</summary>
         public bool AnyWaitingForCarrier
@@ -391,13 +406,13 @@ namespace Myrmutation.Colony
                 var b = nursery.AllBrood[i];
                 if (!views.TryGetValue(b, out var go) || go == null)
                 {
-                    go = CreateView($"Cría #{b.Id}", b.Stage, b.Caste);
+                    go = CreateView($"Cría #{b.Id}", b.Stage, b.Caste, b.Fake);
                     views[b] = go;
                     viewStage[b] = b.Stage;
                 }
                 else if (viewStage[b] != b.Stage)
                 {
-                    go.GetComponent<SpriteRenderer>().sprite = SpriteFor(b.Stage);
+                    go.GetComponent<SpriteRenderer>().sprite = SpriteFor(b.Stage, b.Fake);
                     viewStage[b] = b.Stage;
                 }
                 // Sin casta (huevos de pruebas): tamaño de la Media hasta que la tenga.
@@ -413,19 +428,28 @@ namespace Myrmutation.Colony
             return false;
         }
 
-        private GameObject CreateView(string name, BroodStage stage, CasteData caste)
+        private GameObject CreateView(string name, BroodStage stage, CasteData caste, bool fake = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(transform, true);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = SpriteFor(stage);
+            sr.sprite = SpriteFor(stage, fake);
             sr.sortingOrder = floorSortingOrder;
             go.transform.localScale = Vector3.one * ScaleFor(caste);
             return go;
         }
 
-        private Sprite SpriteFor(BroodStage stage)
+        private Sprite SpriteFor(BroodStage stage, bool fake = false)
         {
+            if (fake)
+            {
+                switch (stage)
+                {
+                    case BroodStage.Larva: return fakeLarvaSprite != null ? fakeLarvaSprite : BroodSprites.Get(stage, true);
+                    case BroodStage.Pupa:  return fakePupaSprite != null ? fakePupaSprite : BroodSprites.Get(stage, true);
+                    default:               return fakeEggSprite != null ? fakeEggSprite : BroodSprites.Get(stage, true);
+                }
+            }
             switch (stage)
             {
                 case BroodStage.Larva: return larvaSprite != null ? larvaSprite : BroodSprites.Get(stage);

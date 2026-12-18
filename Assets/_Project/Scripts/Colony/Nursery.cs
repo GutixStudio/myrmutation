@@ -3,6 +3,7 @@ using Myrmutation.Ants;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using Myrmutation.Economy;
+using Myrmutation.Flies;
 using Myrmutation.Genetics;
 using UnityEngine;
 using Myrmutation.Localization;
@@ -20,6 +21,9 @@ namespace Myrmutation.Colony
         public float Duration;       // segundos que dura la fase actual (0 = esperando comida)
         public CasteData Caste;      // se fija al alimentar la larva
         public float WaitingFood;    // segundos que la larva lleva sin alimentar
+
+        /// <summary>D15 · Huevo falso de la mosca parásita: crece como una cría más pero de él sale una mosca, no una hormiga.</summary>
+        public bool Fake;
 
         public bool IsFed => Caste != null;
         public bool NeedsFood => Stage == BroodStage.Larva && !IsFed;
@@ -42,11 +46,19 @@ namespace Myrmutation.Colony
     ///   1 de biomasa por cada biomassSecondsPerUnit segundos de crecimiento de cada cría que crece (las larvas que
     ///   esperan comida no gastan). Sin biomasa se desactiva sola.
     ///
+    /// - D15 · Huevos falsos: la mosca parásita (FlyEvent) deja alguno entre las crías (AddFakeEgg). Ocupa sitio, crece y "come"
+    ///   (al pasar a larva gasta lo que costaría criar su casta) y, al terminar la pupa, en vez de una hormiga sale una mosca
+    ///   (FakeHatched), tras tardar fakeGrowthSlowdown (×2) veces lo de una cría de verdad. Tocar una cría pregunta si se tira (FakeBroodTap → Discard). La mosca nacida se queda y se come huevos
+    ///   y larvas de verdad (Devour).
+    ///
     /// Va en un GameObject de la escena (uno solo). No modifica nada de Core.
     /// </summary>
     public class Nursery : MonoBehaviour
     {
         public static Nursery Instance { get; private set; }
+
+        /// <summary>D15 · Un huevo falso ha llegado al final de la pupa (ya sacado de la lista): sale una mosca.</summary>
+        public static event System.Action<Brood> FakeHatched;
 
         [Header("Prefab y castas")]
         [SerializeField] private Ant antPrefab;
@@ -61,6 +73,8 @@ namespace Myrmutation.Colony
         [SerializeField] private float eggSeconds = 10f;
         [SerializeField] private float larvaSeconds = 10f;
         [SerializeField] private float pupaSeconds = 10f;
+        [Tooltip("D15 · Los huevos falsos de la mosca crecen tantas veces más despacio (2 = tardan el doble en eclosionar, en cada fase): da tiempo a matar a la intrusa")]
+        [SerializeField] private float fakeGrowthSlowdown = 2f;
 
         [Header("Obreras de la Guardería")]
         [Tooltip("Velocidad = 1 + este valor × suma de eficiencias de las obreras asignadas a la Guardería")]
@@ -101,6 +115,8 @@ namespace Myrmutation.Colony
         public int Incoming { get; private set; }
         public float SpeedMultiplier { get; private set; } = 1f;
         public float EggSeconds => eggSeconds;
+        /// <summary>D15 · Cuántas veces más despacio crece una cría falsa que una de verdad.</summary>
+        public float FakeSlowdown => Mathf.Max(0.01f, fakeGrowthSlowdown);
 
         // ---------- Biomasa (D11) ----------
         /// <summary>El jugador quiere acelerar la cría con biomasa (botón del panel de la Guardería).</summary>
@@ -143,13 +159,17 @@ namespace Myrmutation.Colony
             Instance = this;
             // B12: los huevos los lleva una obrera; así no hay que añadir nada a la escena.
             if (GetComponent<BroodTransport>() == null) gameObject.AddComponent<BroodTransport>();
+            // D15: el evento de la mosca parásita (y los huevos falsos que deja) también se añade solo.
+            if (FlyEvent.Instance == null && GetComponent<FlyEvent>() == null) gameObject.AddComponent<FlyEvent>();
         }
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
-        private void Update()
+        private void Update() => Tick(Time.deltaTime);
+
+        /// <summary>Avanza la cría dt segundos (Update la llama cada frame; los tests, a mano).</summary>
+        public void Tick(float dt)
         {
-            float dt = Time.deltaTime;
             if (brood.Count == 0) IsBoosting = false;
             if (dt <= 0f || brood.Count == 0) return;
 
@@ -169,14 +189,14 @@ namespace Myrmutation.Colony
                     continue;
                 }
 
-                b.Timer += step;
+                b.Timer += b.Fake ? step / FakeSlowdown : step;   // D15: la falsa tarda más en eclosionar
                 if (b.Timer < b.Duration) continue;
 
                 switch (b.Stage)
                 {
                     case BroodStage.Egg:   SetStage(b, BroodStage.Larva, b.IsFed ? larvaSeconds : 0f); break; // B12: sin casta, espera comida
                     case BroodStage.Larva: SetStage(b, BroodStage.Pupa, pupaSeconds); break;
-                    case BroodStage.Pupa:  brood.RemoveAt(i); Hatch(b); break;
+                    case BroodStage.Pupa:  brood.RemoveAt(i); if (b.Fake) FakeHatched?.Invoke(b); else Hatch(b); break;   // D15: del huevo falso sale una mosca
                 }
             }
         }
@@ -223,6 +243,48 @@ namespace Myrmutation.Colony
             brood.Add(b);
             if (logEvents) Debug.Log($"[Nursery] Huevo #{b.Id}" + (caste != null ? $" ({caste.caste})" : ""), this);
             return b;
+        }
+
+        /// <summary>
+        /// D15 · La mosca parásita deja un huevo falso. Lleva una casta (la de la hormiga que imita) para que crezca solo, como
+        /// los huevos del jugador. Null si la Guardería está llena (no se pone) o no hay casta.
+        /// </summary>
+        public Brood AddFakeEgg(CasteData caste)
+        {
+            if (caste == null || !HasSpace) return null;
+            var b = new Brood { Id = nextId++, Stage = BroodStage.Egg, Duration = eggSeconds, Caste = caste, Fake = true };
+            brood.Add(b);
+            if (logEvents) Debug.Log($"[Nursery] Huevo FALSO #{b.Id}", this);
+            return b;
+        }
+
+        /// <summary>D15 · Una de las castas al azar (para el huevo falso). Null si no hay ninguna.</summary>
+        public CasteData RandomCaste()
+        {
+            var pool = castes.FindAll(c => c != null);
+            return pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null;
+        }
+
+        /// <summary>
+        /// D15 · Tira una cría (el jugador toca una y confirma). Se pierde lo invertido, sea un huevo falso o uno de verdad.
+        /// False si ya no está.
+        /// </summary>
+        public bool Discard(Brood b)
+        {
+            if (b == null || !brood.Remove(b)) return false;
+            EventBus.Publish(new LogMessage(b.Fake ? LogCategory.Info : LogCategory.Aviso,
+                Loc.T(b.Fake ? "log.nursery.discardFake" : "log.nursery.discard"), transform));
+            return true;
+        }
+
+        /// <summary>
+        /// D15 · Una mosca residente se come un huevo o una larva de verdad (la pupa y las crías falsas no). Se pierde lo
+        /// invertido. False si ya no está o no se puede comer. El aviso en el registro lo da FlyEvent.
+        /// </summary>
+        public bool Devour(Brood b)
+        {
+            if (b == null || b.Fake || b.Stage == BroodStage.Pupa) return false;
+            return brood.Remove(b);
         }
 
         /// <summary>
@@ -279,7 +341,17 @@ namespace Myrmutation.Colony
             b.Timer = 0f;
             b.Duration = duration;
             b.WaitingFood = 0f;
+            if (b.Fake && stage == BroodStage.Larva) FeedFake(b);
             if (logEvents) Debug.Log($"[Nursery] #{b.Id} → {stage}", this);
+        }
+
+        // D15: la larva falsa "come": se lleva lo que costaría criar su casta (o lo que quede, sin bloquear nunca la cría).
+        private void FeedFake(Brood b)
+        {
+            var rm = ResourceManager.Instance;
+            if (rm == null || b.Caste == null) return;
+            int cost = Mathf.Min(b.Caste.foodCostToRaise, rm.Get(ResourceType.Food));
+            if (cost > 0) rm.TrySpend(ResourceType.Food, cost);
         }
 
         private void Hatch(Brood b)

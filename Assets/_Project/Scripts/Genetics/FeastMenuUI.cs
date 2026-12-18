@@ -301,7 +301,7 @@ namespace Myrmutation.Genetics
                 }
 
                 // Si el Festín no se puede hacer, la presa vuelve al almacén en vez de perderse.
-                if (!feast.DevourPrey(selectedEater, prey.gene, out var outcome, out var gained))
+                if (!feast.DevourPrey(selectedEater, prey, out var outcome, out var gained))   // D15: con la presa entera, para su biomasa
                 {
                     exp.AddPrey(prey);
                     ShowResult(Loc.T("feast.cantFeast"));
@@ -475,4 +475,4 @@ namespace Myrmutation.Genetics
             foreach (var prey in testPrey) exp.AddPrey(prey);
         }
     }
-}
+}

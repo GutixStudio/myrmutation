@@ -6,13 +6,24 @@ namespace Myrmutation.Colony
     /// <summary>
     /// B12 · Dibujos provisionales de las crías (huevo, larva y pupa) hasta que llegue el arte de F22.
     /// Pixel art hecho por código, con el pivote abajo en el centro para que se apoyen en el suelo.
+    /// D15 · Las crías falsas de la mosca parásita (fake = true) son casi iguales, pero el huevo es más alargado y los tres
+    /// tienen otro tono (verdoso el huevo y la larva, rojizo la pupa): la pista que el jugador aprende a reconocer.
     /// </summary>
     public static class BroodSprites
     {
-        private static Sprite egg, larva, pupa;
+        private static Sprite egg, larva, pupa, fakeEgg, fakeLarva, fakePupa;
 
-        public static Sprite Get(BroodStage stage)
+        public static Sprite Get(BroodStage stage, bool fake = false)
         {
+            if (fake)
+            {
+                switch (stage)
+                {
+                    case BroodStage.Larva: return fakeLarva != null ? fakeLarva : fakeLarva = Make(LarvaRows, "CriaLarvaFalsoProvisional");
+                    case BroodStage.Pupa:  return fakePupa != null ? fakePupa : fakePupa = Make(PupaRows, "CriaPupaFalsoProvisional");
+                    default:               return fakeEgg != null ? fakeEgg : fakeEgg = Make(FakeEggRows, "CriaHuevoFalsoProvisional");
+                }
+            }
             switch (stage)
             {
                 case BroodStage.Larva: return larva != null ? larva : larva = Make(LarvaRows, "CriaLarvaProvisional");
@@ -27,6 +38,21 @@ namespace Myrmutation.Colony
             "..oo..",
             ".ohwo.",
             "ohwwwo",
+            "owwwwo",
+            "owwwwo",
+            "owwwwo",
+            ".owwo.",
+            "..oo..",
+        };
+
+        // D15 · Más alargado que el de hormiga (10 filas en vez de 8).
+        private static readonly string[] FakeEggRows =
+        {
+            "..oo..",
+            ".ohwo.",
+            "ohwwwo",
+            "owwwwo",
+            "owwwwo",
             "owwwwo",
             "owwwwo",
             "owwwwo",
@@ -60,6 +86,18 @@ namespace Myrmutation.Colony
         private static Color ColorOf(char c, string name)
         {
             bool isPupa = name.Contains("Pupa");
+            if (name.Contains("Falso"))
+            {
+                switch (c)
+                {
+                    case 'o': return isPupa ? new Color(0.36f, 0.18f, 0.12f) : new Color(0.46f, 0.54f, 0.38f);
+                    case 'w': return isPupa ? new Color(0.64f, 0.34f, 0.20f) : new Color(0.84f, 0.95f, 0.72f);
+                    case 'h': return Color.white;
+                    case 's': return isPupa ? new Color(0.50f, 0.26f, 0.15f) : new Color(0.70f, 0.84f, 0.56f);
+                    case 'd': return isPupa ? new Color(0.45f, 0.22f, 0.14f) : new Color(0.62f, 0.70f, 0.34f);
+                    default:  return Color.clear;
+                }
+            }
             switch (c)
             {
                 case 'o': return isPupa ? new Color(0.45f, 0.33f, 0.20f) : new Color(0.55f, 0.50f, 0.42f);

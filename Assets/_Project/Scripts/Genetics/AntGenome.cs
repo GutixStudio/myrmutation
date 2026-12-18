@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Myrmutation.Ants;
+using Myrmutation.Combat;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
 using UnityEngine;
@@ -56,10 +57,11 @@ namespace Myrmutation.Genetics
 
         public bool HasGene(GeneData gene) => gene != null && Owner.Genes.Contains(gene);
 
-        ///Añade un gen y recalcula. Devuelve false si es nulo o ya lo tenía.
+        ///Añade un gen y recalcula. Devuelve false si es nulo, ya lo tenía o es la Glándula ácida y ya hay el máximo (AcidQuota).
         public bool AddGene(GeneData gene)
         {
             if (gene == null || Owner.Genes.Contains(gene)) return false;
+            if (AcidQuota.IsAcid(gene) && !AcidQuota.CanGive(Owner)) return false;   // D15: 1 ácida por cada 15 hormigas (AcidQuota)
 
             if (replaceSameSlot && gene.slot != BodySlot.None)
                 Owner.Genes.RemoveAll(g => g != null && g.slot == gene.slot);
@@ -88,4 +90,4 @@ namespace Myrmutation.Genetics
             if (TryGetComponent<AntVisual>(out var visual)) visual.Refresh();
         }
     }
-}
+}

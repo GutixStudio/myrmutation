@@ -81,7 +81,9 @@ namespace Myrmutation.Combat.Testing
             if (ant == null) return;
             var genome = ant.GetComponent<AntGenome>();
             if (genome == null) genome = ant.gameObject.AddComponent<AntGenome>();
-            message = genome.AddGene(acidGene) ? $"{ant.Name} ya tiene la Glándula ácida" : $"{ant.Name} ya la tenía";
+            message = genome.AddGene(acidGene) ? $"{ant.Name} ya tiene la Glándula ácida"
+                : genome.HasGene(acidGene) ? $"{ant.Name} ya la tenía"
+                : $"Tope de ácidas: {AcidQuota.AcidCount()}/{AcidQuota.Allowed(AcidQuota.Workers())} ({AcidQuota.Workers()} hormigas sin reina)";
         }
     }
 }

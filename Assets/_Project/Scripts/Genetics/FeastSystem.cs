@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Myrmutation.Ants;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
+using Myrmutation.Expedition;
 using Myrmutation.Infection;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -216,7 +217,14 @@ namespace Myrmutation.Genetics
         public bool DevourPrey(Ant eater, GeneData preyGene) => DevourPrey(eater, preyGene, out _, out _);
 
         /// <summary>Igual, pero dice qué pasó (el menú del Festín, C9, lo usa para avisar al jugador).</summary>
-        public bool DevourPrey(Ant eater, GeneData preyGene, out FeastOutcome outcome, out GeneData gained)
+        public bool DevourPrey(Ant eater, GeneData preyGene, out FeastOutcome outcome, out GeneData gained) =>
+            DevourPrey(eater, preyGene, preyBiomass, out outcome, out gained);
+
+        /// <summary>D15 · Igual, con la presa entera: da su biomasa (Prey.biomass) si la tiene, y si no la normal.</summary>
+        public bool DevourPrey(Ant eater, Prey prey, out FeastOutcome outcome, out GeneData gained) =>
+            DevourPrey(eater, prey != null ? prey.gene : null, prey != null && prey.biomass > 0 ? prey.biomass : preyBiomass, out outcome, out gained);
+
+        private bool DevourPrey(Ant eater, GeneData preyGene, int biomass, out FeastOutcome outcome, out GeneData gained)
         {
             outcome = FeastOutcome.Nothing;
             gained = null;
@@ -225,8 +233,8 @@ namespace Myrmutation.Genetics
             var source = preyGene != null ? new List<GeneData> { preyGene } : new List<GeneData>();
             outcome = Mutate(eater, RollDice(prey_Gene, prey_Flaw), source, out gained);
 
-            GiveBiomass(preyBiomass);
-            Report(new FeastResult(eater, null, outcome, gained, preyBiomass), 0);
+            GiveBiomass(biomass);
+            Report(new FeastResult(eater, null, outcome, gained, biomass), 0);
             return true;
         }
 

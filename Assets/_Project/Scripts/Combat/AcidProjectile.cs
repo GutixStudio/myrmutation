@@ -93,7 +93,9 @@ namespace Myrmutation.Combat
             {
                 Vector3 at = Vector3.Lerp(from, to, tEnemy);
                 transform.position = at;
-                enemy.Health.TakeDamage(damage, source);
+                // D15: la mosca parásita recibe siempre el mismo daño del ácido (IFixedAcidDamage).
+                float dealt = enemy is IFixedAcidDamage fixedDamage ? fixedDamage.AcidDamage : damage;
+                enemy.Health.TakeDamage(dealt, source);
                 Finish(Result.HitEnemy, at, enemy);
                 return true;
             }

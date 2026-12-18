@@ -69,6 +69,8 @@ namespace Myrmutation.Expedition
         public Sprite sprite;
         [Tooltip("Peso relativo al elegir qué presa aparece")]
         [Min(0f)] public float weight = 1f;
+        [Tooltip("D15 · Biomasa que da al devorarla. 0 = la normal del Festín (FeastSystem.preyBiomass). La mosca da 3.")]
+        [Min(0)] public int biomass;
 
         public Sprite Icon => sprite != null ? sprite : gene != null ? gene.icon : null;
     }

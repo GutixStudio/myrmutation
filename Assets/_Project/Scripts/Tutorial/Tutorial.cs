@@ -89,7 +89,6 @@ namespace Myrmutation.Onboarding
         private float reachCheckedAt = -1f;
         private bool reachValue;
         private int chunksAtOpen, roomsAtOpen;
-        private readonly HashSet<int> waitingBrood = new HashSet<int>();
         private float nextNurseryCheck;
 
         // Cosas de la escena que se buscan una vez
@@ -369,26 +368,23 @@ namespace Myrmutation.Onboarding
             wasBuildOpen = open;
         }
 
-        // Una larva que esperaba comida y ya tiene casta: el jugador ha elegido casta.
+        // B12: elegir casta encarga un huevo a la reina. Ya ha elegido si la reina ha recibido algún encargo.
         private void ObserveNursery(float now)
         {
             if (now < nextNurseryCheck) return;
             nextNurseryCheck = now + 0.25f;
-            var nursery = Nursery.Instance;
-            if (nursery == null) return;
-            foreach (var brood in nursery.AllBrood)
-            {
-                if (brood.NeedsFood) waitingBrood.Add(brood.Id);
-                else if (brood.IsFed && waitingBrood.Contains(brood.Id)) casteFed = true;
-            }
+            var queen = Queen.Current;
+            if (queen != null && queen.OrdersPlaced > 0) casteFed = true;
         }
 
+        // B12: la Guardería está vacía (sin crías ni huevos encargados o de camino) y la reina puede poner uno.
         private static bool LarvaWaiting()
         {
             var nursery = Nursery.Instance;
-            if (nursery == null) return false;
-            foreach (var brood in nursery.AllBrood)
-                if (brood.NeedsFood) return true;
+            var queen = Queen.Current;
+            if (nursery == null || queen == null || nursery.AllBrood.Count + nursery.Incoming > 0) return false;
+            foreach (var caste in nursery.Castes)
+                if (queen.CanOrder(caste)) return true;
             return false;
         }
 
@@ -622,7 +618,7 @@ namespace Myrmutation.Onboarding
                     target: Btn("ConfirmButton"),
                     abort: () => (!BuildOpen && !TunnelJoined()) || (BuildOpen && !RoomReached()))));
 
-            // 3 · Elegir casta: hace falta una larva esperando comida.
+            // 3 · Elegir casta (B12: encargar un huevo a la reina): hace falta que la Guardería esté vacía y se pueda.
             chapters.Add(new TutorialChapter(ChCaste, TutorialTexts.Keys.CasteDone,
                     ready: LarvaWaiting, satisfied: () => casteFed)
                 .Add(new TutorialStage(TutorialTexts.Keys.CasteTab,

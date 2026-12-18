@@ -17,8 +17,8 @@ tutorial.room.pick,Toca <b>Salas</b> y elige la <b>Cámara del Festín</b>: ahí
 tutorial.room.place,"Colócala en tierra firme, algo apartada del nido y de los túneles (en táctil, confirma con √). Si no cabe, la barra de abajo te dice por qué.","Place it on solid ground, a bit away from the nest and tunnels (on touch, confirm with √). If it doesn't fit, the bar below tells you why."
 tutorial.room.confirm,Pulsa <b>Aceptar</b> para dejarla en los planos.,Press <b>Accept</b> to put it on the blueprints.
 tutorial.room.done,¡Sala en los planos! Pero está aislada: las obreras no llegan. Hace falta un túnel que la conecte con el nido.,Room on the blueprints! But it's isolated: the workers can't reach it. It needs a tunnel connecting it to the nest.
-tutorial.caste.tab,¡Una larva con hambre! Abre la pestaña <b>Guardería</b> (la que avisa con un !).,A hungry larva! Open the <b>Nursery</b> tab (the one flagged with a !).
-tutorial.caste.pick,"Elige su casta: <b>Menor</b>, <b>Media</b> o <b>Mayor</b>. Las grandes aguantan y cargan más, pero cuestan más comida.","Choose its caste: <b>Minor</b>, <b>Medium</b> or <b>Major</b>. Big ones are tougher and carry more, but cost more food."
+tutorial.caste.tab,¡La Guardería está vacía! Abre la pestaña <b>Guardería</b> (la que avisa con un !).,The Nursery is empty! Open the <b>Nursery</b> tab (the one flagged with a !).
+tutorial.caste.pick,"Elige casta: <b>Menor</b>, <b>Media</b> o <b>Mayor</b>. La reina pondrá el huevo y una obrera lo llevará a la Guardería. Las grandes aguantan y cargan más, pero cuestan más comida.","Choose a caste: <b>Minor</b>, <b>Medium</b> or <b>Major</b>. The queen will lay the egg and a worker will carry it to the Nursery. Big ones are tougher and carry more, but cost more food."
 tutorial.caste.done,Una obrera más para la causa. (La causa soy yo.),One more worker for the cause. (I am the cause.)
 tutorial.exp.tab,"Para ganar el invierno hace falta comida, y la comida está fuera. Abre la pestaña <b>Expedición</b>.","To win the winter you need food, and the food is outside. Open the <b>Expedition</b> tab."
 tutorial.exp.send,"Elige con - y + cuántas salen y pulsa <b>Enviar expedición</b>. Traen hojas y, con suerte, presas.","Use - and + to choose how many go out and press <b>Send expedition</b>. They bring back leaves and, with luck, prey."
@@ -32,7 +32,7 @@ tutorial.ui.skipStep,Saltar paso,Skip step
 tutorial.ui.skipAll,Saltar tutorial,Skip tutorial
 tutorial.menu.replay,Repetir tutorial,Replay tutorial
 tutorial.hint.foodLow,Queda poca comida. Manda una expedición: una presa se puede comer en el Festín (+8 comida). Y ojo con criar más bocas.,Food is running low. Send an expedition: prey can be eaten in the Feast Chamber (+8 food). And careful with breeding more mouths.
-tutorial.hint.larva,Una larva espera comida. Abre la pestaña <b>Guardería</b> y elige su casta: sin tu decisión no crece.,A larva is waiting for food. Open the <b>Nursery</b> tab and choose its caste: it won't grow until you decide.
+tutorial.hint.larva,La Guardería está vacía. Abre la pestaña <b>Guardería</b> y elige casta: la reina solo pone huevos cuando tú lo decides.,The Nursery is empty. Open the <b>Nursery</b> tab and choose a caste: the queen only lays eggs when you decide.
 tutorial.hint.prey,¡Una presa! Llévala a la <b>Cámara del Festín</b> y prueba suerte con sus genes.,Prey! Take it to the <b>Feast Chamber</b> and try your luck with its genes.
 tutorial.hint.autumn,"Llega el otoño: el invierno está a la vuelta de la esquina. Revisa la previsión de comida, arriba.",Autumn is here: winter is just around the corner. Check the food forecast up top.
 tutorial.hint.winter,¡Invierno! Ya no hay expediciones y se come más. Aguanta con lo que tengas hasta el final.,Winter! No more expeditions and everyone eats more. Hold out with what you have until the end.
@@ -398,11 +398,17 @@ nursery.count,Guardería {0}/{1}  ·  ,Nursery {0}/{1}  ·
 nursery.brood,Huevos {0} · Larvas {1} · Pupas {2},Eggs {0} · Larvae {1} · Pupae {2}
 nursery.waiting.one,¡1 larva espera comida! Elige casta:,1 larva is waiting for food! Choose a caste:
 nursery.waiting.many,¡{0} larvas esperan comida! Elige casta:,{0} larvae are waiting for food! Choose a caste:
+nursery.incoming,Encargados {0} · De camino {1},Ordered {0} · On the way {1}
+nursery.noCarrier,Un huevo espera en la Sala Real a una obrera libre,An egg is waiting in the Royal Chamber for a free worker
+nursery.pick,Elige casta: la reina pondrá un huevo,Choose a caste: the queen will lay an egg
 build.progress,{0} · {1} %,{0} · {1}%
 build.noFreeWorkers,Sin obreras libres,No free workers
 # ---- Log · herencia de la reina (QueenGenome) ----,,
 log.queen.inheritsGene,La reina hereda {0}: todas las nuevas {1} nacerán con este gen,The queen inherits {0}: all new {1} will be born with this gene
 log.queen.inheritsFlaw,La reina hereda {0}: todas las nuevas {1} nacerán con esta tara,The queen inherits {0}: all new {1} will be born with this flaw
+log.queen.laidEgg,La reina ha puesto un huevo ({0}),The queen has laid an egg ({0})
+log.brood.carry,{0} lleva el huevo a la Guardería,{0} carries the egg to the Nursery
+log.brood.dropped,Se ha caído un huevo por el camino: otra obrera lo recogerá,An egg was dropped on the way: another worker will pick it up
 caste.minor.plural,Menores,Minor ants
 caste.media.plural,Medias,Medium ants
 caste.major.plural,Mayores,Major ants

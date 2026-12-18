@@ -10,10 +10,11 @@ using Myrmutation.Localization;
 namespace Myrmutation.UI
 {
     /// <summary>
-    /// A5 · Barra de la Guardería en el HUD: muestra las crías y deja elegir la casta de la larva
-    /// que lleva más tiempo esperando (Menor / Media / Mayor). Sin esto, en Game nadie alimenta
-    /// a las larvas (BroodTester es solo de pruebas).
-    /// Los botones solo se activan si hay una larva esperando y comida suficiente.
+    /// A5 · Barra de la Guardería en el HUD: muestra las crías y deja elegir casta (Menor / Media / Mayor).
+    /// B12 · Elegir casta encarga un huevo a la reina (Queen.OrderEgg): lo pone en la Sala Real y una obrera lo trae.
+    /// El botón dice lo que cuesta (huevo + criar la casta) y solo se activa si la reina puede ponerlo ya (Guardería
+    /// construida, hueco libre y comida). También dice cuántos hay encargados o de camino, y avisa si un huevo espera a
+    /// una obrera libre.
     /// </summary>
     public class NurseryUI : MonoBehaviour
     {
@@ -61,9 +62,9 @@ namespace Myrmutation.UI
                 return;
             }
 
-            if (minorButton != null) minorButton.onClick.AddListener(() => FeedOldest(CasteType.Minor));
-            if (mediaButton != null) mediaButton.onClick.AddListener(() => FeedOldest(CasteType.Media));
-            if (majorButton != null) majorButton.onClick.AddListener(() => FeedOldest(CasteType.Major));
+            if (minorButton != null) minorButton.onClick.AddListener(() => Order(CasteType.Minor));
+            if (mediaButton != null) mediaButton.onClick.AddListener(() => Order(CasteType.Media));
+            if (majorButton != null) majorButton.onClick.AddListener(() => Order(CasteType.Major));
 
             SetLabels();
             EventBus.Subscribe<LanguageChanged>(OnLanguageChanged);   // E23
@@ -88,22 +89,14 @@ namespace Myrmutation.UI
         }
 
         // ---------- Acciones ----------
-        private void FeedOldest(CasteType type)
+        // B12: elegir casta encarga el huevo a la reina (paga y reserva el hueco).
+        private void Order(CasteType type)
         {
             var nursery = Nursery.Instance;
-            if (nursery == null) return;
-            var larva = OldestWaiting(nursery);
-            var caste = nursery.GetCaste(type);
-            if (larva != null && caste != null) nursery.Feed(larva, caste);
+            var queen = Queen.Current;
+            if (nursery == null || queen == null) return;
+            queen.OrderEgg(nursery.GetCaste(type));
             Refresh();
-        }
-
-        private static Brood OldestWaiting(Nursery nursery)
-        {
-            Brood best = null;
-            foreach (var b in nursery.AllBrood)
-                if (b.NeedsFood && (best == null || b.WaitingFood > best.WaitingFood)) best = b;
-            return best;
         }
 
         // ---------- Visual ----------
@@ -113,9 +106,17 @@ namespace Myrmutation.UI
             if (nursery == null)
             {
                 if (statusText != null) statusText.text = Loc.T("nursery.none");
-                SetInteractable(false, null);
+                SetInteractable(null, null);
                 return;
             }
+
+            SetLabels();   // el coste depende de la reina, que puede despertar después que este panel
+            var queen = Queen.Current;
+            var transport = BroodTransport.Instance;
+            int ordered = queen != null ? queen.PendingOrders : 0;
+            int onTheWay = transport != null ? transport.InTransit : 0;
+            int total = nursery.AllBrood.Count + nursery.Incoming;
+            bool canOrder = CanOrderAny(nursery, queen);
 
             int eggs = 0, larvae = 0, waiting = 0, pupae = 0;
             foreach (var b in nursery.AllBrood)
@@ -131,8 +132,12 @@ namespace Myrmutation.UI
             if (statusText != null)
             {
                 var sb = new StringBuilder();
-                sb.Append(Loc.T("nursery.count", nursery.AllBrood.Count, nursery.Capacity));
+                sb.Append(Loc.T("nursery.count", total, nursery.Capacity));
                 sb.Append(Loc.T("nursery.brood", eggs, larvae, pupae));
+                if (ordered + onTheWay > 0) sb.Append("\n" + Loc.T("nursery.incoming", ordered, onTheWay));
+                if (transport != null && transport.AnyWaitingForCarrier) sb.Append($"\n<color=#FFD24A>{Loc.T("nursery.noCarrier")}</color>");
+                else if (total == 0 && canOrder) sb.Append($"\n<color=#FFD24A>{Loc.T("nursery.pick")}</color>");
+                // Huevos sin casta (solo de pruebas, BroodTester): la larva espera a que se la alimente.
                 if (waiting > 0) sb.Append($"\n<color=#FFD24A>{Loc.T(waiting == 1 ? "nursery.waiting.one" : "nursery.waiting.many", waiting)}</color>");
                 // D11 · Biomasa: si acelera la cría, se dice aquí (se activa en el panel de la Guardería)
                 if (nursery.IsBoosting)
@@ -140,11 +145,19 @@ namespace Myrmutation.UI
                 statusText.text = sb.ToString();
             }
 
-            if (waitingHighlight != null) waitingHighlight.SetActive(waiting > 0);
-            SetInteractable(waiting > 0, nursery);
+            // El "!" de la pestaña: la Guardería está vacía y se puede encargar un huevo.
+            if (waitingHighlight != null) waitingHighlight.SetActive(total == 0 && canOrder);
+            SetInteractable(nursery, queen);
         }
 
-        private void SetInteractable(bool anyWaiting, Nursery nursery)
+        private static bool CanOrderAny(Nursery nursery, Queen queen)
+        {
+            if (nursery == null || queen == null) return false;
+            foreach (var c in nursery.Castes) if (queen.CanOrder(c)) return true;
+            return false;
+        }
+
+        private void SetInteractable(Nursery nursery, Queen queen)
         {
             Set(minorButton, CasteType.Minor);
             Set(mediaButton, CasteType.Media);
@@ -153,7 +166,7 @@ namespace Myrmutation.UI
             void Set(Button b, CasteType type)
             {
                 if (b == null) return;
-                b.interactable = anyWaiting && nursery != null && nursery.CanAfford(nursery.GetCaste(type));
+                b.interactable = nursery != null && queen != null && queen.CanOrder(nursery.GetCaste(type));
             }
         }
 
@@ -162,7 +175,9 @@ namespace Myrmutation.UI
             if (b == null) return;
             var text = b.GetComponentInChildren<TMP_Text>();
             var caste = Nursery.Instance != null ? Nursery.Instance.GetCaste(type) : null;
-            if (text != null) text.text = caste != null ? $"{label} ({caste.foodCostToRaise})" : label;
+            int cost = caste == null ? 0 : Queen.Current != null ? Queen.Current.OrderCost(caste) : caste.foodCostToRaise;
+            string want = caste != null ? $"{label} ({cost})" : label;
+            if (text != null && text.text != want) text.text = want;
         }
     }
 }

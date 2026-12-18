@@ -29,8 +29,11 @@ namespace Myrmutation.Colony
     /// <summary>
     /// D2 · Guardería: huevo → larva → pupa → adulta, con temporizadores.
     ///
-    /// - La reina (Queen) llama a AddEgg().
-    /// - La larva espera a que se la alimente: Feed(larva, casta) gasta foodCostToRaise y fija la casta.
+    /// - B12 · El huevo llega ya con su casta (el jugador la elige al encargarlo a la reina, que lo pone en la Sala Real y una
+    ///   obrera lo trae: BroodTransport): AddEgg(casta, reserved). El hueco se reserva al encargarlo (Reserve), así que la
+    ///   capacidad cuenta también los huevos encargados y los que vienen de camino (Incoming). Con casta, la larva no
+    ///   espera comida: crece sola (ya se pagó al encargarlo).
+    /// - Sin casta (AddEgg() a secas, BroodTester): como antes, la larva espera a que se la alimente con Feed(larva, casta).
     /// - Al terminar la pupa nace una hormiga del prefab con esa casta. AntGenome (C2) le copia
     ///   en su Start los genes que la reina tenga para esa casta, así que nace con el genoma de su casta.
     /// - Aplica el visual de la casta: escala (bodyScale/headScale) y tinte.
@@ -93,8 +96,11 @@ namespace Myrmutation.Colony
         public IReadOnlyList<Brood> AllBrood => brood;
         public IReadOnlyList<CasteData> Castes => castes;
         public int Capacity => capacity;
-        public bool HasSpace => brood.Count < capacity;
+        public bool HasSpace => brood.Count + Incoming < capacity;
+        /// <summary>B12 · Huevos encargados a la reina o de camino a la Guardería (ya tienen su hueco reservado).</summary>
+        public int Incoming { get; private set; }
         public float SpeedMultiplier { get; private set; } = 1f;
+        public float EggSeconds => eggSeconds;
 
         // ---------- Biomasa (D11) ----------
         /// <summary>El jugador quiere acelerar la cría con biomasa (botón del panel de la Guardería).</summary>
@@ -135,6 +141,8 @@ namespace Myrmutation.Colony
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            // B12: los huevos los lleva una obrera; así no hay que añadir nada a la escena.
+            if (GetComponent<BroodTransport>() == null) gameObject.AddComponent<BroodTransport>();
         }
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -166,7 +174,7 @@ namespace Myrmutation.Colony
 
                 switch (b.Stage)
                 {
-                    case BroodStage.Egg:   SetStage(b, BroodStage.Larva, 0f); break; // espera comida
+                    case BroodStage.Egg:   SetStage(b, BroodStage.Larva, b.IsFed ? larvaSeconds : 0f); break; // B12: sin casta, espera comida
                     case BroodStage.Larva: SetStage(b, BroodStage.Pupa, pupaSeconds); break;
                     case BroodStage.Pupa:  brood.RemoveAt(i); Hatch(b); break;
                 }
@@ -200,13 +208,20 @@ namespace Myrmutation.Colony
         }
 
         // ---------- API ----------
-        /// <summary>La reina pone un huevo. Devuelve null si la Guardería está llena.</summary>
-        public Brood AddEgg()
+        /// <summary>B12 · Reserva el hueco de un huevo encargado a la reina (cuenta para la capacidad hasta que llega).</summary>
+        public void Reserve() => Incoming++;
+
+        /// <summary>
+        /// Entra un huevo en la Guardería. Con casta (B12), la larva crecerá sin esperar comida. 'reserved': ya tenía su
+        /// hueco (Reserve), que pasa a ser suyo. Devuelve null si la Guardería está llena (sin hueco reservado).
+        /// </summary>
+        public Brood AddEgg(CasteData caste = null, bool reserved = false)
         {
-            if (!HasSpace) return null;
-            var b = new Brood { Id = nextId++, Stage = BroodStage.Egg, Duration = eggSeconds };
+            if (reserved && Incoming > 0) Incoming--;
+            else if (!HasSpace) return null;
+            var b = new Brood { Id = nextId++, Stage = BroodStage.Egg, Duration = eggSeconds, Caste = caste };
             brood.Add(b);
-            if (logEvents) Debug.Log($"[Nursery] Huevo #{b.Id}", this);
+            if (logEvents) Debug.Log($"[Nursery] Huevo #{b.Id}" + (caste != null ? $" ({caste.caste})" : ""), this);
             return b;
         }
 

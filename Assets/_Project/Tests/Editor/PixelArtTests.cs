@@ -328,7 +328,8 @@ namespace Myrmutation.Tests
         // A 64 PPU (AntVisual.PixelsPerUnit = PixelArt.PPU), la fila de abajo de las patas (la primera con algún píxel
         // opaco, en todos los fotogramas) cae justo en el suelo de la ruta: ni flotando ni hundida. En la superficie, el
         // suelo es la fila 324 del arte de la superficie (base de setas y piedras), 4 px por debajo del borde del terreno.
-        // La obrera va con su rig (ObreraRig): los 4 fotogramas de patas de delante y los 4 de fondo.
+        // La obrera va con su rig (ObreraRig): los 4 fotogramas de patas de delante y los 4 de fondo. La reina, con sus 17
+        // fotogramas enteros (5 de parada y 12 de andar), que van en la misma capa Legs.
         [TestCase(false, Floor.Tunnel)]
         [TestCase(false, Floor.Room)]
         [TestCase(false, Floor.Surface)]
@@ -383,7 +384,7 @@ namespace Myrmutation.Tests
                         else Assert.GreaterOrEqual(px, -0.5f, what);
                         checkedFrames++;
                     }
-                Assert.GreaterOrEqual(checkedFrames, queen ? 1 : 8, "fotogramas de patas (la obrera: 4 + 4 de fondo)");
+                Assert.AreEqual(queen ? 17 : 8, checkedFrames, "fotogramas (la reina: 5 + 12; la obrera: 4 + 4 de fondo)");
                 Call(nav, "OnDisable");
             }
             finally

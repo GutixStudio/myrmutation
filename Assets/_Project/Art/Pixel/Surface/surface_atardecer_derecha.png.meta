@@ -172,7 +172,9 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      surface_atardecer_derecha_0: 1216046658712905758
+      surface_atardecer_derecha_1: 8969786085872904862
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

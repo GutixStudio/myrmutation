@@ -17,6 +17,8 @@ namespace Myrmutation.Ants.EditorTools
     {
         private const string MenuPath = "Myrmutation/Hormiga/Crear rig desde JSON";
         private const string OutFolder = "Assets/_Project/Data/Ants";
+        private const string AntPrefab = "Assets/_Project/Prefabs/Ants/Ant.prefab";
+        private const string QueenFolder = "Assets/_Project/Art/Pixel/Ant/Queen";
 
         [MenuItem(MenuPath, true)]
         private static bool CanImport() => SelectedJson() != null;
@@ -107,6 +109,35 @@ namespace Myrmutation.Ants.EditorTools
 
         /// <summary>Para batchmode: Unity.exe -batchmode -quit -executeMethod Myrmutation.Ants.EditorTools.AntRigImporter.ImportObrera</summary>
         public static void ImportObrera() => Import("Assets/_Project/Art/Pixel/Ant/Obrera/obrera_rig.json");
+
+        /// <summary>
+        /// Asigna a Ant.prefab los fotogramas de la reina de Art/Pixel/Ant/Queen (queen_idle_1… y queen_walk_1…, en orden).
+        /// Batchmode: -executeMethod Myrmutation.Ants.EditorTools.AntRigImporter.ApplyQueenFrames
+        /// </summary>
+        [MenuItem("Myrmutation/Hormiga/Asignar fotogramas de la reina")]
+        public static void ApplyQueenFrames()
+        {
+            var root = PrefabUtility.LoadPrefabContents(AntPrefab);
+            try
+            {
+                var visual = new SerializedObject(root.GetComponent<AntVisual>());
+                Assign("queenIdle", "queen_idle");
+                Assign("queenWalk", "queen_walk");
+                visual.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, AntPrefab);
+
+                void Assign(string field, string prefix)
+                {
+                    var frames = new List<Sprite>();
+                    for (Sprite s; (s = LoadSprite($"{QueenFolder}/{prefix}_{frames.Count + 1}.png")) != null;) frames.Add(s);
+                    if (frames.Count == 0) throw new FileNotFoundException($"[AntVisual] No hay {prefix}_1.png en {QueenFolder}");
+                    var array = visual.FindProperty(field);
+                    array.arraySize = frames.Count;
+                    for (int i = 0; i < frames.Count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = frames[i];
+                }
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
 
         private static Sprite Single(string folder, Dictionary<AntLayer, string> names, AntLayer layer) =>
             names.TryGetValue(layer, out var n) ? LoadSprite($"{folder}/{n}.png") : null;

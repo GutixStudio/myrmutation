@@ -122,6 +122,7 @@ MonoBehaviour:
   digFrequency: 7
   digNodAngle: 14
   alignToPath: 1
+  verticalShaftDeg: 15
   turnSpeed: 540
   levelWhenStopped: 1
 --- !u!114 &4693328292074627435
@@ -323,23 +324,28 @@ MonoBehaviour:
   - {r: 0.43137255, g: 0.22745098, b: 0.1254902, a: 1}
   - {r: 0.76862746, g: 0.40392157, b: 0.24705882, a: 1}
   - {r: 0.9098039, g: 0.6039216, b: 0.41568628, a: 1}
-  queen:
-    legs:
-    - {fileID: 21300000, guid: 2aaf0413702f44f9a3625731953f2347, type: 3}
-    - {fileID: 21300000, guid: 00e0608e595045d6a7773be6c8207dae, type: 3}
-    - {fileID: 21300000, guid: 73fcfb90941a40e0b99a18f3a22ceab0, type: 3}
-    - {fileID: 21300000, guid: 730b8c2caca14f0785f290119b87bf4b, type: 3}
-    - {fileID: 21300000, guid: 5f95a7696696489f88e8e77baa983008, type: 3}
-    abdomen: {fileID: 21300000, guid: 1f557092602e407fa0bc8d052954ffd4, type: 3}
-    thorax: {fileID: 21300000, guid: 7c7cd9b873044ea89a06a53e9c371cdf, type: 3}
-    antenna: {fileID: 21300000, guid: 2117caa9b3874dcdb1194639d6b0a83d, type: 3}
-  queenHead: {fileID: 21300000, guid: 6b177a4a42da486da4f5a98822e8998a, type: 3}
-  queenMandible: {fileID: 21300000, guid: 5590b035c2df43f6bc074de2707fa572, type: 3}
-  queenPalette:
-  - {r: 0.15686275, g: 0.05490196, b: 0.05490196, a: 1}
-  - {r: 0.40784314, g: 0.14117648, b: 0.11764706, a: 1}
-  - {r: 0.6666667, g: 0.25882354, b: 0.19607843, a: 1}
-  - {r: 0.8862745, g: 0.5019608, b: 0.39215687, a: 1}
+  queenIdle:
+  - {fileID: 21300000, guid: 6406747aea4ab1545891952a76b3d23d, type: 3}
+  - {fileID: 21300000, guid: 8438d8bad161c28488c5601ec5c99f31, type: 3}
+  - {fileID: 21300000, guid: 5632842395cbe334884ef31f41a92aab, type: 3}
+  - {fileID: 21300000, guid: 5f16fe61262c27a4c9c41eb6a282cece, type: 3}
+  - {fileID: 21300000, guid: bd9f0ea700376a9419034b582a5627b8, type: 3}
+  queenWalk:
+  - {fileID: 21300000, guid: 86493831be06166498df5ca68aec8266, type: 3}
+  - {fileID: 21300000, guid: a336e03e29bcaa249a88274c77419f54, type: 3}
+  - {fileID: 21300000, guid: 228ac8854ce086f4a8589ea78aa79422, type: 3}
+  - {fileID: 21300000, guid: f165b73bd87034043b66a15636d34f71, type: 3}
+  - {fileID: 21300000, guid: 1e84aa3dea5311c46ab47fceb9154eda, type: 3}
+  - {fileID: 21300000, guid: 22ad2a5d940d32d43b11e3981724d133, type: 3}
+  - {fileID: 21300000, guid: fea5063c7691aae4ba0eaf9fa5fa7930, type: 3}
+  - {fileID: 21300000, guid: 276a0e14f4cac9f488acdc59c383599a, type: 3}
+  - {fileID: 21300000, guid: 474680edf34a2d64c9f97a3145871c12, type: 3}
+  - {fileID: 21300000, guid: 3dcc726f7c11e934a8ca307367a8e3cf, type: 3}
+  - {fileID: 21300000, guid: 659cb3f2aa198c14994ff84f84fd89eb, type: 3}
+  - {fileID: 21300000, guid: cdb7db7287c02ee4c9846e0fd1aeb3ac, type: 3}
+  queenFacesLeft: 1
+  queenIdleRate: 6
+  queenStride: 0.09
   defaultFlawColor: {r: 0.55, g: 0.85, b: 0.35, a: 1}
   minFlawSaturation: 0.35
   groundOffset: -0.175

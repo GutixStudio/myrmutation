@@ -53,7 +53,7 @@ namespace Myrmutation.Ants
         public ICombatant NearestAttacker() => self != null ? Brawl.NearestAttacker(self) : null;
 
         /// <summary>El enemigo vivo más cercano en línea recta dentro de 'radius' (o null).</summary>
-        public ICombatant NearestEnemy(float radius) => self != null ? Combatants.NearestEnemy(self, radius) : null;
+        public ICombatant NearestEnemy(float radius) => self != null ? Foes.NearestEnemy(self, radius) : null;   // D15: sin los que no cuentan como enemigo (mosca)
 
         /// <summary>
         /// La sala construida más lejos de la entrada siguiendo los túneles (adonde se huye). Null si no hay.

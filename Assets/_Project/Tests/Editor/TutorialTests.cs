@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System;
 using System.Reflection;
 using Myrmutation.Onboarding;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Myrmutation.Tests
 {
@@ -282,6 +284,104 @@ namespace Myrmutation.Tests
             Assert.AreEqual("low", queue.Dequeue().Id);
             Assert.IsNull(queue.Dequeue());
             Assert.AreEqual(0, queue.Count);
+        }
+
+        // ---------- ¿Llega el túnel? (TutorialReach) ----------
+
+        // Mapa de mentira de 12×6. '#' = tierra sin plano, '.' = túnel o casilla abierta, 'N' = el nido (salida), 'E' = entrada de la sala.
+        private static bool Reach(string[] rows, params RectInt[] targets)
+        {
+            int height = rows.Length, width = rows[0].Length;
+            var seeds = new List<Vector2Int>();
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    if (rows[y][x] == 'N') seeds.Add(new Vector2Int(x, y));
+            Func<Vector2Int, bool> passable = c => rows[c.y][c.x] != '#';
+            return TutorialReach.Reaches(width, height, seeds, passable, targets);
+        }
+
+        private static readonly RectInt Entrance = new RectInt(9, 0, 3, 3);
+
+        [Test]
+        public void Llega_ConUnTunelQueUneElNidoConLaEntrada()
+        {
+            var map = new[]
+            {
+                "############",
+                "############",
+                "N..........E",
+            };
+            Assert.IsTrue(Reach(map, Entrance));
+        }
+
+        [Test]
+        public void NoLlega_ConUnTunelCualquieraQueNoTocaLaEntrada()
+        {
+            // El túnel existe y sale del nido, pero se queda a mitad de camino: es justo el caso que antes se daba por bueno.
+            var map = new[]
+            {
+                "############",
+                "############",
+                "N...####..#.",
+            };
+            Assert.IsFalse(Reach(map, Entrance));
+        }
+
+        [Test]
+        public void NoLlega_SiElTunelTocaLaEntradaPeroNoEstaUnidoAlNido()
+        {
+            var isolated = new[]
+            {
+                "############",
+                "############",
+                "N#.......###",
+            };
+            Assert.IsFalse(Reach(isolated, new RectInt(5, 0, 3, 3)), "el túnel de la entrada no sale del nido");
+        }
+
+        [Test]
+        public void Llega_EnDiagonal()
+        {
+            var map = new[]
+            {
+                "N###########",
+                "#.##########",
+                "##.#########",
+            };
+            Assert.IsTrue(Reach(map, new RectInt(2, 2, 3, 3)));
+        }
+
+        [Test]
+        public void Llega_PorUnTunelConCodo()
+        {
+            var map = new[]
+            {
+                "...........E",
+                ".##########.",
+                "N##########.",
+            };
+            Assert.IsTrue(Reach(map, Entrance));
+        }
+
+        [Test]
+        public void Reach_SinNidoSinDestinosOFueraDeLaRejilla_NoLlega()
+        {
+            Func<Vector2Int, bool> open = c => true;
+            var target = new[] { new RectInt(2, 0, 1, 1) };
+            Assert.IsFalse(TutorialReach.Reaches(5, 1, new Vector2Int[0], open, target), "sin nido");
+            Assert.IsFalse(TutorialReach.Reaches(5, 1, null, open, target), "seeds nulo");
+            Assert.IsFalse(TutorialReach.Reaches(5, 1, new[] { new Vector2Int(0, 0) }, open, new RectInt[0]), "sin destinos");
+            Assert.IsFalse(TutorialReach.Reaches(5, 1, new[] { new Vector2Int(0, 0) }, open, null), "destinos nulo");
+            Assert.IsFalse(TutorialReach.Reaches(5, 1, new[] { new Vector2Int(-3, 0), new Vector2Int(9, 9) }, open, target), "nido fuera");
+            Assert.IsFalse(TutorialReach.Reaches(0, 0, new[] { new Vector2Int(0, 0) }, open, target), "rejilla vacía");
+            Assert.IsFalse(TutorialReach.Reaches(5, 1, new[] { new Vector2Int(0, 0) }, null, target), "passable nulo");
+        }
+
+        [Test]
+        public void Reach_ElNidoYaEnLaEntrada_Llega()
+        {
+            Func<Vector2Int, bool> closed = c => false;
+            Assert.IsTrue(TutorialReach.Reaches(5, 1, new[] { new Vector2Int(2, 0) }, closed, new[] { new RectInt(2, 0, 1, 1) }));
         }
     }
 }

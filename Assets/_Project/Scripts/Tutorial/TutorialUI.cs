@@ -26,6 +26,7 @@ namespace Myrmutation.Onboarding
         private const float BubbleWidth = 1100f;
         private const float BubbleHeight = 232f;
         private const float BubbleTop = 112f;          // la barra superior mide 100
+        private const float BubbleOffsetX = -120f;     // algo a la izquierda: el panel de sala (480 de ancho) queda a la derecha y no se tapa
         private const float BustSize = 150f;
         private const float ButtonWidth = 230f;
         private const float ButtonHeight = 88f;
@@ -104,7 +105,7 @@ namespace Myrmutation.Onboarding
             bubble.anchorMin = bubble.anchorMax = new Vector2(0.5f, 1f);
             bubble.pivot = new Vector2(0.5f, 1f);
             bubble.sizeDelta = new Vector2(BubbleWidth, BubbleHeight);
-            bubble.anchoredPosition = new Vector2(0f, -BubbleTop);
+            bubble.anchoredPosition = new Vector2(BubbleOffsetX, -BubbleTop);
             bubbleImage = bubble.gameObject.AddComponent<Image>();
             bubbleImage.color = PanelColor;
             bubbleImage.raycastTarget = false;
@@ -310,7 +311,7 @@ namespace Myrmutation.Onboarding
             // Pequeña entrada: aparece y sube un poco (tiempo sin escala).
             float k = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.18f);
             bubbleGroup.alpha = k;
-            bubble.anchoredPosition = new Vector2(0f, -BubbleTop + (1f - k) * 24f);
+            bubble.anchoredPosition = new Vector2(BubbleOffsetX, -BubbleTop + (1f - k) * 24f);
         }
 
         private void LateUpdate()

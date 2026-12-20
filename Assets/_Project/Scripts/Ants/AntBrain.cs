@@ -2,6 +2,7 @@ using System;
 using Myrmutation.Building;
 using Myrmutation.Combat;
 using Myrmutation.Core;
+using Myrmutation.Genetics;
 using Myrmutation.Invaders;
 using UnityEngine;
 using Myrmutation.Localization;
@@ -21,7 +22,11 @@ namespace Myrmutation.Ants
     ///         Flee   · vida < 30 %, o no es defensora (solo acuden las Mayores y las de gen de combate)
     ///                  → a la sala más lejana de la entrada; sigue huyendo hasta llegar, y allí se esconde
     ///                  mientras quede un enemigo cerca
-    ///         Fight  · defensora → ir hacia el rival y forcejear (Brawl) hasta que muera uno o deje de haber amenaza
+    ///         Fight  · defensora → ir hacia el rival y forcejear (Brawl) hasta que muera uno o deje de haber amenaza.
+    ///                  Con el gen Glándula ácida (C14), antes de perseguir o forcejear mira si puede escupir (AcidGland: a
+    ///                  2-6 casillas, con línea de visión y sin recargar): si puede, se para, se gira y escupe; luego sigue igual.
+    ///                  D15 · A la mosca parásita (IConditionalFoe) no la suelta una vez que la persigue, aunque se aleje de
+    ///                  alertRadius: matarla va por delante de volver a su sala.
     ///       El combate interrumpe cualquier otra cosa, también comer. La reina no pelea ni huye.
     ///    1. Eat      · IsHungry y hay Despensa y comida  → ir a la Despensa y comer (ración doble si es Glotona)
     ///    2. Rest     · IsTired (o agotada)                → ir a su sala (o al túnel más cercano) y descansar
@@ -92,6 +97,7 @@ namespace Myrmutation.Ants
         private AntNeeds needs;
         private AntSpread spread;       // reparto en las salas (B8); sin él, va a la WorkPosition como antes
         private AntCombatant combatant; // B11; sin él (o sin Health) no pelea ni huye
+        private AcidGland acid;         // C14; solo existe si tiene el gen Glándula ácida (se crea al combatir con él)
         private Health health;
         private AntInjury injury;       // B11; sin él no se hiere ni se cura
 
@@ -250,6 +256,13 @@ namespace Myrmutation.Ants
             if (ant.IsQueen || combatant == null || !sensor.CanFight) return null;
 
             var threat = sensor.NearestAttacker() ?? sensor.NearestEnemy(alertRadius);
+
+            // D15 · La mosca parásita es prioridad: si ya la persigue y sigue siendo su enemiga (volando, para una ácida), no la
+            // suelta aunque se aleje de alertRadius. Sin esto, al pasar el radio volvía a su sala (la Guardería), la mosca
+            // volvía a entrar en el radio, y se quedaba yendo y viniendo sin matarla.
+            if (threat == null && Goal == BrainGoal.Fight && foe is IConditionalFoe && Brawl.IsAlive(foe) && Foes.IsFoe(combatant, foe))
+                threat = foe;
+
             if (Goal == BrainGoal.Flee && (threat != null || Step == BrainStep.Moving || Step == BrainStep.None))
             {
                 if (threat != null) foe = threat;
@@ -505,7 +518,7 @@ namespace Myrmutation.Ants
         private void TickFight()
         {
             // Si alguien la ataca, se defiende de ese; si no, del enemigo que ha visto.
-            var target = sensor.NearestAttacker() ?? (Brawl.IsAlive(foe) ? foe : sensor.NearestEnemy(alertRadius));
+            var target = sensor.NearestAttacker() ?? (Brawl.IsAlive(foe) && Foes.IsFoe(combatant, foe) ? foe : sensor.NearestEnemy(alertRadius));
             if (!Brawl.IsAlive(target))
             {
                 Brawl.Disengage(combatant);
@@ -520,7 +533,11 @@ namespace Myrmutation.Ants
             Brawl.Engage(combatant, target);
             Vector3 p = target.transform.position;
 
-            if (Brawl.InReach(combatant, target))
+            // C14 · Glándula ácida: antes de perseguir o forcejear, si puede escupir, se para, se gira y escupe.
+            // Sin estado nuevo: tras el escupitajo, el siguiente ciclo sigue como siempre (acercarse y forcejear).
+            if (TryAcidSpit(target, p)) return;
+
+            if (Foes.CanBrawl(target) && Brawl.InReach(combatant, target))   // D15: a una mosca en el aire no se la forcejea
             {
                 HasNoPath = false;
                 bool right = p.x >= transform.position.x;
@@ -532,6 +549,23 @@ namespace Myrmutation.Ants
             // Persiguiendo: el rival se mueve, así que se recalcula la ruta en cada ciclo.
             if (actuator.MoveTo(p)) { HasNoPath = false; SetStep(BrainStep.Moving); }
             else { HasNoPath = true; Wait(); }
+        }
+
+        /// <summary>C14 · true si acaba de escupir ácido al rival (y se ha quedado quieta mirándolo).</summary>
+        private bool TryAcidSpit(ICombatant target, Vector3 targetPos)
+        {
+            if (acid == null)
+            {
+                if (!GeneQuery.HasTag(ant, AcidGland.Tag)) return false;
+                acid = GetComponent<AcidGland>();
+                if (acid == null) acid = gameObject.AddComponent<AcidGland>();
+            }
+            if (!acid.TryFire(target)) return false;
+
+            HasNoPath = false;
+            actuator.Fight(targetPos.x >= transform.position.x);   // quieta, mirando al rival
+            SetStep(BrainStep.Acting);
+            return true;
         }
 
         // ---- Huir (B11): a la sala más lejana de la entrada ----

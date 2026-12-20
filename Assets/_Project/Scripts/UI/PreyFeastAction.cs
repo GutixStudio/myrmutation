@@ -35,7 +35,7 @@ namespace Myrmutation.UI
             if (!CanEat(ant)) return;
             if (!ExpeditionSystem.Instance.TryTakePrey(out var prey)) return;
             // Si el Festín no se puede hacer, la presa vuelve al almacén en vez de perderse.
-            if (!FeastSystem.Instance.DevourPrey(ant, prey != null ? prey.gene : null))
+            if (!FeastSystem.Instance.DevourPrey(ant, prey, out _, out _))   // D15: con la presa entera, para su biomasa
                 ExpeditionSystem.Instance.AddPrey(prey);
         }
     }

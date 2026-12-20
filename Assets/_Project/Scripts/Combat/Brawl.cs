@@ -50,6 +50,7 @@ namespace Myrmutation.Combat
         public static void Engage(ICombatant attacker, ICombatant target)
         {
             if (!IsAlive(attacker) || !IsAlive(target) || attacker == target) return;
+            if (!Foes.CanBrawl(target)) return;   // D15: a la mosca que vuela no se la alcanza (solo el ácido)
             var e = Find(attacker);
             if (e != null)
             {
@@ -118,6 +119,7 @@ namespace Myrmutation.Combat
             {
                 if (!engagements.Contains(e)) continue;
                 if (!IsAlive(e.Attacker) || !IsAlive(e.Target)) { engagements.Remove(e); continue; }
+                if (!Foes.CanBrawl(e.Target)) { engagements.Remove(e); continue; }   // D15: despegó mientras la atacaban
 
                 if (e.Timer > 0f) e.Timer -= dt;
                 if (e.Timer > 0f) continue;

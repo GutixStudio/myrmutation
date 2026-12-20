@@ -203,7 +203,7 @@ El trabajo por segundo de una obrera es su fuerza (Mayor 2, Media 1, Menor 0,7).
 | Abdomen-despensa | −50 % hambre, −30 % velocidad | hambre −50 %, velocidad −30 % |
 | Higienista | −70 % de probabilidad de contagio | (comportamiento) |
 | Coraza | ×0,5 de daño recibido, −20 % velocidad | daño recibido −50 %, velocidad −20 % |
-| Glándula ácida | primer golpe de cada combate ×3 | primer golpe +200 % |
+| Glándula ácida (C14) | escupe una gota de ácido a 2–6 casillas con línea libre: daño ×3 de la fuerza, recarga 5 s, puede fallar | (comportamiento) |
 | Aguijón venenoso | veneno: 1 de vida/s durante 5 s | (comportamiento) |
 | Antenas-radar | aviso de invasión 10 s antes; acude a defender | (comportamiento) |
 | **Tara** Glotona | +100 % hambre, come doble ración | hambre +100 % |
@@ -218,9 +218,26 @@ El trabajo por segundo de una obrera es su fuerza (Mayor 2, Media 1, Menor 0,7).
 | `AntBrain.alertRadius` | 4 u (16 casillas): las defensoras acuden dentro de este radio |
 | `AntBrain.fleeThreshold` | 0,3: con menos del 30 % de vida huye |
 | Araña (`Spider`) | vida 15 · fuerza 1,5 · velocidad 1,5 · roba 1 de comida cada 3 s · se va con 5 o tras 15 s sin poder robar · contraataca a menos de 1,5 u |
+| Tope de Glándula ácida (`AcidQuota`) | 1 hormiga con el gen por cada 15 de la colonia sin contar a la reina, y una más al pasar cada múltiplo: 1 hasta 15 hormigas, 2 de 16 a 30, 3 de 31 a 45… (siempre ≥ 1). Si no cabe otra, el gen no entra (Festín ni herencia al nacer). Las que ya lo tienen lo conservan |
 | `InvaderEvent` | 2 invasiones, días 4–15, separadas ≥ 3 días · aviso 10 s (+10 s con Antenas-radar) · 2–3 arañas, una cada 1,5 s · cadáver al Festín a los 2,5 s |
 
 1 Mayor contra 1 araña: la mata en 8 s y acaba con 8 de vida (40 %). Contra 2 arañas a la vez baja del 30 % y huye.
+
+### Mosca parásita (D15)
+
+| Campo | Valor |
+|---|---|
+| `FlyEvent` · cuándo | 1–2 veces por partida, días 4–15 (nunca en los 3 primeros ni en invierno), separadas ≥ 3 días y a más de 1 día de una invasión de arañas · entra 3–25 s de juego tras empezar el día · espera si hay invasión o una hormiga infectada |
+| `FlyEvent` · visita | 3–5 salas al azar (la Guardería siempre) · 3 s posada en cada sala, 4 s en la Guardería · 1–2 huevos falsos |
+| `Fly` | vida 6 · no hace daño · velocidad 1,6 (×1,6 al huir) · vuela a 0,12 u del suelo con un vaivén de 0,06 u a 1,4 ciclos/s |
+| Matarla | volando solo la daña la Glándula ácida: **2 de daño por gota** sea quien sea quien dispare (`Fly.acidDamage`; a las arañas les sigue haciendo fuerza × 3), así que hacen falta 3 gotas · posada, al tocarla (radio 0,4 u) la atacan las Mayores y las de gen de combate a menos de `alertRadius` · huye por el pozo cuando le queda **menos de 1/3 de vida** (menos de 2 de 6, `Fly.fleeBelowFraction`) sin morir; con más, sigue su recorrido, así que la primera gota «abre» y las demás la rematan al posarse (3 gotas, o un Mayor en 3 s) |
+| Huevo falso | ocupa 1 hueco de la Guardería · tarda **el doble** que una cría de verdad en cada fase (`Nursery.fakeGrowthSlowdown` = 2: 20 + 20 + 20 s = 60 s a ×1, en vez de 10 + 10 + 10) · al pasar a larva se lleva `foodCostToRaise` de una casta al azar (Menor 3 · Media 6 · Mayor 10) · al acabar la pupa nace una mosca residente |
+| Mosca residente (la que nace) | **se queda en el hormiguero** (`residentsStay`). Ronda: Guardería (se come 2–3 huevos o larvas de verdad, uno cada 2,5 s, y deja 1–2 huevos falsos; estancia = (bocados + huevos + 1) × 2,5 s) → descansa 6 s en 1–2 salas más → otra ronda. Solo se va si la hieren sin matarla |
+| Tope de residentes (`maxResidents`) | 3 entre moscas residentes vivas y crías falsas (huevo, larva o pupa): con 3 no pone más. Los huevos de la visitante no cuentan |
+| Qué se come | huevos y larvas de hormiga de verdad al azar; no las pupas ni las crías falsas. Se pierde lo invertido |
+| Ácida que persigue a la mosca | una vez que la persigue no la suelta aunque se aleje de `alertRadius` (4 u): matarla va por delante de volver a su sala. La suelta si muere, se posa sin marcar o se va |
+| Tirar una cría | tocarla (radio 0,2 u) y confirmar · se pierde lo invertido, sea falsa o de verdad |
+| Cadáver | a los 2,5 s se lleva al Festín como presa «Mosca» · biomasa 3 (`Prey.biomass`; las demás presas dan 5, `FeastSystem.preyBiomass`) · sin gen |
 
 ## 13. Partidas de prueba
 
@@ -269,3 +286,11 @@ Cómo leer los datos: la comida al empezar el invierno sale en el registro (avis
 | 2026-12-12 | `ColonyStats.fallbackSecondsPerDay` | 20 → 60 | Igual que el `GameManager` (solo se usa si falta) |
 | 2026-12-12 | `ColonyProduction.growWithoutGarden` / `idleGardenPercent` (nuevo) | — → true / 50 % | Partida 4: la colonia empieza sin Sala de hongos y un jugador nuevo no sabe que tiene que construirla; las hojas de las expediciones se amontonaban sin dar comida. Ahora sin Sala se sobrevive justo con expediciones, y construirla da mucho margen |
 | 2026-12-13 | `ColonyProduction.idleGardenPercent` | 50 → 25 % | Revisión del equipo: al 50 % construir la Sala de hongos no compensaba. Al 25 % sin Sala se va muy justo y hay que construirla |
+| 2026-12-18 | Fila de la Glándula ácida (sección 11) | primer golpe ×3 → gota de ácido, daño ×3 de la fuerza, recarga 5 s | La fila se había quedado en el diseño viejo; C14 la convirtió en un proyectil |
+| 2026-12-18 | Mosca parásita (D15, sección 12) | — → valores nuevos | Primera versión: 1–2 por partida, cadáver de 3 de biomasa |
+| 2026-12-18 | `Prey.biomass` (nuevo) | — → 0 = la normal (5) | La presa de la mosca da 3 y el Festín daba siempre 5 |
+| 2026-12-18 | La mosca nacida de un huevo falso (D15) | sale por el pozo → se queda: come 2–3 crías de verdad por ronda y pone 1–2 huevos falsos (tope 3 entre moscas y falsas) | Decisión del equipo tras probarla: irse no suponía ninguna amenaza continua; así hay que matarla (ácido en vuelo o marcarla posada) o la Guardería se vacía |
+| 2026-12-18 | `Fly` vida / daño del ácido a la mosca (D15) | 3 / fuerza × 3 → 6 / 2 fijo | Con 3 de vida y 3 de ácido, la primera gota la mataba siempre y nunca se veía a una mosca herida huyendo |
+| 2026-12-18 | `Fly.fleeBelowFraction` (nuevo) | cualquier golpe → menos de 1/3 de vida | Con 6 de vida un golpe flojo la hacía huir al instante y nunca se remataba: ahora la primera gota abre y las demás la rematan |
+| 2026-12-18 | `AcidQuota` (nuevo) | sin tope → 1 ácida por cada 15 hormigas (sin reina) | El ácido mata solo a distancia: con la herencia de la reina lo tendrían todas |
+| 2026-12-18 | `Nursery.fakeGrowthSlowdown` (nuevo) | huevo falso como una cría (30 s) → ×2 (60 s) | Dar más tiempo a matar a la intrusa antes de que nazca la mosca |

@@ -34,7 +34,8 @@ Este inventario recoge qué assets hay en el proyecto, quién los ha hecho, de d
 | Túnel en pixel art (16 × 16) | Rama `featura/A16-hormiga-pixel`, `Art/Pixel/Tiles/` | 15 | Naroa Jiménez | Def. (por integrar) | Fusionar en `develop` (A14) |
 | Interior oscuro del túnel (15 máscaras × 3 variantes) | Rama `featura/A16-hormiga-pixel`, `Art/Pixel/Tiles/Interior/` | 45 | Naroa Jiménez | Def. (por integrar) | Fusionar (A14) |
 | Primera hormiga Media (patas ×4, abdomen, tórax y cabeza) | Rama `featura/A16-hormiga-pixel`, `Art/Pixel/Ant/` | 7 | Naroa Jiménez | Por integrar | Faltan las cabezas Menor y Mayor, las mandíbulas, las antenas, las patas paradas y la reina (F16) |
-| Hormiga por capas (`AntVisual`, B9) con placeholders de colores planos | `develop`, `Art/Ants/Placeholder/` (fusionada después de la v0.2.1) | 24 | Iñigo García | Prov. | Arte de Naroa (F16). Al fusionar la rama del pixel art hay que elegir un solo sistema de hormiga |
+| Hormiga por capas (`AntVisual`, B9) con placeholders de colores planos | `develop`, `Art/Ants/Placeholder/` (fusionada después de la v0.2.1) | 14 (los 10 de la reina, borrados) | Iñigo García | Prov. | Arte de Naroa (F16). Al fusionar la rama del pixel art hay que elegir un solo sistema de hormiga |
+| Reina (5 fotogramas de parada y 12 de andar, 58 × 32) | `Art/Pixel/Ant/Queen/queen_*.png` | 17 | Naroa Jiménez | Def. (integrado) | — |
 
 ## 3. Sustituciones pendientes y planificación
 

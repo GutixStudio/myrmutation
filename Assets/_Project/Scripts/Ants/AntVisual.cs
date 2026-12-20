@@ -13,15 +13,17 @@ namespace Myrmutation.Ants
     /// patas · patas de fondo · abdomen · tórax · 2.º tórax · cabeza · mandíbula · antenas · casco.
     ///   · Obrera con rig (AntRig, la de Naroa: 50 × 27 px): orden de dibujo, piezas y desplazamiento por fotograma y
     ///     capa salen del rig. El dibujo mira a la izquierda (facesLeft): se voltea para mirar hacia donde anda.
-    ///   · Sin rig (la reina, 56 × 28, y la obrera antigua de 32 × 20): las piezas de BodySet, sin patas de fondo,
-    ///     2.º tórax ni casco.
+    ///   · Obrera antigua sin rig (32 × 20): las piezas de BodySet, sin patas de fondo, 2.º tórax ni casco.
+    ///   · Reina (la de Naroa: 58 × 32 px): fotogramas enteros, todos en la capa Legs; las demás, vacías. También mira a la
+    ///     izquierda (queenFacesLeft). No lleva piezas de genes ni de SetPart.
     ///   · Se crean como hijos de "Visual" (dentro de un hijo "Layers"): AntActuator sigue volteando y girando "Visual",
     ///     y AntSpread, AntSelection y AntStatusBubble lo siguen encontrando por su nombre.
     ///
     /// Animación (sin interpolar: todo se mueve a píxeles enteros):
     ///   · Andar: un fotograma de patas según la distancia recorrida. Con rig, cada capa va a su desplazamiento de ese
     ///     fotograma; sin rig, el cuerpo sube 1 px en los fotogramas impares.
-    ///   · Parada: con rig, el fotograma 1; sin rig, el fotograma de patas quieto.
+    ///   · Parada: con rig, el fotograma 1; sin rig, el fotograma de patas quieto. La reina, su bucle de parada (también al
+    ///     comer y descansar: no tiene capas que mover).
     ///   · Trabajar: el cuerpo sube y baja 1 px. Comer: la cabeza baja 1 px a ratos.
     ///   · Excavar: cabeceo; cabeza, mandíbula y antenas bajan y avanzan 1 px a golpes.
     ///   · Casco (con rig): mientras tiene un bloque reservado (AntBrain: Goal Dig y HasDigJob, al avisar StateChanged),
@@ -32,7 +34,8 @@ namespace Myrmutation.Ants
     /// Castas: cambian la cabeza y la mandíbula (no se escala el cuerpo). Nursery.ApplyCasteVisual llama a SetCaste.
     /// Con rig, una pieza de casta que no es del lienzo del rig se ignora (se usa la del rig, la Media).
     ///
-    /// Taras: piezas dibujadas con los 4 grises de referencia (KeyTones) → cambio de PALETA; piezas ya coloreadas (el
+    /// Taras (en la reina, en el dibujo entero):
+    /// piezas dibujadas con los 4 grises de referencia (KeyTones) → cambio de PALETA; piezas ya coloreadas (el
     /// arte de Naroa) → se cambia el tono de cada píxel y se conservan brillo y sombreado. En los dos casos sale del color
     /// de la tara (GeneData.tint) y la textura resultante se guarda en caché.
     ///
@@ -61,7 +64,7 @@ namespace Myrmutation.Ants
         public const string ShortStepTag = "PatasCortas";
 
         private const int LayerCount = AntRig.LayerCount;
-        private static readonly Vector2Int QueenCanvas = new Vector2Int(56, 28);
+        private static readonly Vector2Int QueenCanvas = new Vector2Int(58, 32);
         private static readonly Vector2Int OldWorkerCanvas = new Vector2Int(32, 20);
 
         /// <summary>Ancho (u) de la reina: su lienzo.</summary>
@@ -106,16 +109,17 @@ namespace Myrmutation.Ants
             new Color32(196, 103, 63, 255), new Color32(232, 154, 106, 255),
         };
 
-        [Header("Reina (lienzo 56 × 28, sin rig)")]
-        [SerializeField] private BodySet queen = new BodySet();
-        [SerializeField] private Sprite queenHead;
-        [SerializeField] private Sprite queenMandible;
-        [SerializeField]
-        private Color[] queenPalette =
-        {
-            new Color32(40, 14, 14, 255), new Color32(104, 36, 30, 255),
-            new Color32(170, 66, 50, 255), new Color32(226, 128, 100, 255),
-        };
+        [Header("Reina (fotogramas enteros de 58 × 32)")]
+        [Tooltip("Parada, en bucle. Los asigna Myrmutation → Hormiga → Asignar fotogramas de la reina")]
+        [SerializeField] private Sprite[] queenIdle = Array.Empty<Sprite>();
+        [Tooltip("Andar. El 1.º es el mismo dibujo que el 1.º de la parada")]
+        [SerializeField] private Sprite[] queenWalk = Array.Empty<Sprite>();
+        [Tooltip("El dibujo mira a la izquierda: se voltea para que mire hacia donde anda")]
+        [SerializeField] private bool queenFacesLeft = true;
+        [Tooltip("Fotogramas por segundo de la parada")]
+        [SerializeField] private float queenIdleRate = 6f;
+        [Tooltip("Distancia (u) que recorre por cada fotograma de andar")]
+        [SerializeField] private float queenStride = 0.09f;
 
         [Header("Taras")]
         [Tooltip("Color de la tara si su gen tiene el tinte en blanco")]
@@ -173,7 +177,7 @@ namespace Myrmutation.Ants
         private static readonly HashSet<GeneData> warnedGenes = new HashSet<GeneData>();
 #endif
 
-        /// <summary>Lienzo actual en píxeles (el del rig, 56 × 28 la reina o 32 × 20 la obrera sin rig).</summary>
+        /// <summary>Lienzo actual en píxeles (el del rig, 58 × 32 la reina o 32 × 20 la obrera sin rig).</summary>
         public Vector2Int CanvasSize => Rig != null ? Rig.canvas : IsQueen ? QueenCanvas : OldWorkerCanvas;
 
         /// <summary>Ancho (u) de la hormiga: su lienzo.</summary>
@@ -236,12 +240,12 @@ namespace Myrmutation.Ants
 
         /// <summary>
         /// Sustituye la pieza de un hueco del cuerpo por otro sprite del mismo lienzo (null = vuelve a la de su casta).
-        /// Legs con un solo sprite deja las patas sin animar.
+        /// Legs con un solo sprite deja las patas sin animar. En la reina no hace nada: su dibujo no va por piezas.
         /// </summary>
         public void SetPart(BodySlot slot, Sprite sprite)
         {
             int i = SlotToLayer(slot);
-            if (i < 0) return;
+            if (i < 0 || IsQueen) return;
             partOverride[i] = sprite;
             if (built) ApplySprites();
         }
@@ -298,6 +302,7 @@ namespace Myrmutation.Ants
             {
                 if (g == null) continue;
                 if (g.behaviorTag == ShortStepTag) stepFactor = shortStepFactor;
+                if (IsQueen) continue;   // dibujo entero: sin piezas ni tinte por ranura
                 if (rig != null) ApplyGeneWithRig(g, rig);
                 else ApplyGeneWithoutRig(g);
             }
@@ -354,7 +359,8 @@ namespace Myrmutation.Ants
         {
             var rig = Rig;
             var palette = CurrentPalette(out var flaw);
-            if (rig != null) ApplyRigSprites(rig, palette, flaw);
+            if (IsQueen) ApplyQueenSprites();
+            else if (rig != null) ApplyRigSprites(rig, palette, flaw);
             else ApplyBodySetSprites(palette, flaw);
 
             feetRow = int.MaxValue;
@@ -372,7 +378,7 @@ namespace Myrmutation.Ants
 
             ShowHelmet(BrainInCharge && HasDigJob());
             legFrame = -1;   // que Animate vuelva a poner las patas y las capas
-            ShowFrame(rig != null ? 0 : 4, Vector2Int.zero, Vector2Int.zero);
+            ShowFrame(rig != null || IsQueen ? 0 : 4, Vector2Int.zero, Vector2Int.zero);
             PlaceRoot();
         }
 
@@ -399,17 +405,21 @@ namespace Myrmutation.Ants
             }
         }
 
+        /// <summary>Reina: los fotogramas enteros en la capa Legs (primero la parada y luego el andar) y las demás, vacías.</summary>
+        private void ApplyQueenSprites()
+        {
+            legFrames = new Sprite[queenIdle.Length + queenWalk.Length];
+            queenIdle.CopyTo(legFrames, 0);
+            queenWalk.CopyTo(legFrames, queenIdle.Length);
+            legBackFrames = Array.Empty<Sprite>();
+            foreach (var r in renderers) r.sprite = null;
+        }
+
         private void ApplyBodySetSprites(Color[] palette, Color flaw)
         {
-            var set = IsQueen ? queen : worker;
-            Sprite head, mandible;
-            if (IsQueen) { head = queenHead; mandible = queenMandible; }
-            else
-            {
-                var look = LookFor(casteOverride != null ? casteOverride : Owner != null ? Owner.Caste : null);
-                head = look?.head;
-                mandible = look?.mandible;
-            }
+            var set = worker;
+            var look = LookFor(casteOverride != null ? casteOverride : Owner != null ? Owner.Caste : null);
+            Sprite head = look?.head, mandible = look?.mandible;
 
             if (legFrames.Length != 5) legFrames = new Sprite[5];
             legBackFrames = Array.Empty<Sprite>();
@@ -463,8 +473,8 @@ namespace Myrmutation.Ants
             if (flawGene != null) flaw = flawGene.tint != Color.white ? flawGene.tint : defaultFlawColor;
 
             if (paletteOverride != null) return paletteOverride;
-            var basePalette = IsQueen ? queenPalette : workerPalette;
-            return flawGene == null ? basePalette : FlawPalette(basePalette, flaw);
+            if (IsQueen) return null;   // arte ya coloreado: no tiene grises que cambiar
+            return flawGene == null ? workerPalette : FlawPalette(workerPalette, flaw);
         }
 
         /// <summary>Misma luminosidad que la paleta base (conserva el sombreado), con el tono y la saturación de la tara.</summary>
@@ -512,7 +522,7 @@ namespace Myrmutation.Ants
                 return source;
             }
 
-            var r = source.textureRect;
+            var r = source.rect;   // no textureRect: la malla Tight recorta las filas vacías y el pivote es del lienzo
             var pixels = tex.GetPixels32();
             int texW = tex.width;
             int w = Mathf.RoundToInt(r.width), hgt = Mathf.RoundToInt(r.height);
@@ -580,7 +590,7 @@ namespace Myrmutation.Ants
             var tex = s.texture;
             if (tex.isReadable)
             {
-                var r = s.textureRect;
+                var r = s.rect;
                 int x0 = Mathf.RoundToInt(r.x), y0 = Mathf.RoundToInt(r.y), w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
                 var px = tex.GetPixels32();
                 row = -1;
@@ -604,14 +614,21 @@ namespace Myrmutation.Ants
             animTime += Time.deltaTime;
 
             var rig = Rig;
+            bool queen = IsQueen;
             int frame = rig != null ? 0 : 4;   // parada: fotograma 1 del rig o patas quietas
+            if (queen) frame = Mathf.FloorToInt(animTime * queenIdleRate) % Mathf.Max(1, queenIdle.Length);
             Vector2Int body = Vector2Int.zero, head = Vector2Int.zero;
             switch (action)
             {
                 case AntAction.Moving:
                     walked += moved;
-                    int step = Mathf.FloorToInt(walked / Mathf.Max(0.001f, strideLength * stepFactor));
-                    if (rig != null && rig.FrameCount > 0)
+                    int step = Mathf.FloorToInt(walked / Mathf.Max(0.001f, (queen ? queenStride : strideLength) * stepFactor));
+                    if (queen)
+                    {
+                        frame = queenIdle.Length + step % Mathf.Max(1, queenWalk.Length);
+                        animTime = 0f;   // al pararse, el bucle empieza en su fotograma 1 (= el 1 de andar)
+                    }
+                    else if (rig != null && rig.FrameCount > 0)
                     {
                         int n = rig.FrameCount;
                         frame = step % n;
@@ -704,7 +721,8 @@ namespace Myrmutation.Ants
                 k = s > 0.0001f ? 1f / s : 1f;
             }
             var rig = Rig;
-            var scale = new Vector3(rig != null && rig.facesLeft ? -k : k, k, 1f);
+            bool facesLeft = IsQueen ? queenFacesLeft : rig != null && rig.facesLeft;
+            var scale = new Vector3(facesLeft ? -k : k, k, 1f);
             if (layersRoot.localScale != scale) layersRoot.localScale = scale;
             var p = new Vector3(0f, GroundOffset * k, 0f);
             if (layersRoot.localPosition != p) layersRoot.localPosition = p;

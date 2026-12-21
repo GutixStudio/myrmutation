@@ -24,9 +24,10 @@ namespace Myrmutation.Flies
     ///     · si la hieren de gravedad (le queda menos de 1/3 de vida) y no muere, huye por el pozo y ya no se vuelve a posar.
     ///       Con un golpe flojo sigue su recorrido (la primera gota de ácido «abre» y las demás la rematan al posarse).
     /// - Usa Time.deltaTime: respeta la pausa y ×2/×3. Tick(dt) es lo que llama Update (los tests, a mano).
-    /// - Sin sprite asignado se dibuja una mosca provisional por código (FlyArt), hasta que llegue el arte.
+    /// - Arte (Art/Pixel/Fly, mira a la izquierda, pivote en los pies): volar y posada en bucle, poner al dejar cada huevo y,
+    ///   al morir, la muerte (revienta) y desaparece. Los fotogramas los asigna Myrmutation → Mosca → Asignar fotogramas.
     ///
-    /// La crea y la sigue FlyEvent (log, cadáver para el Festín y zumbido).
+    /// La crea y la sigue FlyEvent (log, presa para el Festín y zumbido).
     /// </summary>
     [RequireComponent(typeof(Health))]
     public class Fly : MonoBehaviour, ICombatant, IConditionalFoe, IFixedAcidDamage
@@ -58,8 +59,8 @@ namespace Myrmutation.Flies
         [Tooltip("Al huir (herida o tras visitar las salas) va más rápido: × esto")]
         [SerializeField] private float fleeSpeedMultiplier = 1.6f;
         [SerializeField] private float arriveDistance = 0.05f;
-        [Tooltip("Altura (u) sobre el suelo a la que vuela")]
-        [SerializeField] private float hoverHeight = 0.12f;
+        [Tooltip("Altura (u) de los pies sobre el suelo a la que vuela. Igual que el vaivén: así los pies no se meten en el suelo")]
+        [SerializeField] private float hoverHeight = 0.06f;
         [Tooltip("Vaivén: cuánto sube y baja (u) y a qué ritmo (ciclos por segundo)")]
         [SerializeField] private float wobbleAmplitude = 0.06f;
         [SerializeField] private float wobbleHz = 1.4f;
@@ -67,16 +68,25 @@ namespace Myrmutation.Flies
         [SerializeField] private float landingSpeed = 0.5f;
 
         [Header("Toque")]
-        [Tooltip("Distancia máxima (u) entre el toque y la mosca posada para marcarla")]
-        [SerializeField] private float tapRadius = 0.4f;
+        [Tooltip("Distancia máxima (u) entre el toque y el centro del cuerpo de la mosca posada para marcarla (cuerpo de unos 29 × 21 px)")]
+        [SerializeField] private float tapRadius = 0.35f;
+        [Tooltip("Altura (u) del centro del cuerpo sobre los pies (el pivote): desde ahí se mide el toque")]
+        [SerializeField] private float bodyHeight = 10f / PixelArt.PPU;
         [SerializeField] private Color markedColor = new Color(1f, 0.55f, 0.5f, 1f);
 
-        [Header("Aspecto (provisional hasta que llegue el arte)")]
-        [Tooltip("Vacío: se dibujan por código (FlyArt)")]
-        [SerializeField] private Sprite wingsUp;
-        [SerializeField] private Sprite wingsDown;
-        [SerializeField] private Sprite landed;
-        [SerializeField] private float flapSeconds = 0.07f;
+        [Header("Aspecto")]
+        [Tooltip("En vuelo, en bucle (fly_volar_1…)")]
+        [SerializeField] private Sprite[] flyFrames = new Sprite[0];
+        [SerializeField] private float flyFps = 12f;
+        [Tooltip("Posada, en bucle (fly_posada_1…). El primero es también el icono de la presa en el Festín")]
+        [SerializeField] private Sprite[] landedFrames = new Sprite[0];
+        [SerializeField] private float landedFps = 6f;
+        [Tooltip("Una vez por cada huevo que deja (fly_poner_1…)")]
+        [SerializeField] private Sprite[] layFrames = new Sprite[0];
+        [SerializeField] private float layFps = 10f;
+        [Tooltip("Al morir: revienta y, al acabar, desaparece (fly_muerte_1…)")]
+        [SerializeField] private Sprite[] deathFrames = new Sprite[0];
+        [SerializeField] private float deathFps = 12f;
         [SerializeField] private int sortingOrder = 65;
 
         /// <summary>Moscas vivas en la escena.</summary>
@@ -113,8 +123,9 @@ namespace Myrmutation.Flies
         private int eggsToLay, eggsLaid;
         private int eatsToDo, eatsDone;
         private float idleTimer;          // residente sin ronda: espera para volver a pedirla
-        private float flapTimer;
-        private bool flapFrame;
+        private Sprite[] clip;
+        private float clipFps, clipTime;
+        private bool clipLoop;
 
         public FlyState State { get; private set; } = FlyState.Entering;
         /// <summary>Está herida: ha recibido un golpe y huye.</summary>
@@ -128,7 +139,12 @@ namespace Myrmutation.Flies
         public int StopsCount => stops.Count;
         public Room CurrentRoom => State == FlyState.Landed && stopIndex < stops.Count ? stops[stopIndex].Room : null;
         public Sprite CurrentSprite => sr != null ? sr.sprite : null;
+        /// <summary>Icono de la presa en el Festín: el primer fotograma de posada.</summary>
+        public Sprite Icon => landedFrames.Length > 0 ? landedFrames[0] : null;
+        /// <summary>Se está viendo la animación de la muerte (ya no está viva).</summary>
+        public bool Dying { get; private set; }
         public float TapRadius => tapRadius;
+        private Vector2 TapCenter => transform.position + Vector3.up * bodyHeight;
         public Vector3 BasePosition => basePos;
 
         // ---------- ICombatant ----------
@@ -246,7 +262,12 @@ namespace Myrmutation.Flies
         /// <summary>Avanza la mosca dt segundos (Update la llama cada frame; los tests, a mano).</summary>
         public void Tick(float dt)
         {
-            if (State == FlyState.Gone || dt <= 0f) return;
+            if (dt <= 0f) return;
+            if (State == FlyState.Gone)
+            {
+                if (Dying) TickDeath(dt);
+                return;
+            }
 
             switch (State)
             {
@@ -314,6 +335,7 @@ namespace Myrmutation.Flies
             while (eggsLaid < eggsToLay && restTimer >= stop.Seconds * (eatsToDo + eggsLaid + 1f) / slots)
             {
                 eggsLaid++;
+                Play(layFrames, layFps, false);
                 EggLaid?.Invoke(this, stop.Room);
             }
             if (restTimer >= stop.Seconds) NextStop(first: false);
@@ -386,7 +408,7 @@ namespace Myrmutation.Flies
         private void OnTap(Vector2 world)
         {
             if (State != FlyState.Landed || !IsAlive) return;
-            if (((Vector2)transform.position - world).sqrMagnitude <= tapRadius * tapRadius) Mark();
+            if ((TapCenter - world).sqrMagnitude <= tapRadius * tapRadius) Mark();
         }
 
         /// <summary>¿Hay una mosca posada bajo ese punto? (FakeBroodTap lo mira para no preguntar por una cría debajo de ella.)</summary>
@@ -394,7 +416,7 @@ namespace Myrmutation.Flies
         {
             foreach (var f in All)
                 if (f != null && f.State == FlyState.Landed && f.IsAlive &&
-                    ((Vector2)f.transform.position - world).sqrMagnitude <= f.tapRadius * f.tapRadius) return true;
+                    (f.TapCenter - world).sqrMagnitude <= f.tapRadius * f.tapRadius) return true;
             return false;
         }
 
@@ -411,8 +433,19 @@ namespace Myrmutation.Flies
         {
             Brawl.Forget(this);
             State = FlyState.Gone;
+            Marked = false;
+            RefreshTint();
+            if (buzz != null) buzz.Stop();
+            Dying = true;
+            Play(deathFrames, deathFps, false);
             Killed?.Invoke(this, killer);
-            Remove();
+            TickDeath(0f);
+        }
+
+        // Revienta (deathFrames) y, al acabar, desaparece. Sin fotogramas, en el acto.
+        private void TickDeath(float dt)
+        {
+            if (!Animate(dt) || ClipDone) { Dying = false; Remove(); }
         }
 
         private void Remove()
@@ -502,7 +535,7 @@ namespace Myrmutation.Flies
         private void Face(Vector3 dir)
         {
             if (sr == null || Mathf.Abs(dir.x) < 1e-5f) return;
-            sr.flipX = dir.x < 0f;
+            sr.flipX = dir.x > 0f;   // el dibujo mira a la izquierda
         }
 
         // ================= ASPECTO Y SONIDO =================
@@ -511,24 +544,44 @@ namespace Myrmutation.Flies
         {
             sr = GetComponent<SpriteRenderer>();
             if (sr == null) sr = gameObject.AddComponent<SpriteRenderer>();
-            if (wingsUp == null) wingsUp = FlyArt.WingsUp;
-            if (wingsDown == null) wingsDown = FlyArt.WingsDown;
-            if (landed == null) landed = FlyArt.Landed;
-            sr.sprite = wingsUp;
             sr.sortingOrder = sortingOrder;
+            Play(flyFrames, flyFps, true);
+            Animate(0f);
         }
 
-        private void Animate(float dt)
+        /// <summary>Fotograma que toca a los 't' segundos de una animación de 'count' fotogramas: en bucle o parada en el último. −1 sin fotogramas.</summary>
+        public static int Frame(int count, float fps, float t, bool loop)
         {
-            if (sr == null) return;
-            if (State == FlyState.Landed) { sr.sprite = landed; return; }
-            flapTimer += dt;
-            if (flapTimer >= flapSeconds)
+            if (count <= 0) return -1;
+            int i = Mathf.FloorToInt(Mathf.Max(0f, t) * Mathf.Max(0.01f, fps));
+            return loop ? i % count : Mathf.Min(i, count - 1);
+        }
+
+        // Cambia de animación. Las de una vez (poner, morir) empiezan siempre desde el principio.
+        private void Play(Sprite[] frames, float fps, bool loop)
+        {
+            if (clip == frames && loop) return;
+            clip = frames;
+            clipFps = fps;
+            clipLoop = loop;
+            clipTime = 0f;
+        }
+
+        private bool ClipDone => !clipLoop && clipTime * clipFps >= clip.Length;
+
+        // Elige la animación según el estado y pone su fotograma. False si no hay fotogramas que poner.
+        private bool Animate(float dt)
+        {
+            if (!Dying)
             {
-                flapTimer -= flapSeconds;
-                flapFrame = !flapFrame;
+                if (State != FlyState.Landed) Play(flyFrames, flyFps, true);
+                else if (clip != layFrames || ClipDone) Play(landedFrames, landedFps, true);
             }
-            sr.sprite = flapFrame ? wingsDown : wingsUp;
+            clipTime += dt;
+            int i = Frame(clip.Length, clipFps, clipTime, clipLoop);
+            if (sr == null || i < 0) return false;
+            sr.sprite = clip[i];
+            return true;
         }
 
         private void RefreshTint()

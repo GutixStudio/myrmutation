@@ -189,6 +189,9 @@ namespace Myrmutation.Ants
         /// <summary>Altura (u) del borde superior del lienzo respecto al punto de la hormiga.</summary>
         public float Top => GroundOffset + CanvasSize.y / PixelsPerUnit;
 
+        /// <summary>Capa de la cabeza (Layers/Head): se mueve con el rig y el cabeceo, y se voltea con la hormiga. Null hasta construir las capas.</summary>
+        public SpriteRenderer HeadLayer => built ? renderers[(int)AntLayer.Head] : null;
+
         /// <summary>Rig en uso (null en la reina o sin rig).</summary>
         public AntRig Rig => IsQueen ? null : workerRig;
 

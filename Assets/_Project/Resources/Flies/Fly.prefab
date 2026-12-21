@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 7311450280184401003}
   - component: {fileID: 7311450280184401004}
   m_Layer: 0
-  m_Name: Mosca
+  m_Name: Fly
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -65,14 +65,46 @@ MonoBehaviour:
   speed: 1.6
   fleeSpeedMultiplier: 1.6
   arriveDistance: 0.05
-  hoverHeight: 0.12
+  hoverHeight: 0.06
   wobbleAmplitude: 0.06
   wobbleHz: 1.4
   landingSpeed: 0.5
-  tapRadius: 0.4
+  tapRadius: 0.35
+  bodyHeight: 0.15625
   markedColor: {r: 1, g: 0.55, b: 0.5, a: 1}
-  wingsUp: {fileID: 0}
-  wingsDown: {fileID: 0}
-  landed: {fileID: 0}
-  flapSeconds: 0.07
+  flyFrames:
+  - {fileID: 21300000, guid: a234943263e5cf94f8bef3b7a7f73d0c, type: 3}
+  - {fileID: 21300000, guid: 185750aa017d8234eac4144e0cef857e, type: 3}
+  - {fileID: 21300000, guid: f3ab5f3dde7b5744d9c1f8819e38a20a, type: 3}
+  - {fileID: 21300000, guid: 9430dffd35bf6524fa68af573700ef0e, type: 3}
+  - {fileID: 21300000, guid: e39c8321445f15b489edb3fcd4427500, type: 3}
+  - {fileID: 21300000, guid: e51df30767f16eb41a839e8afa1cae5f, type: 3}
+  - {fileID: 21300000, guid: 762cf5b0ef496f944bc931fdecf77551, type: 3}
+  - {fileID: 21300000, guid: f0b3019e5a8b0444dbd0ee7bb7a560ff, type: 3}
+  flyFps: 12
+  landedFrames:
+  - {fileID: 21300000, guid: a9ff5e27f8d7e844eb1416b5b2eeea40, type: 3}
+  - {fileID: 21300000, guid: 5bd352ba94d74494fb104c7d9154f074, type: 3}
+  - {fileID: 21300000, guid: b735ec833d938de43b0afb2bccc2ebc0, type: 3}
+  - {fileID: 21300000, guid: cdd134eee64793d448ef1262a333ccfe, type: 3}
+  landedFps: 6
+  layFrames:
+  - {fileID: 21300000, guid: 3695bf5f7f75eb24ea74e2fc24680267, type: 3}
+  - {fileID: 21300000, guid: fc66ece6d8ef03549b8a2e10e4ada1d8, type: 3}
+  - {fileID: 21300000, guid: f7c5662450de0e345911fa5d671d12df, type: 3}
+  - {fileID: 21300000, guid: 55f62fc20c524344685068fca845d941, type: 3}
+  - {fileID: 21300000, guid: 6e2cce75c80b3b14c82df5e38d1aff36, type: 3}
+  - {fileID: 21300000, guid: 3aba2765eb7acd7479093c8b5134e9f1, type: 3}
+  layFps: 10
+  deathFrames:
+  - {fileID: 21300000, guid: 3ac47eb5004b4fc4f8220d9859afc4a1, type: 3}
+  - {fileID: 21300000, guid: 17a04f259df1b2645a8498ed3c99fc95, type: 3}
+  - {fileID: 21300000, guid: 95bf88d9e32b41b4999ce184aca650f7, type: 3}
+  - {fileID: 21300000, guid: f6abec5480d2aca4faf52b7fc5461d68, type: 3}
+  - {fileID: 21300000, guid: 9e64951dc8bf6da4c814ae40188416cf, type: 3}
+  - {fileID: 21300000, guid: 4bed3dc44e3dc0949a5b2a4bcae715d4, type: 3}
+  - {fileID: 21300000, guid: 0f3a51395f6b0fc4da9c607115899e72, type: 3}
+  - {fileID: 21300000, guid: 3f781bf0a054c594586835a6de90209a, type: 3}
+  - {fileID: 21300000, guid: c4e719e44d04abd4aadee7a43ace7ed9, type: 3}
+  deathFps: 12
   sortingOrder: 65

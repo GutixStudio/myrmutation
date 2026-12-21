@@ -28,6 +28,7 @@ namespace Myrmutation.Tests
         private readonly List<Fly> flies = new List<Fly>();
         private readonly List<Room> rooms = new List<Room>();
         private readonly List<ScriptableObject> assets = new List<ScriptableObject>();
+        private readonly List<Object> art = new List<Object>();   // texturas y sprites de FakeFrames
 
         [SetUp]
         public void SetUp()
@@ -53,6 +54,8 @@ namespace Myrmutation.Tests
             created.Clear();
             foreach (var a in assets) if (a != null) Object.DestroyImmediate(a);
             assets.Clear();
+            foreach (var a in art) if (a != null) Object.DestroyImmediate(a);
+            art.Clear();
             Ant.All.Clear();
             typeof(ResourceManager).GetProperty("Instance").SetValue(null, null);
         }
@@ -783,7 +786,91 @@ namespace Myrmutation.Tests
             Assert.AreEqual(2, nursery.AllBrood.Count, "con hueco bajo el tope, vuelve a poner");
         }
 
+        // ================= ANIMACIONES =================
+
+        [Test]
+        public void Frame_EnBucleVuelveAlPrincipio_YSinBucleSeQuedaEnElUltimo()
+        {
+            Assert.AreEqual(0, Fly.Frame(8, 12f, 0f, true));
+            Assert.AreEqual(7, Fly.Frame(8, 12f, 7.5f / 12f, true));
+            Assert.AreEqual(0, Fly.Frame(8, 12f, 8.5f / 12f, true), "volar es un bucle");
+            Assert.AreEqual(8, Fly.Frame(9, 12f, 8.5f / 12f, false));
+            Assert.AreEqual(8, Fly.Frame(9, 12f, 5f, false), "la muerte se queda en el último");
+            Assert.AreEqual(-1, Fly.Frame(0, 12f, 1f, true), "sin fotogramas");
+        }
+
+        [Test]
+        public void Volteo_ElDibujoMiraALaIzquierda_HaciaLaDerechaSeVoltea()
+        {
+            var fly = NewFly(Vector3.zero);
+            var sr = fly.GetComponent<SpriteRenderer>();
+            fly.Begin(Vector3.zero, new Vector3(5f, 0f), new List<Fly.Stop>());
+            fly.Tick(0.1f);
+            Assert.IsTrue(sr.flipX, "hacia la derecha");
+            fly.Begin(Vector3.zero, new Vector3(-5f, 0f), new List<Fly.Stop>());
+            fly.Tick(0.1f);
+            Assert.IsFalse(sr.flipX, "hacia la izquierda, como el dibujo");
+        }
+
+        [Test]
+        public void Poner_SeVeUnaVezAlDejarElHuevo_YVuelveAPosada()
+        {
+            var fly = NewFly(new Vector3(0f, 3f));
+            var landed = FakeFrames(4);
+            var lay = FakeFrames(6);
+            Set(fly, "landedFrames", landed);
+            Set(fly, "layFrames", lay);
+            bool laid = false;
+            fly.EggLaid += (f, r) => laid = true;
+            fly.Begin(new Vector3(0f, 3f), Vector3.zero, new List<Fly.Stop> { StopAt(Vector3.zero, 30f, eggs: 1) });
+
+            Assert.IsTrue(TickUntil(fly, () => fly.State == Fly.FlyState.Landed));
+            Assert.Contains(fly.CurrentSprite, landed, "posada");
+            Assert.IsTrue(TickUntil(fly, () => laid, dt: 0.01f));
+            Assert.AreSame(lay[0], fly.CurrentSprite, "al dejar el huevo empieza a poner");
+            Tick(fly, 6f / 10f + 0.05f);
+            Assert.Contains(fly.CurrentSprite, landed, "acabada la puesta, vuelve a posada");
+        }
+
+        [Test]
+        public void Muerte_RevientaConSusFotogramas_YAlAcabarDesaparece()
+        {
+            var fly = LandedFly(Vector3.zero);
+            var death = FakeFrames(9);
+            Set(fly, "deathFrames", death);
+            bool killed = false;
+            fly.Killed += (f, k) => killed = true;
+
+            fly.Health.TakeDamage(99f, null);
+            Assert.IsTrue(killed);
+            Assert.IsFalse(fly.IsAlive);
+            Assert.IsTrue(fly.Dying);
+            Assert.AreSame(death[0], fly.CurrentSprite);
+            fly.Tick(4.5f / 12f);
+            Assert.AreSame(death[4], fly.CurrentSprite);
+            fly.Tick(5f / 12f);
+            Assert.IsFalse(fly.Dying, "9 fotogramas a 12 fps: al acabar desaparece");
+        }
+
+        [Test]
+        public void Muerte_SinFotogramas_DesapareceEnElActo()
+        {
+            var fly = LandedFly(Vector3.zero);
+            fly.Health.TakeDamage(99f, null);
+            Assert.IsFalse(fly.Dying);
+            Assert.AreEqual(Fly.FlyState.Gone, fly.State);
+        }
+
         // ================= AYUDAS =================
+
+        private Sprite[] FakeFrames(int count)
+        {
+            var tex = new Texture2D(2, 2);
+            art.Add(tex);
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++) art.Add(frames[i] = Sprite.Create(tex, new Rect(0, 0, 2, 2), Vector2.zero));
+            return frames;
+        }
 
         private Fly NewFly(Vector3 position)
         {

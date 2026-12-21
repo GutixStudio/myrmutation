@@ -11,7 +11,7 @@ namespace Myrmutation.Infection
 {
     /// <summary>
     /// D14 · Estado Infectada (Ophiocordyceps, el parásito zombi: en el juego se llama siempre «parásito» o «infección», no «hongo», para no confundirlo con el Jardín de hongos). Se añade a la hormiga al infectarse (Infect).
-    ///  · Lleva el tallo del parásito en la cabeza (overlay; placeholder hasta el arte de F21) y la burbuja de estado "Infectada".
+    ///  · Lleva el tallo del parásito en la cabeza (overlay, FungusOverlay), que es lo que la distingue (sin burbuja de estado).
     ///  · Cada 'contagionInterval' s puede contagiar a UNA hormiga de su misma sala (AssignedRoom) con 'contagionChance'.
     ///    El gen Higienista (behaviorTag "Higienista") reduce esa probabilidad un 'hygienistReduction' (70 %).
     ///  · A los 'lethalSeconds' s abandona el nido por la entrada y muere fuera (DeathCause.Infection).

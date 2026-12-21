@@ -29,8 +29,8 @@ namespace Myrmutation.Flies
     ///   (FakeBroodTap). Si no se tira, crece como una cría más (come y ocupa sitio) y al llegar a pupa sale una mosca:
     ///   «Una mosca ha salido de la Guardería». Se pierde la comida y el tiempo invertidos.
     /// - Matarla: volando solo la daña la Glándula ácida (C14); posada, al tocarla las defensoras cercanas la atacan (B11).
-    ///   Vida 3; si recibe un golpe y no muere, huye. Muerta deja un cadáver que las obreras llevan al Festín como presa
-    ///   (biomasa 3).
+    ///   Vida 3; si recibe un golpe y no muere, huye. Al morir revienta y desaparece (Fly) y, al poco, llega
+    ///   al Festín como presa (biomasa 3).
     /// - Si nadie la mata, la visitante se va por el pozo tras visitar sus salas.
     /// - La mosca que nace de un huevo falso (residente) NO se va: hace rondas por el hormiguero. En la Guardería se posa, se
     ///   come 2–3 huevos o larvas de verdad (Nursery.Devour) y deja 1–2 huevos falsos; luego descansa en 1–2 salas y vuelve a
@@ -93,11 +93,11 @@ namespace Myrmutation.Flies
         [Tooltip("Prefab con el componente Fly. Vacío: Resources/Flies/Fly, y si tampoco está, se crea por código con los valores por defecto")]
         [SerializeField] private Fly flyPrefab;
 
-        [Header("Cadáver → Festín")]
+        [Header("Presa → Festín")]
         [SerializeField] private string preyName = "Mosca";
         [Tooltip("Biomasa que da al devorarla (Prey.biomass)")]
         [SerializeField] private int preyBiomass = 3;
-        [Tooltip("Segundos que se ve el cadáver antes de llevarlo al Festín")]
+        [Tooltip("Segundos desde que muere hasta que llega al Festín")]
         [SerializeField] private float corpseSeconds = 2.5f;
 
         [Header("Sonido (E24, opcional)")]
@@ -453,36 +453,17 @@ namespace Myrmutation.Flies
             if (visitor == fly) visitor = null;
 
             var ant = killer != null ? killer.GetComponent<Ant>() : null;
-            var corpse = MakeCorpse(fly);
-            Log(LogCategory.Muerte, ant != null ? Loc.T("log.fly.killedBy", ant.Name) : Loc.T("log.fly.died"),
-                corpse != null ? corpse.transform : null);
+            Log(LogCategory.Muerte, ant != null ? Loc.T("log.fly.killedBy", ant.Name) : Loc.T("log.fly.died"), fly.transform);
             Play(flyDeathSound);
-            StartCoroutine(CarryToFeast(corpse, fly.CurrentSprite));
+            StartCoroutine(CarryToFeast(fly.Icon));
         }
 
-        // ================= CADÁVER → FESTÍN =================
+        // ================= PRESA → FESTÍN =================
 
-        /// <summary>Cadáver: la misma mosca, gris y boca arriba, que se ve unos segundos antes de llevarla al Festín.</summary>
-        private static GameObject MakeCorpse(Fly fly)
-        {
-            var src = fly.GetComponent<SpriteRenderer>();
-            if (src == null) return null;
-            var go = new GameObject("Cadáver de mosca");
-            go.transform.SetPositionAndRotation(fly.transform.position, Quaternion.identity);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = FlyArt.Landed;
-            sr.sortingLayerID = src.sortingLayerID;
-            sr.sortingOrder = src.sortingOrder - 1;
-            sr.flipX = src.flipX;
-            sr.flipY = true;
-            sr.color = new Color(0.55f, 0.55f, 0.55f, 1f);
-            return go;
-        }
-
-        private IEnumerator CarryToFeast(GameObject corpse, Sprite sprite)
+        // La mosca revienta y desaparece sola (Fly); aquí solo llega su presa al Festín, con el icono de posada.
+        private IEnumerator CarryToFeast(Sprite sprite)
         {
             yield return new WaitForSeconds(corpseSeconds);   // tiempo de juego
-            if (corpse != null) Destroy(corpse);
 
             var exp = ExpeditionSystem.Instance;
             if (exp == null)

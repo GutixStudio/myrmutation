@@ -53,8 +53,10 @@ namespace Myrmutation.Infection
         [SerializeField] private int artLeftOverhangPx = 5;
 
         [Header("Arte (F21, opcional)")]
-        [Tooltip("Tallo del parásito en la cabeza. Vacío: placeholder dibujado por código")]
+        [Tooltip("Tallo del parásito en la cabeza. Vacío: el de Resources/Infection/infeccion_hongo")]
         [SerializeField] private Sprite overlaySprite;
+        [Tooltip("Ajuste fino (px de arte) sobre el ancla del ojo (FungusOverlay), que ya cuadra con la referencia: x hacia delante, y hacia arriba. Normalmente 0")]
+        [SerializeField] private Vector2Int overlayOffsetPx;
 
         [Header("Debug")]
         [SerializeField] private bool logDebug = false;
@@ -90,7 +92,11 @@ namespace Myrmutation.Infection
             if (Instance != null && Instance != this) { Destroy(this); return; }
             Instance = this;
             if (overlaySprite != null) FungusOverlay.OverrideSprite = overlaySprite;
+            FungusOverlay.OffsetPx = overlayOffsetPx;
         }
+
+        // Al cambiarlo en el Inspector (también en Play), los tallos ya puestos se mueven al momento.
+        private void OnValidate() => FungusOverlay.OffsetPx = overlayOffsetPx;
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
 

@@ -4,6 +4,7 @@ using Myrmutation.Ants;
 using Myrmutation.Building;
 using Myrmutation.Core;
 using Myrmutation.Core.EditorTools;
+using Myrmutation.Flies;
 using Myrmutation.Genetics;
 using Myrmutation.UI;
 using NUnit.Framework;
@@ -201,6 +202,54 @@ namespace Myrmutation.Tests
                 Assert.AreEqual(PixelArtImporter.AntPivot, s.spritePivot, path);
                 Assert.IsTrue(imp.isReadable, $"{path}: Read/Write (paleta y pies)");
             }
+        }
+
+        [Test]
+        public void ArteDeLaMosca_PixelArtConPivoteEnLosPies_YElPrefabConSusCuatroAnimaciones()
+        {
+            var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art/Pixel/Fly" });
+            Assert.AreEqual(8 + 4 + 6 + 9, guids.Length);
+            foreach (var guid in guids) AssertPixelArt(AssetDatabase.GUIDToAssetPath(guid), PixelArtImporter.FlyPivot);
+
+            var fly = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Resources/Flies/Fly.prefab").GetComponent<Fly>();
+            var so = new SerializedObject(fly);
+            foreach (var (field, prefix, count) in new[] { ("flyFrames", "fly_volar", 8), ("landedFrames", "fly_posada", 4),
+                                                         ("layFrames", "fly_poner", 6), ("deathFrames", "fly_muerte", 9) })
+            {
+                var array = so.FindProperty(field);
+                Assert.AreEqual(count, array.arraySize, field);
+                for (int i = 0; i < count; i++)
+                {
+                    var sprite = (Sprite)array.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.AreEqual($"{prefix}_{i + 1}", sprite != null ? sprite.name : null, $"{field}[{i}], en orden");
+                    Assert.AreEqual(new Rect(0, 0, 56, 48), sprite.rect, sprite.name);
+                }
+            }
+            Assert.AreEqual("fly_posada_1", fly.Icon.name, "icono de la presa en el Festín");
+        }
+
+        [Test]
+        public void TalloDelParasito_EnResources_ConPivoteEnLaBase()
+        {
+            AssertPixelArt("Assets/_Project/Resources/Infection/infeccion_hongo.png", PixelArtImporter.FungusPivot);
+            var sprite = Myrmutation.Infection.FungusOverlay.Default;
+            Assert.IsNotNull(sprite, "se carga de Resources aunque no haya InfectionEvent");
+            Assert.AreEqual(new Rect(0, 0, 23, 22), sprite.rect);
+        }
+
+        private static void AssertPixelArt(string path, Vector2 pivot)
+        {
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            Assert.IsNotNull(imp, path);
+            var s = new TextureImporterSettings();
+            imp.ReadTextureSettings(s);
+            Assert.AreEqual(SpriteImportMode.Single, imp.spriteImportMode, path);
+            Assert.AreEqual(PixelArt.PPU, imp.spritePixelsPerUnit, path);
+            Assert.AreEqual(FilterMode.Point, imp.filterMode, path);
+            Assert.AreEqual(TextureImporterCompression.Uncompressed, imp.textureCompression, path);
+            Assert.AreEqual((int)SpriteAlignment.Custom, s.spriteAlignment, path);
+            Assert.AreEqual(pivot.x, s.spritePivot.x, 1e-5f, path);   // el .meta guarda el float en texto
+            Assert.AreEqual(pivot.y, s.spritePivot.y, 1e-5f, path);
         }
 
         [Test]

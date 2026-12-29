@@ -79,6 +79,22 @@ gene.higienista.name,Higienista,Hygienist
 gene.higienista.desc,"Antenas que detectan esporas y una higiene obsesiva, como la hormiga cortadora que se limpia con antibióticos: un 70 % menos de probabilidad de contagiarse del parásito Ophiocordyceps.","Spore-sensing antennae and obsessive hygiene, like the leafcutter ant that cleans itself with antibiotics: 70% less chance of catching the Ophiocordyceps parasite."
 gene.higienista.effect,−70 % de probabilidad de contagio,−70% chance of infection
 gene.higienista.origin,Presa: hormiga cortadora higienista (Acromyrmex),Prey: hygienist leafcutter ant (Acromyrmex)
+gene.hibernante.name,Hibernante,Hibernator
+gene.hibernante.desc,"Reservas de grasa como las de la hormiga de invierno: en invierno come la mitad, pero el resto del año va más lenta.","Fat reserves like the winter ant's: in winter she costs half the food, but she is slower the rest of the year."
+gene.hibernante.effect,"En invierno, mitad de mantenimiento; fuera, -20 % velocidad",Half upkeep in winter; -20% speed otherwise
+gene.hibernante.origin,Presa: hormiga de invierno (Prenolepis imparis),Prey: winter ant (Prenolepis imparis)
+gene.legionaria.name,Legionaria,Legionary
+gene.legionaria.desc,"El empuje de una hormiga guerrera: carga mucho más en las expediciones, pero vuelve hambrienta.","The drive of an army ant: she carries far more on expeditions, but comes back hungry."
+gene.legionaria.effect,"+50 % carga en expedición, vuelve con hambre","+50% expedition carry, returns hungry"
+gene.legionaria.origin,Presa: hormiga guerrera (Eciton),Prey: army ant (Eciton)
+gene.mandibula_torcida.name,Mandíbula torcida,Crooked jaw
+gene.mandibula_torcida.desc,Las mandíbulas no le cierran bien y se le cae la mitad de lo que coge.,Her jaws don't close properly and she drops half of what she picks up.
+gene.mandibula_torcida.effect,-50 % carga (mínimo 1),-50% carry (minimum 1)
+gene.mandibula_torcida.origin,Mutación fallida,Failed mutation
+gene.esteril.name,Estéril,Sterile
+gene.esteril.desc,"Su linaje termina en ella: si la reina la devora, no hereda ninguno de sus genes.","Her line ends with her: if the queen devours her, none of her genes are passed on."
+gene.esteril.effect,La reina no hereda sus genes,The queen inherits none of her genes
+gene.esteril.origin,Mutación fallida,Failed mutation
 gene.incansable.name,Incansable,Tireless
 gene.incansable.desc,Un tórax robusto que casi no se cansa: solo descansa cuando está al límite.,A sturdy thorax that hardly tires: she only rests when she's at her limit.
 gene.incansable.effect,"−50 % cansancio, solo descansa al límite","−50% tiredness, only rests at her limit"
@@ -113,6 +129,8 @@ prey.hormiga cortadora.name,Hormiga cortadora,Leafcutter ant
 prey.hormiga higienista (acromyrmex).name,Hormiga higienista (Acromyrmex),Hygienist ant (Acromyrmex)
 prey.hormiga tapón (colobopsis).name,Hormiga tapón (Colobopsis),Door-plug ant (Colobopsis)
 prey.araña.name,Araña,Spider
+prey.hormiga de invierno.name,Hormiga de invierno,Winter ant
+prey.hormiga guerrera.name,Hormiga guerrera,Army ant
 prey.presa.name,Presa,Prey
 # ---- UI · Lista de hormigas (AntListUI) ----,,
 ui.antlist.tab,"Hormigas
@@ -295,6 +313,7 @@ log.feast.gene.prey,{0} ha devorado una presa → {2}{3},{0} devoured a prey →
 log.feast.flaw,{0} ha salido {1}{2},{0} turned out {1}{2}
 log.feast.nothing.ant,{0} ha devorado a {1}… y no ha pasado nada,{0} devoured {1}… and nothing happened
 log.feast.nothing.prey,{0} ha devorado una presa… y no ha pasado nada,{0} devoured a prey… and nothing happened
+log.feast.sterile,{0} ha devorado a {1}… pero era estéril: no se hereda nada,{0} devoured {1}… but she was sterile: nothing is inherited
 # ---- Log · sucesos (EventLog) ----,,
 log.queenLower,reina,queen
 log.born.caste,Ha nacido {0} ({1}),{0} was born ({1})

@@ -9,6 +9,18 @@ namespace Myrmutation.Genetics
         /// <summary>behaviorTag del gen Antenas-radar.</summary>
         public const string RadarTag = "Radar";
 
+        /// <summary>behaviorTag del gen Hibernante (C13): pesa la mitad en invierno y va más lenta el resto del año.</summary>
+        public const string HibernatorTag = "Hibernante";
+
+        /// <summary>behaviorTag del gen Legionaria (C13): carga más en expedición y vuelve con hambre.</summary>
+        public const string LegionaryTag = "Legionaria";
+
+        /// <summary>behaviorTag de la tara Mandíbula torcida (C13): menos carga, con un mínimo de 1.</summary>
+        public const string CrookedJawTag = "MandibulaTorcida";
+
+        /// <summary>behaviorTag de la tara Estéril (C13): la reina no hereda sus genes.</summary>
+        public const string SterileTag = "Esteril";
+
         /// <summary>¿Esta hormiga tiene algún gen con este behaviorTag? (sin distinguir mayúsculas)</summary>
         public static bool HasTag(Ant ant, string tag)
         {

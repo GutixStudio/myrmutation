@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2477d05c53ed242beb4cafe4dde34f, type: 3}
+  m_Name: Gene_Legionaria
+  m_EditorClassIdentifier: 
+  id: legionaria
+  displayName: "Legionaria"
+  description: "El empuje de una hormiga guerrera: carga mucho m\xE1s en las expediciones, pero vuelve hambrienta."
+  shortEffect: "+50 % carga en expedici\xF3n, vuelve con hambre"
+  origin: "Presa: hormiga guerrera (Eciton)"
+  icon: {fileID: 21300000, guid: d029e4e4037f4c638f111d97ed66f1cc, type: 3}
+  isFlaw: 0
+  slot: 5
+  bodyPart: {fileID: 0}
+  bodyPart2: {fileID: 0}
+  legFrames: []
+  legBackFrames: []
+  tint: {r: 0.9, g: 0.45, b: 0.4, a: 1}
+  modifiers:
+  - stat: 4
+    additive: 0
+    percent: 50
+  behaviorTag: Legionaria

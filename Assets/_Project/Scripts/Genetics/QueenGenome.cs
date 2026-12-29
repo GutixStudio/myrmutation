@@ -67,6 +67,7 @@ namespace Myrmutation.Genetics
         public int InheritFrom(Ant mutant)
         {
             if (mutant == null || mutant.Caste == null) return 0;
+            if (GeneQuery.HasTag(mutant, GeneQuery.SterileTag)) return 0;   // C13: de una estéril no se hereda nada
 
             int added = 0;
             foreach (var gene in mutant.Genes)
@@ -122,4 +123,4 @@ namespace Myrmutation.Genetics
         private static string CastePlural(CasteType c) =>
             Loc.T("caste." + c.ToString().ToLowerInvariant() + ".plural");
     }
-}
+}

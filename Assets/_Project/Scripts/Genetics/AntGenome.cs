@@ -3,6 +3,7 @@ using Myrmutation.Ants;
 using Myrmutation.Combat;
 using Myrmutation.Core;
 using Myrmutation.Core.Data;
+using Myrmutation.Economy;
 using UnityEngine;
 
 namespace Myrmutation.Genetics
@@ -32,6 +33,9 @@ namespace Myrmutation.Genetics
         [Header("Solo lectura: refleja Ant.Genes en Play (editarla no hace nada)")]
         [SerializeField] private List<GeneData> currentGenes = new List<GeneData>();
 
+        [Tooltip("Hibernante (C13): multiplicador de velocidad fuera del invierno")]
+        [SerializeField] private float hibernatorOffSeasonSpeed = 0.8f;
+
         private Ant owner;
         private readonly List<StatModifier> modifierBuffer = new List<StatModifier>();
 
@@ -42,6 +46,20 @@ namespace Myrmutation.Genetics
         {
             foreach (var g in initialGenes) AddGene(g);
             Recalculate();
+        }
+
+        // También al reactivarse: una hormiga de expedición está desactivada y se pierde el cambio de estación.
+        private void OnEnable()
+        {
+            EventBus.Subscribe<SeasonChanged>(OnSeasonChanged);
+            Recalculate();
+        }
+
+        private void OnDisable() => EventBus.Unsubscribe<SeasonChanged>(OnSeasonChanged);
+
+        private void OnSeasonChanged(SeasonChanged e)
+        {
+            if (GeneQuery.HasTag(Owner, GeneQuery.HibernatorTag)) Recalculate();
         }
 
         private void Start()
@@ -81,7 +99,13 @@ namespace Myrmutation.Genetics
             foreach (var g in ant.Genes)
                 if (g != null) modifierBuffer.AddRange(g.modifiers);
 
-            ant.Stats = baseStats.WithModifiers(modifierBuffer);
+            var stats = baseStats.WithModifiers(modifierBuffer);
+
+            // C13: lo que un modificador fijo del asset no puede expresar.
+            if (GeneQuery.HasTag(ant, GeneQuery.HibernatorTag) && !SeasonRules.IsWinter) stats.speed *= hibernatorOffSeasonSpeed;
+            if (GeneQuery.HasTag(ant, GeneQuery.CrookedJawTag)) stats.carryCapacity = Mathf.Max(1f, stats.carryCapacity);
+
+            ant.Stats = stats;
 
             currentGenes.Clear();
             currentGenes.AddRange(ant.Genes);
@@ -90,4 +114,4 @@ namespace Myrmutation.Genetics
             if (TryGetComponent<AntVisual>(out var visual)) visual.Refresh();
         }
     }
-}
+}

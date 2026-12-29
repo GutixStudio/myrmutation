@@ -294,3 +294,12 @@ Cómo leer los datos: la comida al empezar el invierno sale en el registro (avis
 | 2026-12-18 | `Fly.fleeBelowFraction` (nuevo) | cualquier golpe → menos de 1/3 de vida | Con 6 de vida un golpe flojo la hacía huir al instante y nunca se remataba: ahora la primera gota abre y las demás la rematan |
 | 2026-12-18 | `AcidQuota` (nuevo) | sin tope → 1 ácida por cada 15 hormigas (sin reina) | El ácido mata solo a distancia: con la herencia de la reina lo tendrían todas |
 | 2026-12-18 | `Nursery.fakeGrowthSlowdown` (nuevo) | huevo falso como una cría (30 s) → ×2 (60 s) | Dar más tiempo a matar a la intrusa antes de que nazca la mosca |
+
+## Genes y taras de C13 (29/12/2026)
+
+| Gen / tara | Valor | Dónde se cambia |
+|---|---|---|
+| Hibernante | mantenimiento x0,5 en invierno (cada dos ahorran 1); velocidad x0,8 el resto del año | `SeasonRules.CountPayingAnts` · `AntGenome.hibernatorOffSeasonSpeed` |
+| Legionaria | `CarryCapacity` +50 %; +0,2 de hambre al volver de expedición | asset del gen · `LegionaryHunger.ExtraHunger` |
+| Mandíbula torcida | `CarryCapacity` -50 %, mínimo 1 | asset del gen · `AntGenome` |
+| Estéril | la reina no hereda sus genes | `QueenGenome.InheritFrom` |

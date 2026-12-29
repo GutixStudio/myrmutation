@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2477d05c53ed242beb4cafe4dde34f, type: 3}
+  m_Name: Gene_Hibernante
+  m_EditorClassIdentifier: 
+  id: hibernante
+  displayName: "Hibernante"
+  description: "Reservas de grasa como las de la hormiga de invierno: en invierno come la mitad, pero el resto del a\xF1o va m\xE1s lenta."
+  shortEffect: "En invierno, mitad de mantenimiento; fuera, -20 % velocidad"
+  origin: "Presa: hormiga de invierno (Prenolepis imparis)"
+  icon: {fileID: 21300000, guid: 0b5574790a1f45fc90021d67e0e20249, type: 3}
+  isFlaw: 0
+  slot: 3
+  bodyPart: {fileID: 0}
+  bodyPart2: {fileID: 0}
+  legFrames: []
+  legBackFrames: []
+  tint: {r: 0.55, g: 0.75, b: 0.95, a: 1}
+  modifiers: []
+  behaviorTag: Hibernante

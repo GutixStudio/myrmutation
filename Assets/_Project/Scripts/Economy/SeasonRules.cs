@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Myrmutation.Core;
 using UnityEngine;
+using Myrmutation.Genetics;
 
 namespace Myrmutation.Economy
 {
@@ -108,9 +109,14 @@ namespace Myrmutation.Economy
         private int CountPayingAnts()
         {
             int n = 0;
+            int hibernating = 0;   // C13: en invierno cada Hibernante come la mitad
             foreach (var ant in Ant.All)
-                if (ant != null && ant.IsAlive && (queenPaysUpkeep || !ant.IsQueen)) n++;
-            return n;
+                if (ant != null && ant.IsAlive && (queenPaysUpkeep || !ant.IsQueen))
+                {
+                    n++;
+                    if (IsWinter && GeneQuery.HasTag(ant, GeneQuery.HibernatorTag)) hibernating++;
+                }
+            return n - hibernating / 2;
         }
 
         private void PayUpkeep()

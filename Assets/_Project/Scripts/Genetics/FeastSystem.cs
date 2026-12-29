@@ -12,13 +12,13 @@ namespace Myrmutation.Genetics
 {
     public enum FeastOutcome { Nothing, Gene, Flaw, Inherited }
 
-    
+
     public readonly struct FeastResult
     {
         public readonly Ant Eater;
-        public readonly Ant Victim;          
+        public readonly Ant Victim;
         public readonly FeastOutcome Outcome;
-        public readonly GeneData Gene;      
+        public readonly GeneData Gene;
         public readonly int Biomass;
 
         public FeastResult(Ant eater, Ant victim, FeastOutcome outcome, GeneData gene, int biomass)
@@ -27,7 +27,7 @@ namespace Myrmutation.Genetics
         }
     }
 
- 
+
     [DisallowMultipleComponent]
     public class FeastSystem : MonoBehaviour
     {
@@ -59,7 +59,7 @@ namespace Myrmutation.Genetics
         [Header("Debug")]
         [SerializeField] private bool logResults = true;
 
-        
+
         public bool IsChoosingVictim => eater != null;
         public Ant Eater => eater;
 
@@ -69,7 +69,7 @@ namespace Myrmutation.Genetics
         private Ant pendingEater, pendingVictim;
         private readonly List<GeneData> candidates = new List<GeneData>();
 
-     
+
 
         private void Awake()
         {
@@ -104,7 +104,7 @@ namespace Myrmutation.Genetics
             if (Instance == this) Instance = null;
         }
 
-        
+
         private void LateUpdate()
         {
             if (pendingVictim == null) return;
@@ -114,19 +114,19 @@ namespace Myrmutation.Genetics
             pendingEater = pendingVictim = null;
 
             if (TryDevour(e, v) && e != null && e.IsAlive && AntSelection.Instance != null)
-                AntSelection.Instance.Select(e);   
+                AntSelection.Instance.Select(e);
         }
 
-       
+
 
         private bool CanStartDevour(Ant ant) => ant != null && ant.IsAlive && FeastAvailable;
 
         /// <summary>Se puede celebrar un Festín ahora (Require Feast Room). También lo usa "Comer presa".</summary>
-        public bool FeastAvailable =>!requireFeastRoom || Room.FindBuilt(RoomType.Feast) != null;
+        public bool FeastAvailable => !requireFeastRoom || Room.FindBuilt(RoomType.Feast) != null;
 
         private void StartDevour(Ant ant)
         {
-            if (eater == ant) { CancelChoosing("cancelado"); return; }   
+            if (eater == ant) { CancelChoosing("cancelado"); return; }
             eater = ant;
             if (logResults) Debug.Log($"[Festín] {ant.Name}: elige una víctima (toca otra hormiga; tocar en vacío cancela).");
         }
@@ -135,7 +135,7 @@ namespace Myrmutation.Genetics
         {
             if (eater == null) return;
 
-            
+
             if (e.Ant == null) { CancelChoosing("cancelado"); return; }
             if (e.Ant == eater) return;
 
@@ -162,19 +162,19 @@ namespace Myrmutation.Genetics
             eater = null;
         }
 
-        
+
 
         public bool CanDevour(Ant eater, Ant victim)
         {
             return eater != null && victim != null
                 && eater != victim
                 && eater.IsAlive && victim.IsAlive
-                && !victim.IsQueen          
+                && !victim.IsQueen
                 && !(eater.IsQueen && AntInfection.IsInfected(victim))   // D14: la reina no se come a una infectada
                 && FeastAvailable;
         }
 
-        
+
         public bool TryDevour(Ant eater, Ant victim)
         {
             if (!CanDevour(eater, victim)) return false;
@@ -185,7 +185,7 @@ namespace Myrmutation.Genetics
 
             if (eater.IsQueen)
             {
-                
+
                 var queen = QueenGenome.Instance;
                 if (queen == null)
                 {
@@ -197,7 +197,7 @@ namespace Myrmutation.Genetics
             }
             else
             {
-                
+
                 bool hasGenes = victim.Genes.Count > 0;
                 var roll = AntInfection.IsInfected(victim) ? Roll.Flaw   // D14: comerse a una infectada da tara segura
                     : hasGenes
@@ -248,7 +248,7 @@ namespace Myrmutation.Genetics
             return Roll.Nothing;
         }
 
-        
+
         private FeastOutcome Mutate(Ant eater, Roll roll, IReadOnlyList<GeneData> geneSource, out GeneData gained)
         {
             gained = null;
@@ -264,7 +264,7 @@ namespace Myrmutation.Genetics
             gained = PickNew(roll == Roll.Gene ? geneSource : flawPool, genome);
             if (gained == null || !genome.AddGene(gained))
             {
-                gained = null;   
+                gained = null;
                 return FeastOutcome.Nothing;
             }
 
@@ -272,7 +272,7 @@ namespace Myrmutation.Genetics
             return roll == Roll.Gene ? FeastOutcome.Gene : FeastOutcome.Flaw;
         }
 
-        
+
         private GeneData PickNew(IReadOnlyList<GeneData> source, AntGenome genome)
         {
             candidates.Clear();
@@ -325,7 +325,10 @@ namespace Myrmutation.Genetics
                     text = $"<color={FlawColor}>{Loc.T("log.feast.flaw", eaterName, r.Gene.LocName(), EffectAfterColon(r.Gene))}</color>";
                     break;
                 case FeastOutcome.Nothing:
-                    text = Loc.T(ant ? "log.feast.nothing.ant" : "log.feast.nothing.prey", eaterName, victim);
+                    if (ant && r.Eater.IsQueen && GeneQuery.HasTag(r.Victim, GeneQuery.SterileTag))
+                        text = Loc.T("log.feast.sterile", eaterName, victim);   // C13
+                    else
+                        text = Loc.T(ant ? "log.feast.nothing.ant" : "log.feast.nothing.prey", eaterName, victim);
                     break;
                 default:
                     return;   // Inherited: una entrada por gen, desde QueenGenome
@@ -340,4 +343,4 @@ namespace Myrmutation.Genetics
         private static string EffectAfterColon(GeneData g) =>
             string.IsNullOrEmpty(g.LocEffect()) ? "" : $": {g.LocEffect()}";
     }
-}
+}
